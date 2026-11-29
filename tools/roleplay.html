@@ -82,11 +82,11 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 <div class="wrap">
   <header class="top">
     <div>
-      <a class="brand" href="../index.html#tool-ap" style="text-decoration:none;color:inherit">4&amp;7 NEXT 허브 · 업체 분석 → 제안 준비</a>
+      <a class="brand" href="../index.html#go" target="_top" style="text-decoration:none;color:inherit">4&amp;7 NEXT 허브 · 업체 분석</a>
       <h1>AP 롤플레이</h1>
       <p class="lead">AI 대표님을 상대로 첫 미팅(AP)을 말로 연습합니다. 끝내면 AP 15단계 채점표로 점수와 고칠 점을 받습니다. 거꾸로 AI가 설계사를 맡고 내가 대표가 되어 거절해 보는 연습도 됩니다.</p>
     </div>
-    <div class="nav"><a href="ap-generator.html">업체 분석 → 제안 준비</a><a href="uw-calc.html">재정심사 계산기</a></div>
+    <div class="nav"><a href="../index.html#go" target="_top">업체 분석</a><a href="../index.html#ap" target="_top">AP 단계</a><a href="../index.html#tool-uw" target="_top">재정심사 계산기</a></div>
   </header>
 
   <div class="grid">
@@ -229,10 +229,13 @@ $('fromAp').onclick = () => {
     const c = JSON.parse(localStorage.getItem('ap-card-v0') || 'null');
     if (!c) { $('state').textContent = '업체 분석에 넣은 업체가 없어요. 업체 분석에서 먼저 숫자를 넣어 주세요.'; return; }
     const map = { ind: c.ind, form: c.form_ === '개인' ? '개인사업자' : (c.form_ ? '법인' : ''), sales: c.sales, profit: c.profit, age: c.age, kids: c.kids };
-    Object.entries(map).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') $(k).value = v; });
+    Object.entries(map).forEach(([k, v]) => { $(k).value = (v !== undefined && v !== null) ? v : ''; });
     if (c.rel) $('rel').value = c.rel; if (c.style) $('style').value = c.style;
+    try { localStorage.setItem('rp-card-t', String(Date.now())); } catch (e) {}
     const bits = [c.notes, c.k1, c.k2, c.k3].filter(Boolean).join(' / ');
-    if (bits) $('notes').value = bits.slice(0, 600);
+    $('notes').value = bits.slice(0, 600);
+    { const sig = JSON.stringify([map, bits]); let old = ''; try { old = localStorage.getItem('rp-card-sig') || ''; localStorage.setItem('rp-card-sig', sig); } catch (e) {}
+      if (old !== sig && st.hist.length) { st.hist = []; $('fb').hidden = true; render(); } }
     pickBrief(c); save(); $('state').textContent = BRIEF ? '업체 분석의 숫자·진단·꺼낼 이슈 순서를 AI 대표님이 알고 나와요. 상황 칸에 상호·실명이 있으면 지워 주세요.' : '업체 분석의 업종·숫자·상황을 불러왔어요. 상황 칸에 상호·실명이 있으면 지워 주세요.';
   } catch (e) { $('state').textContent = '불러오지 못했어요.'; }
 };
@@ -257,6 +260,8 @@ $('send').onclick = send; $('finish').onclick = finish; $('restart').onclick = r
 document.querySelectorAll('.seg[data-name="mode"] button').forEach(b => b.onclick = () => setMode(b.dataset.v));
 FIELDS.forEach(k => $(k).addEventListener('change', save));
 load(); setMode(st.mode, true); render();
+/* 11/28 베타: 업체 분석에서 새 업체를 돌린 뒤 열면 그 업체로 자동 (지난 업체 숫자가 남던 것) */
+setTimeout(() => { try { const t = +(localStorage.getItem('ap-card-t') || 0); if (t > +(localStorage.getItem('rp-card-t') || 0) && localStorage.getItem('ap-card-v0')) $('fromAp').click(); } catch (e) {} }, 0);
 fetch('../config.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => { EP = (c && c.endpoint) || ''; if (st.mode === 'fp' && !st.hist.length) turn(); }).catch(() => {});
 })();
 </script>

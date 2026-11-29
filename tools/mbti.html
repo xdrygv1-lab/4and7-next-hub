@@ -35,6 +35,11 @@ select,input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(-
 .card{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.card h3{margin:0 0 4px;font-size:15px}
 .warn{color:var(--warn)}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 [hidden]{display:none!important}
+.mtabs{display:flex;gap:6px;margin:6px 0 14px;flex-wrap:wrap}.mtabs button{font:inherit;font-size:14px;padding:8px 16px;border-radius:100px;border:1px solid var(--line);background:#fff;color:inherit;cursor:pointer}.mtabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#typesbox{display:none}.wrap.typesmode #typesbox{display:block}.wrap.typesmode > section:not(#typesbox),.wrap.typesmode > .sticky{display:none!important}
+.axl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;margin:6px 0 14px}.axl div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.5}.axl b{color:var(--acc)}
+.tyg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;align-items:start}.tyc{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}.tyc summary{cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}.tyc summary::-webkit-details-marker{display:none}
+.tyc .e{font-size:26px}.tyc .cd{font-weight:700;color:var(--acc);letter-spacing:1px}.tyc .nk{font-weight:700}.tyc .me{font-size:12px;color:#fff;background:var(--acc);border-radius:100px;padding:1px 8px;margin-left:auto}.tyc .bd{font-size:13.5px;line-height:1.6;margin-top:8px;display:grid;gap:4px}.tyc.mine{border-color:var(--acc);box-shadow:0 0 0 2px rgba(0,82,255,.15)}
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 10px;display:flex;gap:10px;align-items:center;justify-content:space-between}
 a.btn{text-decoration:none;color:inherit;display:inline-block}a.btn.p{color:#fff}
 </style>
@@ -83,6 +88,9 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
   <a class="brand" href="../#home" target="_top">4&amp;7 NEXT 허브</a>
   <h1>보험 MBTI <span style="font-size:15px;color:var(--sub);font-weight:400">전문직 설계사 성향검사 · 1차안</span></h1>
   <p class="lead">나는 16가지 중 어떤 설계사일까? 9분이면 내 영업 스타일, 나와 잘 맞는 업체와 연습, 환상의 동행 짝꿍까지 나와요. 52문항.</p>
+
+  <div class="mtabs" role="tablist" aria-label="보험 MBTI 보기"><button type="button" role="tab" class="on" data-mt="test" aria-selected="true">검사하기</button><button type="button" role="tab" data-mt="types" aria-selected="false">16유형 모두 보기</button></div>
+  <section class="panel" id="typesbox"></section>
 
   <section class="panel" id="verbox">
     <h2>버전 고르기</h2>
@@ -158,7 +166,7 @@ const Q = [
   ['m', 1, '소개가 없어도 관심 가는 회사가 있으면 먼저 연락해 본다.'],
   ['m', -1, '처음 보는 대표에게는 컨설팅 이야기를 두 번째 만남부터 꺼낸다.'],
   ['m', 1, '모임·행사에 나가면 새 명함을 많이 받아 오는 편이다.'],
-  ['m', -1, '영업은 결국 오래된 관계에서 나온다고 믿는다.'],
+  ['m', -1, '영업은 결국 오래 알던 거래처·지인에게서 나온다고 믿는다.'],
   ['m', 1, '새 업종·새 지역 대표를 만나는 일이 설렌다.'],
   ['m', -1, '한 거래처와 여러 해 쌓은 이야기가 내 가장 큰 무기다.'],
   ['m', 1, '거절당한 곳이라도 몇 달 뒤 다시 찾아가는 게 어렵지 않다.'],
@@ -180,7 +188,7 @@ const Q = [
   ['p', 1, '상품을 볼 때 환급률·세금·비용처리 근거부터 따진다.'],
   ['p', -1, '대표님의 가족·은퇴 걱정을 먼저 듣고 공감하는 편이다.'],
   ['p', 1, '대표님 이야기를 들으면 머릿속으로 숫자부터 계산하게 된다.'],
-  ['p', -1, '논리만으로는 계약이 안 된다고 느낀다.'],
+  ['p', -1, '내 거래처 대표님들은 숫자보다 사람을 보고 결정하는 분이 많다.'],
   ['p', 1, '미팅 전에 재무제표 숫자를 다 외워 간다.'],
   ['p', -1, '대표님이 속마음을 꺼내는 순간이 계약으로 가는 순간이라고 느낀다.'],
   ['p', 1, '"세금이 얼마 줄어드는지"를 보여 주면 대부분 설득된다고 생각한다.'],
@@ -190,7 +198,7 @@ const Q = [
   ['w', -1, '준비만 잘 되어 있으면 중요한 자리도 혼자 가는 게 편하다.'],
   ['w', 1, '다른 전문가(노무사·변리사 등)와 힘을 합치면 더 큰 일을 할 수 있다고 생각한다.'],
   ['w', -1, '내 고객(거래처)은 다른 사람 손을 거치지 않고 내가 직접 챙기고 싶다.'],
-  ['w', 1, '혼자 해야 하는 일은 자꾸 미루게 된다.'],
+  ['w', 1, '거래처에 노무·특허 일이 보이면 그 분야 전문가와 같이 가는 게 먼저 떠오른다.'],
   ['w', -1, '여럿이 함께 일하면 내 속도를 잃는 느낌이 든다.'],
   ['w', 1, '긴장되는 자리일수록 옆에 누가 있으면 말이 더 잘 나온다.'],
   ['w', -1, '다른 사람과 일정을 맞추느니 혼자 먼저 해 버리는 게 낫다.'],
@@ -245,6 +253,24 @@ const PLAN = {
   O: [['한 업체를 업체 분석부터 PPT까지 혼자 완성해 보기', '1곳', 'tool-ap'], ['11 대안제시를 «구조가 있습니다»까지만 말하고 멈추기', '5번', 'tool-rp'], ['금액이 내 범위를 넘으면 PC만 동행 요청', '해당할 때', 'review']]
 };
 const HUB = k => k ? `<a href="../#${k}" target="_top">열기</a>` : '';
+/* 11/27 베타: 결과 유형을 볼 수 있는 탭 (16유형 모두 보기) */
+function myCode(){ try { return Object.keys(ans).length === Q.length ? score().code : ''; } catch (e) { return ''; } }
+function renderTypes(){
+  const me = myCode();
+  $('typesbox').innerHTML = `<h2>16유형 모두 보기</h2>
+    <p class="hint">네 글자는 만남 · 제안 · 설득 · 방식 순서예요. 카드를 누르면 이런 사람 · 잘 맞는 판 · 코칭 한 마디 · 동행 짝꿍이 나와요.${me ? ' 내 유형에는 «나» 표시가 있어요.' : ' 검사를 끝내면 내 유형에 «나» 표시가 붙어요.'}</p>
+    <div class="axl">${AX.map(a => `<div><b>${esc(a.name)}</b> · ${a.pos[0]} ${esc(a.pos[1])}: ${esc(a.pos[2])}<br>${a.neg[0]} ${esc(a.neg[1])}: ${esc(a.neg[2])}</div>`).join('')}</div>
+    <div class="tyg">${Object.keys(TYPES).map(k => { const t = TYPES[k], m = MATE(k), mt = TYPES[m] || [''];
+      return `<details class="tyc${k === me ? ' mine' : ''}"${k === me ? ' open' : ''}><summary><span class="e">${EMO[k] || '✨'}</span><span><span class="cd">${k}</span><br><span class="nk">${esc(t[0])}</span></span>${k === me ? '<span class="me">나</span>' : ''}</summary>
+        <div class="bd"><div>${esc(t[1])}</div><div><b>이런 사람</b> ${esc(t[2])}</div><div><b>잘 맞는 거래처 · 판</b> ${esc(t[3])}</div><div><b>보완점 · 코칭 한 마디</b> ${esc(t[4])}</div><div><b>조인웍 짝꿍</b> ${EMO[m] || ''} ${m} ${esc(mt[0])}</div></div></details>`; }).join('')}</div>`;
+}
+function mbtiTab(v){
+  document.querySelector('.wrap').classList.toggle('typesmode', v === 'types');
+  document.querySelectorAll('.mtabs button').forEach(b => { const on = b.dataset.mt === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  if (v === 'types') renderTypes();
+}
+document.querySelector('.mtabs').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (b) mbtiTab(b.dataset.mt); });
+if (/[?&]tab=types/.test(location.search) || location.hash === '#types') setTimeout(() => mbtiTab('types'), 0);
 function planOf(P) { return P.map(p => PLAN[p][0]).concat(P.map(p => PLAN[p][1])); }
 /* 코치의 한마디 (11/22): 칭찬 → 더 잘하려면 → 키울 부분 → 이렇게 시작 */
 const OPP = { A:'R', R:'A', B:'C', C:'B', N:'S', S:'N', T:'O', O:'T' };
@@ -333,7 +359,7 @@ function result(){
   $('result').innerHTML = `<section class="panel">
     <div class="hint">${$('who').value ? esc($('who').value) + '님의' : '나의'} 보험 MBTI (${esc($('cert').value)} · ${VER === 'pro' ? '지점원' : '신입'} 버전)</div>
     <div class="emo">${EMO[R.code] || '✨'}</div><div class="type">${R.code}</div><div class="nick">${esc((TYPES[R.code] || [nick])[0])} <span class="hint" style="font-weight:400">${esc(nick)}</span></div>
-    ${TYPES[R.code] ? `<p style="margin:0 0 6px">${esc(TYPES[R.code][1])}</p><div class="card" style="background:#f7f9ff"><div><b>이런 사람</b> ${esc(TYPES[R.code][2])}</div><div><b>잘 맞는 판</b> ${esc(TYPES[R.code][3])}</div><div><b>코칭 한 마디</b> ${esc(TYPES[R.code][4])}</div></div>` : ''}
+    ${TYPES[R.code] ? `<p style="margin:0 0 6px">${esc(TYPES[R.code][1])}</p><div class="card" style="background:#f7f9ff"><div><b>이런 사람</b> ${esc(TYPES[R.code][2])}</div><div><b>잘 맞는 거래처 · 판</b> ${esc(TYPES[R.code][3])}</div><div><b>보완점 · 코칭 한 마디</b> ${esc(TYPES[R.code][4])}</div></div>` : ''}
     ${R.ax.map(x => `<div class="axis"><div class="nm"><span>${x.a.neg[0]} ${x.a.neg[1]}</span><b>${x.a.name}</b><span>${x.a.pos[1]} ${x.a.pos[0]}</span></div><div class="track"><i style="left:${x.pct}%"></i></div></div>`).join('')}
     ${R.gap >= 2 ? `<p class="warn">비슷한 질문에 다르게 답한 곳이 ${R.gap}곳 있어요. 시간을 두고 한 번 더 해 보면 더 정확합니다.</p>` : ''}
   </section>

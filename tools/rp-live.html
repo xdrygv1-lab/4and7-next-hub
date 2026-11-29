@@ -666,9 +666,10 @@ $('fromAp').onclick = () => {   /* 업체 분석에 넣어 둔 업체. 상호·�
     const a = JSON.parse(localStorage.getItem('ap-card-v0') || 'null');
     if (!a) { $('state').textContent = '업체 분석에 넣은 업체가 없어요. 업체 분석에서 먼저 숫자를 넣어 주세요.'; return; }
     const map = { ind: a.ind, form: a.form_ === '개인' ? '개인사업자' : (a.form_ ? '법인' : ''), sales: a.sales, profit: a.profit, age: a.age, kids: a.kids };
-    Object.entries(map).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') $(k).value = v; });
+    Object.entries(map).forEach(([k, v]) => { $(k).value = (v !== undefined && v !== null) ? v : ''; });
     if (a.rel) $('rel').value = a.rel; if (a.style) $('style').value = a.style;
-    const bits = [a.notes, a.k1, a.k2, a.k3].filter(Boolean).join(' / '); if (bits) $('notes').value = bits.slice(0, 600);
+    try { localStorage.setItem('rpl-card-t', String(Date.now())); } catch (e) {}
+    const bits = [a.notes, a.k1, a.k2, a.k3].filter(Boolean).join(' / '); $('notes').value = bits.slice(0, 600);
     pickBrief(a); save(); $('state').textContent = BRIEF ? '업체 분석의 숫자·진단·꺼낼 이슈 순서를 AI 대표님이 알고 나와요. 상황 칸에 상호·실명이 있으면 지워 주세요.' : '업체 분석의 업종·숫자·상황을 불러왔어요. 상황 칸에 상호·실명이 있으면 지워 주세요.';
   } catch (e) { $('state').textContent = '불러오지 못했어요.'; }
 };
@@ -686,6 +687,8 @@ Promise.resolve({ presets: [{ id: 'oa-live', label: 'OpenAI 실시간 (기본)',
   $('preset').innerHTML = PRESETS.map(x => `<option value="${x.id}"${x.ok ? '' : ' disabled'}>${esc(x.label)}${x.need.length ? ' — 열쇠 필요: ' + x.need.join(', ') + (x.ok ? ' (없으면 브라우저 목소리)' : '') : ''}</option>`).join('');
   const ok = PRESETS.find(x => x.id === keep && x.ok) || PRESETS.find(x => !x.need.length); if (ok) $('preset').value = ok.id; const pl = PRESETS.find(x => x.id === $('preset').value); if (pl) document.title = pl.label.replace(/\s*\(.*/, '') + ' | 실전 롤플레이'; }).catch(() => {});
 const saved = load(); wantVoice = saved.voice || ''; setStage(stage); showRanges(); loadVoices();
+/* 11/28 베타: 업체 분석에서 새 업체를 돌린 뒤 열면 그 업체로 자동 */
+setTimeout(() => { try { const t = +(localStorage.getItem('ap-card-t') || 0); if (t > +(localStorage.getItem('rpl-card-t') || 0) && localStorage.getItem('ap-card-v0')) $('fromAp').click(); } catch (e) {} }, 0);
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;
 if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('state').textContent = '이 브라우저에서는 마이크를 쓸 수 없어요. 크롬이나 엣지로 열어 주세요 (카톡 안에서 열었다면 «다른 브라우저로 열기»).'; }
 

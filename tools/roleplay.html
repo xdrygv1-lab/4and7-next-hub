@@ -281,12 +281,14 @@ fetch('../config.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).t
     for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent(),L={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(L[y]=L[y]||[]).push(it)});
       Object.keys(L).map(Number).sort((a,b)=>b-a).forEach(y=>{const t=L[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();if(t)out.push(t)})}
     return {text:out.join('\n'),pages:doc.numPages}};
-  const w=document.createElement('div');w.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px';N.parentNode.insertBefore(w,N);
+  /* 디자인 해치지 않게: 이 화면의 버튼 모양(class)을 그대로 쓰고, «상황» 칸을 감싼 label 바깥 위에 넣음 */
+  const BC=((document.getElementById('fromAp')||{}).className||'btn').replace(/\bp\b/,'').trim()||'btn',AT=N.closest('label')||N;
+  const w=document.createElement('div');w.className='rpsrow';w.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px';AT.parentNode.insertBefore(w,AT);
   const draw=j=>{const it=(j&&j.ok&&j.items)||[];
     w.innerHTML=`<select id="rpsSel" style="flex:1;min-width:180px"><option value="">${it.length?`RP 대본 고르기 (${it.length}개)`:'저장한 RP 대본 없음'}</option>${it.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select>`+
-      `<label class="b p" style="white-space:nowrap;cursor:pointer">PDF 대본 넣기<input type="file" id="rpsPdf" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden></label>`+
-      `<button type="button" id="rpsSave" class="b" style="white-space:nowrap">지금 칸 대본 저장</button>`+
-      `<span id="rpsAsk" hidden style="gap:6px;flex:1 1 100%"><input id="rpsTitle" placeholder="대본 이름 (예: 급성장 고수익 오너법인 AP+FF)" style="flex:1;min-width:0"><button type="button" id="rpsOk" class="b p">저장</button></span>`+
+      `<label class="${BC} p" style="white-space:nowrap;cursor:pointer">PDF 대본 넣기<input type="file" id="rpsPdf" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden></label>`+
+      `<button type="button" id="rpsSave" class="${BC}" style="white-space:nowrap">지금 칸 대본 저장</button>`+
+      `<span id="rpsAsk" hidden style="gap:6px;flex:1 1 100%"><input id="rpsTitle" placeholder="대본 이름 (예: 급성장 고수익 오너법인 AP+FF)" style="flex:1;min-width:0"><button type="button" id="rpsOk" class="${BC} p">저장</button></span>`+
       `<span id="rpsMsg" style="font-size:12.5px;opacity:.75;flex:1 1 100%"></span>`;
     const m=document.getElementById('rpsMsg');
     document.getElementById('rpsSel').onchange=e=>{const id=e.target.value;if(!id)return;m.textContent='불러오는 중…';

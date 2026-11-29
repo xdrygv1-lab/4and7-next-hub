@@ -1,6 +1,6 @@
 {
  "repo": "xdrygv1-lab/4and7-next-hub",
- "built": "2026-11-29 21:17",
+ "built": "2026-11-29 21:51",
  "docs": [
   {
    "id": "da308dcb2",
@@ -1328,6 +1328,16 @@
    "group": "지점원 가이드북",
    "gid": "guide",
    "title": "강의안 · 제안자료 HTML 만들기 (Claude 디자인 지침)",
+   "updated": "2026-11-29",
+   "todo": [],
+   "readable": true
+  },
+  {
+   "id": "beta-1129",
+   "file": "docs/beta-1129.md",
+   "group": "지점원 가이드북",
+   "gid": "guide",
+   "title": "베타 의견 반영 확인 (11/27~11/29)",
    "updated": "2026-11-29",
    "todo": [],
    "readable": true

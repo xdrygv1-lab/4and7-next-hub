@@ -217,7 +217,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
       <details class="cset">
         <summary>소리 설정</summary>
         <div class="g2" style="margin-top:10px">
-          <label class="f">실시간 대화 엔진<select id="preset"><option value="free">무료 시험</option></select></label>
+          <label class="f">대화 엔진<select id="preset"><option value="free">무료 시험</option></select></label>
           <label class="f" hidden>대표님 목소리 (브라우저 목소리일 때)<select id="cVoice"></select></label>
           <label class="f" hidden>말 빠르기<div class="rng"><input type="range" id="cRate" min="0.8" max="1.4" step="0.05" value="1.08"><span id="cRateV"></span></div></label>
         </div>
@@ -862,7 +862,7 @@ document.addEventListener('keyup', e => { if (c.on && e.code === 'Space' && isPT
 $('cTalk').onclick = e => { e.currentTarget.blur(); (P.mr || L.talk) ? pttUp() : pttDown(); };
 /* 12/1: 허브 기록 이름표(hub-me)가 있으면 연습하는 사람 칸을 그 이름으로 (아이디로 들어왔으면 늘 아이디 이름) */
 try { const hm = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; if (hm.name && (localStorage.getItem('team_id') || !$('who').value.trim())) $('who').value = hm.name; const bx = $('branch'); if (bx && hm.branch && !bx.value.trim()) bx.value = hm.branch; } catch (e) {}
-Promise.resolve({ presets: [{ id: 'claude-btn', label: 'Claude 두뇌 + 버튼 대화', tts: 'gm-tts', turn: 'button', need: [], ok: true }, { id: 'oa-live', label: 'OpenAI 실시간', tts: 'oa-live', turn: 'button', need: [], ok: true }, { id: 'live', label: 'Gemini Live 실시간', tts: 'live', turn: 'button', need: [], ok: true }], default: 'claude-btn' }).then(j => { PRESETS = j.presets || []; const keep = new URLSearchParams(location.search).get('preset') || (load().preset) || j.default;
+Promise.resolve({ presets: [{ id: 'claude-btn', label: 'Claude', tts: 'gm-tts', turn: 'button', need: [], ok: true }, { id: 'oa-live', label: 'OpenAI', tts: 'oa-live', turn: 'button', need: [], ok: true }, { id: 'live', label: 'Gemini', tts: 'live', turn: 'button', need: [], ok: true }], default: 'claude-btn' }).then(j => { PRESETS = j.presets || []; const keep = new URLSearchParams(location.search).get('preset') || (load().preset) || j.default;
   $('preset').innerHTML = PRESETS.map(x => `<option value="${x.id}"${x.ok ? '' : ' disabled'}>${esc(x.label)}${x.need.length ? ' — 열쇠 필요: ' + x.need.join(', ') + (x.ok ? ' (없으면 브라우저 목소리)' : '') : ''}</option>`).join('');
   const ok = PRESETS.find(x => x.id === keep && x.ok) || PRESETS.find(x => !x.need.length); if (ok) $('preset').value = ok.id; const pl = PRESETS.find(x => x.id === $('preset').value); if (pl) document.title = pl.label.replace(/\s*\(.*/, '') + ' | 실전 롤플레이'; }).catch(() => {});
 const saved = load(); wantVoice = saved.voice || ''; setStage(stage); showRanges(); loadVoices();

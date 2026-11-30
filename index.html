@@ -2272,7 +2272,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
     let mode='rand',C=randCo(),stage='AP',level='mid',saved=[];try{saved=await DEAL.list()}catch(e){}
     main.innerHTML=`<div class="wrap" id="view"><h1>RP 연습</h1><p class="lede">실제 업체 없이 롤플레이만 연습해요. 업체를 정하고, 단계를 고르고, 바로 시작합니다. 실제 업체로 연습하려면 <a href="#ap">2 · AP 단계</a>의 롤플레이 카드를 쓰세요.</p>
       <div class="hsgw" id="rpBar"></div>
-      <div class="rpp"><h2>1 · 업체 정하기</h2><div class="gseg" id="rpMode"><button type="button" data-v="rand" class="on">무작위 업체</button><button type="button" data-v="mine">내가 설계</button>${saved.length?'<button type="button" data-v="saved">저장한 업체</button>':''}</div><div id="rpCo" style="margin-top:10px"></div></div>
+      <div class="rpp"><h2>1 · 업체 정하기</h2><div class="gseg" id="rpMode"><button type="button" data-v="rand" class="on">무작위 업체</button><button type="button" data-v="mine">내가 설계</button>${saved.length?'<button type="button" data-v="saved">저장한 업체</button>':''}</div><div id="rpCo" style="margin-top:10px"></div><div id="rpScr"></div></div>
       <div class="rpp"><h2>2 · 단계 고르기</h2><div class="gseg" id="rpStage">${[['TA','전화 약속'],['AP','AP 첫 미팅'],['PC','PC 제안'],['CL','클로징']].map(([v,t])=>`<button type="button" data-v="${v}" class="${v===stage?'on':''}">${t}</button>`).join('')}</div>
         <div class="gseg" id="rpLevel" style="margin-top:8px">${[['easy','쉬움'],['mid','보통'],['hard','어려움']].map(([v,t])=>`<button type="button" data-v="${v}" class="${v===level?'on':''}">${t}</button>`).join('')}</div></div>
       <div class="rpp"><h2>3 · 연습하기</h2><div class="btnrow" style="margin:0"><button class="btn p" type="button" id="rpGo">이 업체로 연습 시작</button><span class="small" id="rpMsg">마이크가 필요해요. 이어폰을 끼면 더 자연스럽습니다.</span></div><iframe id="rpFr" title="실전 롤플레이" allow="microphone; autoplay; clipboard-write" hidden></iframe></div></div>`;
@@ -2282,18 +2282,18 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
       else if(mode==='mine')el.innerHTML=`<div class="rpgrid">${F.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select data-f="${k}">${t.map(o=>`<option${C[k]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-f="${k}" type="${t}" value="${E(C[k])}"${t==='number'?' step="0.1"':''}>`}</label>`).join('')}</div><p class="small" style="margin:8px 0 0">실제 고객 이름·회사명은 넣지 마세요.</p>`;
       else el.innerHTML=`<div class="rpgrid"><label>저장한 업체<select id="rpSaved">${saved.map(o=>`<option>${E(o.co)}</option>`).join('')}</select></label></div><p class="small" style="margin:8px 0 0">업체 분석 요약(숫자 · 진단 · 꺼낼 이슈 순서)이 AI 대표에게 같이 넘어가요. 상호 · 대표 이름은 빠져요.</p>`};
     const rpBar=a=>{$1('#rpBar').innerHTML=hsGraph([{t:'업체 정하기',d:'무작위 · 내가 설계 · 저장',img:'pick'},{t:'단계 고르기',d:'전화 약속 · AP · PC · 클로징',img:'script'},{t:'연습하기',d:'AI 대표님과 대화',img:'rp'}],a,'<b>RP 연습</b> 3걸음')};rpBar(0);
-    drawCo();
+    drawCo();if(window.rpScrInit)rpScrInit();
     main.onclick=async e=>{const T=e.target;const seg=T.closest('.gseg button');
       if(seg){const box=seg.parentNode;box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===seg));if(box.id==='rpMode'){mode=seg.dataset.v;drawCo();rpBar(0)}if(box.id==='rpStage'){stage=seg.dataset.v;rpBar(1)}if(box.id==='rpLevel'){level=seg.dataset.v;rpBar(1)}return}
       if(T.id==='rpRe'){C=randCo();drawCo();return}
       if(T.id!=='rpGo')return;const msg=$1('#rpMsg');
       if(mode==='mine')main.querySelectorAll('[data-f]').forEach(i=>C[i.dataset.f]=i.type==='number'?(i.value===''?'':+i.value):i.value);
       let card=C,brief=null;if(mode==='saved'){msg.textContent='업체 분석 요약을 만드는 중…';try{const d=await DEAL.get($1('#rpSaved').value);card=Object.assign({},(d&&d.ap)||{});delete card.co;delete card.name;if(d){const hf=document.createElement('iframe');hf.setAttribute('aria-hidden','true');hf.style.cssText='position:absolute;left:-9999px;width:900px;height:600px;opacity:0';document.body.appendChild(hf);try{hf.src='tools/ap-generator.html?v='+Date.now();await new Promise(r=>hf.onload=r);await apFill(hf,d);await new Promise(r=>setTimeout(r,700));brief=rpBrief(hf.contentWindow)}catch(e){}hf.remove()}}catch(e){}}
-      try{if(bak===null){bak=localStorage.getItem('ap-card-v0')||'';bak2=localStorage.getItem('ap-brief-v0')||''}localStorage.setItem('ap-card-v0',JSON.stringify(card));if(brief)localStorage.setItem('ap-brief-v0',JSON.stringify(brief));else localStorage.removeItem('ap-brief-v0')}catch(e){}
+      const SCR=window.rpScrText||'';if(SCR)card=Object.assign({},card,{notes:SCR});try{if(bak===null){bak=localStorage.getItem('ap-card-v0')||'';bak2=localStorage.getItem('ap-brief-v0')||''}localStorage.setItem('ap-card-v0',JSON.stringify(card));if(brief)localStorage.setItem('ap-brief-v0',JSON.stringify(brief));else localStorage.removeItem('ap-brief-v0')}catch(e){}
       const fr=$1('#rpFr');fr.hidden=false;msg.textContent='롤플레이를 여는 중…';fr.src='tools/rp-live.html?v='+Date.now();await new Promise(r=>fr.onload=r);
       for(let i=0;i<50;i++){try{if(fr.contentDocument.getElementById('fromAp'))break}catch(e){}await new Promise(r=>setTimeout(r,200))}
       try{const d=fr.contentDocument;d.getElementById('fromAp').click();const set=(id,v)=>{const el=d.getElementById(id);if(el&&v){el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('input',{bubbles:true}))}};
-        set('level',level);set('style',card.style||'');const b=d.querySelector(`button[data-v="${stage}"]`);if(b)b.click();msg.textContent='업체와 단계를 넣었어요. 아래 화면에서 «연습 시작»을 누르세요.'}catch(e){msg.textContent='롤플레이 화면을 열었어요. 업체 칸은 직접 확인해 주세요.'}
+        set('level',level);set('style',card.style||'');if(SCR)set('notes',SCR);const b=d.querySelector(`button[data-v="${stage}"]`);if(b)b.click();msg.textContent='업체와 단계를 넣었어요. 아래 화면에서 «연습 시작»을 누르세요.'}catch(e){msg.textContent='롤플레이 화면을 열었어요. 업체 칸은 직접 확인해 주세요.'}
       rpBar(2);fr.scrollIntoView({behavior:'smooth',block:'start'})}};
 
   /* ---------- 2) 위촉 과정 ---------- */
@@ -2594,6 +2594,34 @@ iframe.g-full{position:fixed!important;left:0!important;top:0!important;width:10
  new MutationObserver(all).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['data-skin']});setInterval(all,250);all()})();
 </script>
 <!-- ===== /디자인 시안 G ===== -->
+
+<script>/* 11/30 유상연 «RP 연습 화면에도 PDF 넣기»: RP 연습 1 · 업체 정하기 아래에 대본 칸(선택). 저장한 RP 대본을 고르거나 PDF를 넣으면
+   «이 업체로 연습 시작» 때 그 대본이 실전 롤플레이 «상황» 칸에 통째로 들어감. 단장님 블록은 그대로 두고 칸 하나와 연결 두 줄만 덧붙임.
+   PDF는 이 기기 안에서만 읽고 파일은 어디로도 안 보냄(업체 분석과 같은 PDF 도구 rpFileText) */
+window.rpScrInit=function(){window.rpScrText='';const box=document.getElementById('rpScr');if(!box)return;
+  const TP=(()=>{try{return localStorage.getItem('team_pass')||''}catch(e){return ''}})(),WHO=(()=>{try{return localStorage.getItem('team_name')||''}catch(e){return ''}})();
+  let EPu='';const post=b=>(EPu?Promise.resolve(EPu):fetch('config.json',{cache:'no-store'}).then(r=>r.json()).then(j=>EPu=String(j.endpoint||''))).then(u=>fetch(u,{method:'POST',body:JSON.stringify(Object.assign({pass:TP,who:WHO},b))})).then(r=>r.json());
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const HINT='지점 RP 대본을 고르거나 PDF로 넣으면 AI 대표님이 그 대본의 인물 · 숨긴 사실 · 거절대로 합니다. 안 넣으면 위 업체로만 연습해요.';
+  box.innerHTML=`<div class="rpgrid" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);grid-template-columns:minmax(0,360px) auto;align-items:end">
+      <label>대본으로 연습 (선택)<select id="rpScrSel"><option value="">대본 없이</option></select></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" id="rpScrP">PDF 대본 넣기</button><input type="file" id="rpScrF" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden><button class="btn sm" type="button" id="rpScrS" hidden>대본 목록에 저장</button><button class="btn sm" type="button" id="rpScrX" hidden>대본 빼기</button></div></div>
+    <p class="small" id="rpScrMsg" style="margin:8px 0 0">${HINT}</p>`;
+  const $=id=>document.getElementById(id),m=$('rpScrMsg'),sel=$('rpScrSel');let pdfName='';
+  const setScr=(t,label)=>{window.rpScrText=String(t||'').slice(0,12000);$('rpScrX').hidden=!window.rpScrText;if(!window.rpScrText){$('rpScrS').hidden=true;m.textContent=HINT}else m.textContent=label};
+  const fill=j=>{const it=(j&&j.ok&&j.items)||[],v=sel.value;sel.innerHTML=`<option value="">${it.length?`대본 없이 (저장한 대본 ${it.length}개)`:'대본 없이'}</option>`+it.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');if(v)sel.value=v};
+  post({action:'rpscript',sub:'list'}).then(fill).catch(()=>{});
+  sel.onchange=()=>{const id=sel.value;pdfName='';$('rpScrS').hidden=true;if(!id){setScr('');return}m.textContent='대본을 불러오는 중…';
+    post({action:'rpscript',sub:'get',id}).then(x=>{if(!x.ok){m.textContent=x.error||'대본을 불러오지 못했어요.';return}setScr(x.text,`${x.title} 대본으로 합니다. «이 업체로 연습 시작»을 누르세요.`)}).catch(()=>{m.textContent='서버에 연결하지 못했어요.'})};
+  $('rpScrP').onclick=()=>$('rpScrF').click();
+  $('rpScrF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;m.textContent='대본을 읽는 중…';
+    try{const t=String(await rpFileText(f)).trim();if(t.length<50){m.textContent='글자를 읽지 못했어요. 스캔한 PDF라면 글로 된 PDF나 글 파일로 넣어 주세요.';return}
+      sel.value='';pdfName=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim();setScr(t,`${pdfName} 대본 ${Math.min(t.length,12000).toLocaleString()}자를 넣었어요${t.length>12000?' (12,000자까지만)':''}. «이 업체로 연습 시작»을 누르면 이 대본으로 합니다.`);$('rpScrS').hidden=false}
+    catch(err){m.textContent='PDF를 읽지 못했어요. 인터넷 연결을 확인해 주세요.'}};
+  $('rpScrS').onclick=()=>{if(!window.rpScrText)return;const b=$('rpScrS');b.disabled=true;m.textContent='저장하는 중…';
+    post({action:'rpscript',sub:'put',title:pdfName||'RP 대본',text:window.rpScrText}).then(x=>{b.disabled=false;if(!x.ok){m.textContent=x.error||'저장하지 못했어요.';return}b.hidden=true;fill(x);m.textContent=`${pdfName} 대본을 저장했어요. 다음부터 목록에서 고르면 됩니다.`}).catch(()=>{b.disabled=false;m.textContent='서버에 연결하지 못했어요.'})};
+  $('rpScrX').onclick=()=>{sel.value='';pdfName='';setScr('')}};
+</script>
 <style id="fix-1129">:root[data-skin="g"] details.more{padding:14px 20px 16px}:root[data-skin="g"] details.more>summary{list-style-position:inside;padding:2px 0}:root[data-skin="g"] details.more[open]>summary{margin-bottom:10px}</style>
 
 </body>

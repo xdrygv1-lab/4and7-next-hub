@@ -1958,7 +1958,8 @@ function showManage(){tpl('tpl-manage');document.title='관리자 홈 · 4&7 NEX
     wb.SheetNames.forEach(sn=>{const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:'',dateNF:'yyyy-mm-dd'});const nz=c=>String(c).replace(/\s|\*/g,''),hi=a.findIndex(r=>r.some(c=>/^(이름|성명)$/.test(nz(c)))&&r.some(c=>/^지점(명)?$/.test(nz(c))));if(hi<0)return;
       const H=a[hi].map(c=>String(c).replace(/\s|\*/g,'')),ix={};Object.entries(xlCols).forEach(([k,re])=>{ix[k]=H.findIndex(h=>k==='branch'?(/지점/.test(h)&&!/지점장|지점원|구분/.test(h)):re.test(h))});
       a.slice(hi+1).forEach(r=>{const g=k=>ix[k]>=0?String(r[ix[k]]||'').trim():'';const name=g('name').replace(/\s+/g,'');if(!name||/^예\)|^예시/.test(name))return;
-        out.push({org:g('org'),branch:g('branch'),role:/장/.test(g('role'))?'지점장':(g('role')?'지점원':''),name,phone:g('phone'),job:g('job'),gen:g('gen'),start:g('start')})})});return out};
+        out.push({org:g('org'),branch:g('branch'),role:/장/.test(g('role'))?'지점장':(g('role')?'지점원':''),name,phone:g('phone'),job:g('job'),gen:g('gen'),start:xlYmd(g('start'))})})});return out};
+  const xlYmd=s=>{let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;m=s.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:s};
   const xlDraw=()=>{const have=new Set(((AC&&AC.rows)||[]).map(a=>a.id)),box=$('#xlPrev');if(!XL.length){box.innerHTML='';return}
     XL.forEach(r=>{const d=r.phone.replace(/\D/g,'').slice(-4);r.id=r.name&&d.length===4?(r.name+d).toLowerCase():'';r.st=!r.branch?'지점 빈칸':!r.id?'휴대폰 번호 확인':have.has(r.id)?'이미 있음 (칸만 고침)':'새로'});
     const ok=XL.filter(r=>r.id&&r.branch),nw=ok.filter(r=>r.st==='새로').length;

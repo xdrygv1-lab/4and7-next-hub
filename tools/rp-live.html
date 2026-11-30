@@ -529,6 +529,41 @@ function pttDown(){
   $('cTalk').classList.add('on'); $('cTalk').textContent = '다 말했어요 · 전달';
 }
 function pttUp(){ const mr = P.mr; if (!mr) return; P.mr = null; $('cTalk').classList.remove('on'); $('cTalk').textContent = '눌러서 말하기'; try { mr.stop(); } catch (e) {} }
+/* 12/1 목소리 중계 서버: 받아쓰기 → 대표 답 → 목소리를 한 줄씩 흘려받아, 첫 소리 조각이 오면 바로 튼다. 성공하면 true */
+async function relayTurn(b64, mime, my, dur){
+  const R = c.relay; let res;
+  try { res = await fetch(R.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sig: R.sig, exp: R.exp, slot: R.slot, system: R.system, history: wire(), b64, mime, stage, age: $('age').value, ind: $('ind').value }) }); }
+  catch (e) { return false; }
+  if (!res.ok || !res.body) { if (res.status === 403) c.relay = null; return false; }
+  let pl = null, h = null, heard = '', got = false, pcm = false; const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+  const done = () => { if (c.on && my === c.id) listen(); };
+  for (;;) {
+    let x; try { x = await rd.read(); } catch (e) { break; }
+    if (x.done) break;
+    if (!c.on || my !== c.id || P.mr) { try { rd.cancel(); } catch (e) {} return true; }
+    buf += dec.decode(x.value, { stream: true }); let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
+      let m; try { m = JSON.parse(line); } catch (e) { continue; }
+      got = true;
+      if (m.t === 'heard') { heard = m.text || ''; caption('나', heard); }
+      else if (m.t === 'empty') { cstate('listen', '잘 안 들렸어요. 버튼을 누르고 다시 말씀해 주세요.'); return true; }
+      else if (m.t === 'err' && !h) { console.warn('[rp] 중계 실패, 예전 방식으로', m.error); c.relay = null; try { rd.cancel(); } catch (e) {} return false; }   /* 중계가 안 되면 허브 서버로 */
+      else if (m.t === 'err') { cstate('listen', (m.error || '답을 받지 못했어요.') + ' 버튼을 누르고 다시 말씀해 주세요.'); return true; }
+      else if (m.t === 'text') {
+        hist.push({ role: 'user', text: heard, at: (c.turnStart - c.t0) / 1000, dur });
+        h = { role: 'assistant', text: m.text, at: (Date.now() - c.t0) / 1000 }; hist.push(h); const said = m.text;
+        pl = gmPlayer(++gen, said, done, () => { if (!c.on || my !== c.id) return; h.lat = Math.round(performance.now() - c.tUp); console.log('[rp] 중계 · 버튼 뗀 뒤 첫 소리', h.lat, 'ms'); cstate('speak'); caption('대표님', said); });
+      }
+      else if (m.t === 'pcm' && pl) { pcm = true; pl.add({ ok: true, pcm: m.b64, rate: 24000 }); }
+      else if (m.t === 'end') { console.log('[rp] 중계 서버 안 시간', m.ms);
+        if (!pcm && h) { gmSay(h.text, done, () => { if (!c.on || my !== c.id) return; cstate('speak'); caption('대표님', h.text); }); return true; }   /* 중계 목소리가 안 오면 허브 목소리로 */
+        if (pl) pl.end(); return true; }
+    }
+  }
+  if (pl) { pl.end(); return true; }
+  return got;
+}
 async function pttSend(mr){
   const my = c.id, dur = (Date.now() - P.t) / 1000, b = new Blob(P.chunks, { type: mr.mimeType || 'audio/webm' });
   if (!c.on || my !== c.id) return;
@@ -540,6 +575,8 @@ async function pttSend(mr){
     else {   /* 허브: 받아쓰기 → 대표 답 → 목소리를 서버 한 번에 (sub:'turn'). 서버를 세 번 오가면 첫 소리까지 17초, 한 번이면 약 9초 */
       const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(b); });
       cstate('think');
+      if (c.relay && c.relay.exp > Date.now() + 20000 && await relayTurn(b64, mime, my, dur)) return;   /* 12/1 목소리 중계 서버(흘려받기, 3~4초). 안 되면 아래 예전 방식 */
+      if (!c.on || my !== c.id || P.mr) return;
       r = await post({ sub: 'turn', b64, mime, history: wire() });
       if (!c.on || my !== c.id || P.mr) return;
       if (r.heard) caption('나', r.heard);
@@ -690,6 +727,7 @@ async function start(){
   if (c.url) { URL.revokeObjectURL(c.url); c.url = ''; }
   const ui = $('callUI'); ui.classList.add('on'); ui.classList.remove('live'); cstate('idle', ''); caption('', '');
   $('cScene').style.backgroundImage = `url(${sceneUrl()})`; sceneVideo(sceneUrl());
+  c.relay = null; if (isPT() && EP.charAt(0) !== '/') post({ sub: 'relaytok', history: [] }).then(r => { if (r && r.ok) c.relay = r; }).catch(() => {});   /* 12/1 목소리 중계 서버 표 (없으면 예전 방식) */
   $('cCut').hidden = isLive() || isPT(); $('cTalk').hidden = !isPT(); $('cTalk').classList.remove('on'); $('cTalk').textContent = '눌러서 말하기';   /* 실시간 대화형은 그냥 말을 시작하면 대표가 멈춘다 */
   const who = [$('cast').selectedOptions[0].textContent, $('ind').value, $('age').value && $('age').value + '세', $('rel').selectedOptions[0].textContent, $('level').selectedOptions[0].textContent.replace(/\s*\(.*/, '')].filter(Boolean).join(' · ');
   $('cTitle').textContent = sg.name; $('cWhat').textContent = sg.name; $('cSub').textContent = who; $('cWho').textContent = who + ' — ' + sg.first;

@@ -444,7 +444,9 @@ function result(){
     if (!TP) { $('sendMsg').textContent = '팀 비밀번호를 넣은 기기에서만 저장할 수 있어요.'; return; }
     $('send').disabled = true; $('sendMsg').textContent = '저장하는 중…';
     fetch('../config.json', { cache: 'no-store' }).then(r => r.json()).then(c => fetch(c.endpoint, { method: 'POST', body: JSON.stringify({ action: 'mbti', pass: TP, who: $('who').value, branch: (() => { try { return JSON.parse(localStorage.getItem('hub-me') || '{}').branch || ''; } catch (e) { return ''; } })(), cert: $('cert').value, career: $('career').value, code: R.code, nick: (TYPES[R.code] || [nick])[0], pct: R.ax.map(x => x.pct), gap: R.gap, ans: Q.map((q, i) => ans[i]), mgmt: R.ax.map(x => x.a.name + '(' + x.pole[1] + '): ' + MGMT[x.pole[0]][VER === 'pro' ? 1 : 0]).join(' / '), ver: VER === 'pro' ? '지점원' : '신입' }) })).then(r => r.json())
-      .then(r => { $('sendMsg').textContent = r.ok ? '팀 기록에 저장했어요.' : (r.error || '저장하지 못했어요.'); if (r.ok) $('send').textContent = '저장 완료'; else $('send').disabled = false; }).catch(() => { $('sendMsg').textContent = '서버에 연결하지 못했어요.'; $('send').disabled = false; });
+      .then(r => { $('sendMsg').textContent = r.ok ? '팀 기록에 저장했어요. 아이디를 받으면 같은 이름으로 저절로 이어져요.' : (r.error || '저장하지 못했어요.'); if (r.ok) $('send').textContent = '저장 완료'; else $('send').disabled = false;
+        /* 12/1: 공용 로그인이면 이 이름을 기록 이름표(hub-me)로 기억 → 업체 분석·롤플레이도 같은 이름으로 남음 */
+        if (r.ok) try { if (!localStorage.getItem('team_id')) { const o = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; const n = $('who').value.replace(/\s+/g, ''); if (n && !o.name) { o.name = n; localStorage.setItem('hub-me', JSON.stringify(o)); } } } catch (e) {} }).catch(() => { $('sendMsg').textContent = '서버에 연결하지 못했어요.'; $('send').disabled = false; });
   };
 }
 $('verbox').addEventListener('click', e => { const b = e.target.closest('button[data-ver]'); if (!b || b.dataset.ver === VER) return;
@@ -512,7 +514,20 @@ function mgrRender(all){
   $('fTest').onchange = e => { st.test = e.target.checked; draw(); };
   draw();
 }
-if (MGR) mgrView(); else { load(); renderQs(); }
+if (MGR) mgrView(); else { load(); renderQs(); mbtiRestore(); }
+/* 12/1 상권 «다시 MBTI 하기 귀찮잖아»: 아이디로 들어왔는데 이 기기에 결과가 없으면, 공용 로그인 때 같은 이름으로 저장한 결과를 서버에서 불러와 그대로 보여 줌 */
+async function mbtiRestore(){ try {
+  const TP = localStorage.getItem('team_pass') || ''; if (!TP || TP.indexOf(':') < 1) return;
+  if (Object.keys(ans).length >= Q.length) return;
+  const c = await fetch('../config.json', { cache: 'no-store' }).then(r => r.json());
+  const j = await fetch(c.endpoint, { method: 'POST', body: JSON.stringify({ action: 'mbtime', pass: TP }) }).then(r => r.json());
+  if (!j.ok || !j.ans || j.ans.length !== Q.length) return;
+  const A = {}; j.ans.split('').forEach((d, i) => { A[i] = +d; });
+  Object.keys(ans).forEach(k => delete ans[k]); Object.assign(ans, A);
+  VER = j.ver === '지점원' ? 'pro' : 'new'; if (j.who) $('who').value = j.who; if (j.cert) $('cert').value = j.cert; if (j.career !== '') $('career').value = j.career;
+  save(); renderQs(); result();
+  const m = $('sendMsg'); if (m) m.textContent = `${String(j.t).slice(0, 10)}에 한 결과를 불러왔어요. 다시 하지 않아도 돼요.`;
+} catch (e) {} }
 })();
 </script>
 </body>

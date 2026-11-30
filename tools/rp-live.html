@@ -723,6 +723,8 @@ function sceneUrl(){                   /* 만나는 사람의 성별·나이대�
 async function start(){
   if (c.on || !ready()) return;
   if (!$('who').value.trim()) { $('state').textContent = '연습하는 사람 이름(또는 호칭)을 넣어 주세요. 한 사람당 하루 5번까지 연습할 수 있어요.'; $('who').focus(); return; }
+  /* 12/1: 공용 로그인이면 이 이름을 기록 이름표로 기억 (아이디를 받으면 같은 이름 기록이 저절로 이어짐) */
+  try { if (!localStorage.getItem('team_id')) { const o = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; const n = $('who').value.replace(/\s+/g, ''); if (n && !o.name) { o.name = n; localStorage.setItem('hub-me', JSON.stringify(o)); } } } catch (e) {}
   save(); const sg = STAGE[stage]; hist = []; c.on = true; c.id = Date.now(); c.ear = $('cEar').checked; c.chunks = [];
   if (c.url) { URL.revokeObjectURL(c.url); c.url = ''; }
   const ui = $('callUI'); ui.classList.add('on'); ui.classList.remove('live'); cstate('idle', ''); caption('', '');
@@ -836,6 +838,8 @@ $('back').onclick = () => { $('result').hidden = true; $('setup').hidden = false
 document.addEventListener('keydown', e => { if (!c.on) return; if (e.code === 'Space') { e.preventDefault(); if (isPT()) { if (!e.repeat) pttDown(); } else cut(); } if (e.key === 'Escape') end(); });
 document.addEventListener('keyup', e => { if (c.on && e.code === 'Space' && isPT()) { e.preventDefault(); pttUp(); } });
 $('cTalk').onclick = e => { e.currentTarget.blur(); P.mr ? pttUp() : pttDown(); };
+/* 12/1: 허브 기록 이름표(hub-me)가 있으면 연습하는 사람 칸을 그 이름으로 (아이디로 들어왔으면 늘 아이디 이름) */
+try { const hm = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; if (hm.name && (localStorage.getItem('team_id') || !$('who').value.trim())) $('who').value = hm.name; const bx = $('branch'); if (bx && hm.branch && !bx.value.trim()) bx.value = hm.branch; } catch (e) {}
 Promise.resolve({ presets: [{ id: 'oa-live', label: 'OpenAI 실시간 (기본)', tts: 'oa-live', need: [], ok: true }, { id: 'claude-btn', label: 'Claude 두뇌 + 버튼 대화 (12/1 새로, 끼어들기 없음)', tts: 'gm-tts', turn: 'button', need: [], ok: true }, { id: 'live', label: 'Gemini Live 실시간', tts: 'live', need: [], ok: true }], default: 'oa-live' }).then(j => { PRESETS = j.presets || []; const keep = new URLSearchParams(location.search).get('preset') || (load().preset) || j.default;
   $('preset').innerHTML = PRESETS.map(x => `<option value="${x.id}"${x.ok ? '' : ' disabled'}>${esc(x.label)}${x.need.length ? ' — 열쇠 필요: ' + x.need.join(', ') + (x.ok ? ' (없으면 브라우저 목소리)' : '') : ''}</option>`).join('');
   const ok = PRESETS.find(x => x.id === keep && x.ok) || PRESETS.find(x => !x.need.length); if (ok) $('preset').value = ok.id; const pl = PRESETS.find(x => x.id === $('preset').value); if (pl) document.title = pl.label.replace(/\s*\(.*/, '') + ' | 실전 롤플레이'; }).catch(() => {});

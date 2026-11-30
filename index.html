@@ -1101,7 +1101,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if
 /* ---------- 백엔드 ---------- */
 const PII=[[/\d{6}\s*-\s*[1-8]\d{6}/,'주민등록번호'],[/\d{3}\s*-\s*\d{2}\s*-\s*\d{5}/,'사업자등록번호'],[/01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/,'휴대전화번호'],[/\b0(?:2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}\b/,'전화번호'],[/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/,'이메일 주소']];
 function piiFound(t){return PII.filter(([rx])=>rx.test(t)).map(p=>p[1])}
-async function api(body){const r=await fetch(CFG.endpoint,{method:'POST',body:JSON.stringify(body)});return r.json()}
+/* 12/1 상권 «아이디 배분 전 실험도 저장했다가 나중에 아이디에 자동»: 팀 공용 로그인이면 넣어 둔 이름(hub-me)으로 서버에 저장 → 아이디가 생기면 서버가 옮김 */
+const TEAMWHO=()=>{try{if(localStorage.getItem('team_id'))return '';return String((JSON.parse(localStorage.getItem('hub-me')||'null')||{}).name||'').replace(/\s+/g,'')}catch(e){return ''}};
+async function api(body){if(body&&body.action==='saves'&&!body.who){const w=TEAMWHO();if(w)body=Object.assign({},body,{who:w})}const r=await fetch(CFG.endpoint,{method:'POST',body:JSON.stringify(body)});return r.json()}
 async function apiGet(q){const r=await fetch(CFG.endpoint+(CFG.endpoint.includes('?')?'&':'?')+q,{cache:'no-store'});return r.json()}
 async function aiReady(){if(!CFG.endpoint)return false;if(AI!==null)return AI;try{const r=await apiGet('action=ping');AI=!!(r&&r.ok&&r.ai)}catch(e){AI=false}return AI}
 
@@ -1622,7 +1624,7 @@ const STEPS={
      ['pcUw','재정심사 → 청약','원수사별 한도 확인(숫자 자동), 청약 체크리스트','tool:uw'],['pcRec','PC 연습 검토받기','롤플레이 녹음이나 제안 스크립트를 올려 잘한 점·고칠 점을 받아요','review'],['pcFb','지점장 피드백','지점장이 남긴 한마디','fb'],['pcDone','PC 결과','계약·보류·다시 미팅과 느낀 점','done']]};
 const STAGE_ORDER=['analysis','dx'].concat(STEPS.ap.map(s=>s[0]),STEPS.pc.map(s=>s[0]));
 const stageOf=p=>{p=p||{};if(p.pcDone)return 'PC 결과: '+((p.result)||'끝');if(STEPS.pc.some(s=>p[s[0]]))return '3 · PC 단계';if(STEPS.ap.some(s=>p[s[0]]))return '2 · AP 단계';if(p.dx)return '1 · 업체 분석 끝';return '1 · 업체 분석'};
-const DEAL={byId:()=>!!store.get('team_id'),LK:'go-saves',
+const DEAL={byId:()=>!!store.get('team_id')||!!TEAMWHO(),LK:'go-saves',
   ls(){try{return JSON.parse(localStorage.getItem(this.LK)||'[]')||[]}catch(e){return []}},lsPut(a){try{localStorage.setItem(this.LK,JSON.stringify(a.slice(0,30)))}catch(e){}},
   now(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`},
   cur(co){try{if(co)localStorage.setItem('deal-cur',co);return localStorage.getItem('deal-cur')||''}catch(e){return ''}},
@@ -1838,7 +1840,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
     catch(e){msg.textContent='돌리지 못했어요: '+(e.message||e)}
     clearInterval(prog);busy=false;$('#goRun').disabled=false};
   /* ---- 저장: 아이디로 들어왔으면 서버(어느 기기에서든 이어서), 아니면 이 브라우저 ---- */
-  const byId=()=>!!store.get('team_id'),LK='go-saves';
+  const byId=()=>!!store.get('team_id')||!!TEAMWHO(),LK='go-saves';
   const lsList=()=>{try{return JSON.parse(localStorage.getItem(LK)||'[]')||[]}catch(e){return []}},lsPut=a=>{try{localStorage.setItem(LK,JSON.stringify(a.slice(0,30)))}catch(e){}};
   const snapAll=()=>{const out={};try{const w=frAp.contentWindow,d=frAp.contentDocument;out.ap=w.read();out.f3={};d.querySelectorAll('[id^="f3_"],[id^="fy"]').forEach(e=>{if(e.value!=='')out.f3[e.id]=e.value})}catch(e){}
     try{out.ca=frCa.contentWindow.snap()}catch(e){}out.ext=caExt();out.edBase=EDB;out.ed=EDN;out.s2={notes:$('#go_notes').value};return out};
@@ -1863,7 +1865,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
     const j=await DEAL.put(co,data);if(!j.ok){$('#goMsg2').textContent=j.error||'저장하지 못했어요.';return}
     $('#goSv').textContent=`저장했어요 (${co} · ${nowT().slice(5)})`;$('#goSv2').textContent=`✓ 저장됨 ${nowT().slice(11)}`;drawSaved()};
   const drawSaved=()=>svList().then(L=>{const el=$('#goSaved');if(!el)return;el.hidden=!L.length;if(!L.length)return;
-    el.innerHTML=`<div class="gsh"><b>저장한 업체</b><span class="small">${byId()?'내 아이디에 저장 · 어느 기기에서든 이어서':'이 브라우저에 저장 · 아이디로 들어오면 어느 기기에서든 이어서'}</span><a class="small" href="#deals" style="margin-left:auto">업체 현황판에서 모두 보기 →</a></div>
+    el.innerHTML=`<div class="gsh"><b>저장한 업체</b><span class="small">${store.get('team_id')?'내 아이디에 저장 · 어느 기기에서든 이어서':byId()?esc(TEAMWHO())+' 이름으로 저장 · 아이디를 받으면 저절로 옮겨져요':'이 브라우저에 저장 · 이름을 넣으면 나중에 내 아이디로 옮겨져요'}</span><a class="small" href="#deals" style="margin-left:auto">업체 현황판에서 모두 보기 →</a></div>
       <div class="gsl">${L.length>12?'':''}${L.slice(0,12).map((x,i)=>`<span class="gsv${i===0?' first':''}"><button type="button" data-ld="${esc(x.co)}">${i===0?'이어서 하기: ':''}<b>${esc(x.co)}</b> <span class="small">${esc(String(x.t).slice(5,16))}</span></button><button type="button" data-dl="${esc(x.co)}" aria-label="지우기" title="지우기">×</button></span>`).join('')}</div>`});
   const restore=async co=>{msg.textContent=`${co} 불러오는 중…`;let data=null;
     if(byId()){const j=await api({action:'saves',sub:'get',pass:store.get('team_pass')||'',co}).catch(()=>({ok:false}));if(j.ok)data=j.data}else{const x=lsList().find(x=>x.co===co);if(x)data=x.data}
@@ -1877,6 +1879,10 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   $('#goSaved').addEventListener('click',e=>{const l=e.target.closest('[data-ld]'),x=e.target.closest('[data-dl]');if(l)restore(l.dataset.ld);
     if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지우기?';return}const co=x.dataset.dl;
       (byId()?api({action:'saves',sub:'del',pass:store.get('team_pass')||'',co}):Promise.resolve(lsPut(lsList().filter(y=>y.co!==co)))).then(drawSaved)}});
+  /* 12/1: 이 브라우저에만 저장해 둔 업체는 아이디(또는 이름)가 생기면 서버로 한 번 올림 */
+  (async()=>{try{if(!byId())return;const L=lsList();if(!L.length)return;const have=new Set((await svList()).map(x=>x.co));
+    for(const x of L)if(x.co&&!have.has(x.co)){const j=await api({action:'saves',sub:'put',pass:store.get('team_pass')||'',co:x.co,data:x.data||{},stage:stageOf((x.data||{}).prog)}).catch(()=>({ok:false}));if(!j.ok)return}
+    lsPut([]);drawSaved()}catch(e){}})();
   drawSaved();
   /* 11/25 유상연 의견: 재정심사 계산기 «← 지금 업체 분석으로» → 예전 내용이 아니라 지금 작업 중인 업체를 다시 엶 */
   try{const t=+localStorage.getItem('go-resume')||0;localStorage.removeItem('go-resume');const cur=DEAL.cur();if(cur&&Date.now()-t<30*60*1000)restore(cur)}catch(e){}
@@ -2038,6 +2044,17 @@ Promise.all([
 ]).then(([m,c])=>{if(m)M=m;CFG={endpoint:String((c&&c.endpoint)||'').trim()};
   $('#built').textContent=m?`업데이트 ${m.built}`:'목록을 불러오지 못했습니다';show()});
 fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&&$('#fbP').hidden)$('#fbBtn').click()});
+/* 12/1 상권 «아이디 배분 전에 MBTI·AP·RP 실험한 것을 나중에 아이디에 자동으로»: 팀 공용 로그인일 때 이름표 하나. 이 이름으로 기록이 남고, 아이디가 생기면 같은 이름 아이디로 옮겨짐 */
+(function(){try{if(!localStorage.getItem('team_pass')||localStorage.getItem('team_id'))return}catch(e){return}
+  const st=document.createElement('style');st.textContent='#nameTag{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}#nameTag input{font:inherit;width:8em;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#nameTag button{font:inherit;padding:5px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}#nameTag a{cursor:pointer;text-decoration:underline;color:var(--sub)}@media(max-width:860px){#nameTag{bottom:72px}}';document.head.appendChild(st);
+  const box=document.createElement('div');box.id='nameTag';document.body.appendChild(box);
+  const get=()=>{try{return JSON.parse(localStorage.getItem('hub-me')||'null')||{}}catch(e){return {}}};
+  function draw(edit){const m=get();
+    if(m.name&&!edit){box.innerHTML=`<span>기록 이름 <b>${esc(m.name)}</b></span><a id="ntEd">바꾸기</a>`;$('#ntEd').onclick=()=>draw(true);return}
+    box.innerHTML=`<span>내 이름</span><input id="ntIn" placeholder="예: 홍길동" value="${esc(m.name||'')}"><button type="button" id="ntOk">저장</button><span style="flex-basis:100%;color:var(--sub);font-size:12px">넣어 두면 MBTI, 업체 분석, 롤플레이 기록이 나중에 받을 내 아이디로 저절로 옮겨져요.</span>`;
+    const ok=()=>{const n=$('#ntIn').value.replace(/\s+/g,'').slice(0,17);if(n.length<2){$('#ntIn').focus();return}const o=get();o.name=n;try{localStorage.setItem('hub-me',JSON.stringify(o))}catch(e){}draw(false);toast&&toast(`${n} 이름으로 기록이 남아요`);if(location.hash==='#go'||location.hash==='#deals')show()};
+    $('#ntOk').onclick=ok;$('#ntIn').addEventListener('keydown',e=>{if(e.key==='Enter')ok()})}
+  draw(false)})();
 </script>
 <!-- ===== 개선 블록 시작 (정성우 시안 2026-11-26): AP·PC 단계 가로 걸음 카드 + AP 답변 → PC 반영 + RP 연습 + 위촉 과정. index.html 의 </body> 바로 앞 ===== -->
 <style>.aptoast{position:fixed;left:50%;transform:translateX(-50%);bottom:52px;z-index:95;border:0;border-radius:999px;padding:9px 18px;font:inherit;font-size:13px;cursor:pointer;background:#131A3A;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3)}.aptoast b{margin-right:6px;color:#fff!important}.aptoast.done{background:#2456DC}.apsave{justify-content:flex-end;align-items:center;gap:8px;margin-top:10px!important}.apsave .small{order:-1;margin-right:auto}.apsave [data-apingo]{min-width:96px}.apst{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}.apst i{font-style:normal;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--sub)}.apst i.on{background:var(--accent);color:var(--accent-ink,#fff)}.apst i.ok{color:var(--ink)}.apbar{display:block;height:6px;border-radius:99px;background:var(--tint);overflow:hidden;margin:0 0 6px}.apbar u{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .6s}.apsay{display:block}.apdrop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 14px;margin:0 0 8px;border:1.5px dashed var(--accent);border-radius:14px}.apdrop.over{background:var(--tint)}.apmd{margin:0 0 10px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel)}.apmd summary{cursor:pointer}.apmdb{max-height:420px;overflow:auto;margin-top:8px;font-size:14px}.apmdb pre{white-space:pre-wrap;font:inherit}.apinx .btn.off{opacity:.5;pointer-events:none}#apinPasteTa{width:100%;box-sizing:border-box}</style>

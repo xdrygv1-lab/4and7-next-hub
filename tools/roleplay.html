@@ -283,6 +283,8 @@ FIELDS.forEach(k => $(k).addEventListener('change', save));
 load(); setMode(st.mode, true); render();
 /* 11/28 베타: 업체 분석에서 새 업체를 돌린 뒤 열면 그 업체로 자동 (지난 업체 숫자가 남던 것) */
 setTimeout(() => { try { const t = +(localStorage.getItem('ap-card-t') || 0); if (t > +(localStorage.getItem('rp-card-t') || 0) && localStorage.getItem('ap-card-v0')) $('fromAp').click(); } catch (e) {} }, 0);
+/* 12/1: 허브 기록 이름표(hub-me)가 있으면 연습한 사람 칸을 그 이름으로 (공용 로그인 때 기록이 나중에 아이디로 이어지게) */
+try { const hm = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; if (hm.name && (localStorage.getItem('team_id') || !$('who').value.trim())) $('who').value = hm.name; } catch (e) {}
 fetch('../config.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(c => { EP = (c && c.endpoint) || ''; if (st.mode === 'fp' && !st.hist.length) turn(); }).catch(() => {});
 })();
 </script>

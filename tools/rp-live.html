@@ -49,6 +49,8 @@ label.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--
 .stat{background:var(--bg);border-radius:14px;padding:12px 14px}
 .stat b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--sub)}
 audio{width:100%;margin:6px 0 4px}
+#callUI .cb.talk{background:#fff;color:#111;border-color:#fff;padding:15px 34px;font-size:16px}
+#callUI .cb.talk.on{background:#E5322D;border-color:#E5322D;color:#fff;box-shadow:0 0 0 6px rgba(229,50,45,.25)}
 .log{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto;padding:4px 2px;margin-top:10px}
 .b{max-width:84%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .b.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
@@ -255,6 +257,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
   <div class="ctrl">
     <button type="button" class="cb" id="cCapBtn">자막 켜기</button>
     <button type="button" class="cb" id="cCut">말 끊고 내가 말하기</button>
+    <button type="button" class="cb talk" id="cTalk" hidden>눌러서 말하기</button>
     <button type="button" class="cb end" id="cEnd">끝내기</button>
   </div>
   <div class="count" id="cCount"><div><div class="what" id="cWhat"></div><div class="num" id="cNum">3</div><div class="who" id="cWho"></div></div></div>
@@ -304,7 +307,7 @@ function caseObj(){ return { ind: $('ind').value, form: $('form').value, sales: 
 function post(o){ return fetch(EP, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'rp2', sub: 'end', usage: L.usage, preset: $('preset').value, pass: TP(), mode: 'ceo', stage, cast: $('cast').value, rel: $('rel').value, level: $('level').value, style: $('style').value, case: caseObj(), who: $('who').value.trim(), branch: $('branch').value.trim() }, o)) }).then(r => r.json()); }
 const wire = () => hist.filter(m => !m.local).map(m => ({ role: m.role, text: m.text }));
 function ready(){
-  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || (!SR && !isLive())) { $('state').textContent = '이 브라우저에서는 마이크를 쓸 수 없어요. 크롬이나 엣지로 열어 주세요 (카톡 안에서 열었다면 «다른 브라우저로 열기»).'; return false; }
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || (!SR && !isLive() && !isPT())) { $('state').textContent = '이 브라우저에서는 마이크를 쓸 수 없어요. 크롬이나 엣지로 열어 주세요 (카톡 안에서 열었다면 «다른 브라우저로 열기»).'; return false; }
   if (!EP) { $('state').textContent = '서버 주소가 없어 시작할 수 없어요.'; return false; }
   return true;
 }
@@ -397,7 +400,35 @@ function talker(done){
 }
 let nowAudio = null, PRESETS = [];
 const ttsMode = () => (PRESETS.find(x => x.id === $('preset').value) || {}).tts || 'browser';
-function hush(){ gen++; try { speechSynthesis.cancel(); } catch (e) {} try { nowAudio && nowAudio.pause(); } catch (e) {} nowAudio = null; }
+/* Gemini 목소리 (단장 12/1, 허브판): 허브 서버는 흘려보내기가 안 되어 대표 말을 «첫 문장»과 «나머지»로 나눠 동시에 만들고 첫 문장부터 튼다 */
+const GS = { srcs: [] };
+function gmSplit(t){ const m = String(t).match(/^[\s\S]*?[.!?…]+["”']?(?=\s|$)/); if (!m) return [t]; const a = m[0].trim(), b = String(t).slice(m[0].length).trim(); return (a.length < 4 || b.length < 2) ? [t] : [a, b]; }
+function pcmBuf(a, b64, rate){ const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+  const ab = a.createBuffer(1, Math.max(1, n), rate || 24000); ab.copyToChannel(f, 0); return ab; }
+function gmPlayer(my, text, done, onStart){   /* 받은 소리 조각을 차례로 이어 튼다. 하나도 못 받으면 브라우저 목소리로라도 */
+  const a = c.actx; let t = 0, started = false, dead = false;
+  return {
+    add(r){ if (my !== gen || dead) return false; if (!r || !r.ok) { dead = true; return false; }
+      for (const b64 of [r.pcm].concat(r.more || [])) {
+        const s = a.createBufferSource(); s.buffer = pcmBuf(a, b64, r.rate); s.connect(a.destination); if (c.mix) { try { s.connect(c.mix); } catch (e) {} }
+        if (!started) { started = true; t = a.currentTime + 0.05; onStart && onStart(); }
+        if (t < a.currentTime + 0.02) t = a.currentTime + 0.02;
+        s.start(t); t += s.buffer.duration; GS.srcs.push(s);
+      }
+      return true; },
+    end(){ if (my !== gen) return; if (!started) return say(text, done);
+      setTimeout(() => { if (my !== gen) return; gen++; GS.srcs = []; done && done(); }, Math.max(0, (t - a.currentTime) * 1000) + 150); }
+  };
+}
+async function gmSay(text, done, onStart){
+  const my = ++gen; if (!c.actx) return say(text, done);
+  const pl = gmPlayer(my, text, done, onStart);
+  const reqs = gmSplit(text).map(p => post({ sub: 'say', text: p, case: { age: $('age').value, ind: $('ind').value } }).catch(() => null));
+  for (const q of reqs) { const r = await q; if (my !== gen) return; if (!pl.add(r)) break; }
+  pl.end();
+}
+function hush(){ gen++; GS.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); GS.srcs = []; try { speechSynthesis.cancel(); } catch (e) {} try { nowAudio && nowAudio.pause(); } catch (e) {} nowAudio = null; }
 
 /* ---------- 대화 엔진 ---------- */
 const c = { on: false, s: 'idle', rec: null, base: '', text: '', silT: null, fillT: null, t0: 0, tick: null, turnStart: 0, stream: null, mr: null, chunks: [], url: '', actx: null, an: null, raf: 0, ear: false, cap: false, id: 0 };
@@ -410,11 +441,11 @@ function vSync(){
   const talk = c.s === 'speak' && V.ok.talk, show = talk ? 'vTalk' : (V.ok.listen ? 'vListen' : (V.ok.talk ? 'vTalk' : ''));
   ['vListen', 'vTalk'].forEach(id => { const v = $(id); if (id === show) { v.classList.add('on'); v.play().catch(() => {}); } else { v.classList.remove('on'); } });
 }
-function cstate(s, msg){ c.s = s; $('callUI').dataset.s = s; $('cState').textContent = msg != null ? msg : ({ listen: '듣고 있어요', think: cast().who + '이 생각 중…', speak: '대표님이 말하는 중' }[s] || ''); $('cCut').disabled = s !== 'speak'; try { vSync(); } catch (e) {} }
+function cstate(s, msg){ c.s = s; $('callUI').dataset.s = s; $('cState').textContent = msg != null ? msg : ({ listen: isPT() ? '버튼을 누르고 말씀하세요 (스페이스바를 누른 채로 말해도 돼요)' : '듣고 있어요', think: cast().who + '이 생각 중…', speak: '대표님이 말하는 중' }[s] || ''); $('cCut').disabled = s !== 'speak'; try { vSync(); } catch (e) {} }
 function caption(who, t){ $('cCap').innerHTML = t ? `<small>${who}</small>${esc(t)}` : ''; }
 
 function recStart(){
-  if (c.rec || !c.on) return;
+  if (isPT() || c.rec || !c.on) return;
   const r = new SR(); r.lang = 'ko-KR'; r.interimResults = true; r.continuous = true; c.rec = r;
   r.onresult = e => {
     let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
@@ -443,15 +474,17 @@ function ask(){
   cstate('think'); clearTimeout(c.fillT); const my = c.id, tEnd = performance.now();
   if ($('cFill').checked && hist.length > 1 && ttsMode() === 'browser') c.fillT = setTimeout(() => { if (c.on && c.s === 'think') { const a = FILL[$('level').value] || FILL.mid; say(a[Math.floor(Math.random() * a.length)]); } }, 1100);
   const fail = msg => { if (!c.on || my !== c.id) return; clearTimeout(c.fillT); hist.pop(); cstate('idle', msg); setTimeout(listen, 2600); };
-  if (EP.charAt(0) !== '/') return post({ history: wire() }).then(r => {          /* 한 번에 받는 서버 */
+  if (EP.charAt(0) !== '/') return post({ sub: 'reply', history: wire() }).then(r => {          /* 한 번에 받는 서버 (허브: 12/1 Claude 두뇌) */
     if (!c.on || my !== c.id) return; clearTimeout(c.fillT);
     if (!r.ok) return fail((r.error || '답을 받지 못했어요.') + ' 다시 말씀해 보세요.');
-    hist.push({ role: 'assistant', text: r.text, at: (Date.now() - c.t0) / 1000 }); speak(r.text);
+    const h = { role: 'assistant', text: r.text, at: (Date.now() - c.t0) / 1000 }; hist.push(h);
+    if (ttsMode() === 'gm-tts') { const t0 = c.tUp || tEnd; return gmSay(r.text, () => { if (c.on && my === c.id) listen(); }, () => { if (!c.on || my !== c.id) return; h.lat = Math.round(performance.now() - t0); console.log('[rp] 버튼 뗀 뒤 첫 소리', h.lat, 'ms'); cstate('speak'); caption('대표님', r.text); }); }
+    speak(r.text);
   }).catch(() => fail('서버에 연결하지 못했어요. 다시 말씀해 보세요.'));
   /* 글자가 나오는 대로 받아 첫 문장부터 바로 말한다 */
   let buf = '', full = '', tk = null, lat = 0; const two = cast().sp.length > 1, lab = n => n === '대표' ? '대표님' : n === '사모' ? '사모님' : '남편분';
   const emit = p => {
-    if (!p.trim()) return;
+    if (!p.trim() || ttsMode() === 'gm-tts') return;
     if (!tk) { clearTimeout(c.fillT); cstate('speak'); let first = true;
       onSpeaker = (name, q) => { if (!c.on || c.s !== 'speak') return; if (first) { first = false; lat = Math.round(performance.now() - tEnd); const h = hist[hist.length - 1]; if (h && h.role === 'assistant') h.lat = lat; }
         if (two) $('cState').textContent = lab(name) + '이 말하는 중'; caption(lab(name), q); };
@@ -471,6 +504,7 @@ function ask(){
   }).catch(e => { if (e && e.name === 'AbortError') { if (full.trim() && c.on && my === c.id) hist.push({ role: 'assistant', text: full.trim(), at: (Date.now() - c.t0) / 1000, lat }); return; } fail('서버에 연결하지 못했어요. 다시 말씀해 보세요.'); });
 }
 function speak(t){                     /* 한 번에 받은 말(첫 인사 등)도 같은 목소리 줄로 읽는다 */
+  if (ttsMode() === 'gm-tts') { cstate('speak'); caption('대표님', t); return gmSay(t, () => { if (c.on) listen(); }); }
   cstate('speak'); const two = cast().sp.length > 1, lab = n => n === '대표' ? '대표님' : n === '사모' ? '사모님' : '남편분';
   onSpeaker = (name, p) => { if (!c.on || c.s !== 'speak') return; if (two) $('cState').textContent = lab(name) + '이 말하는 중'; caption(lab(name), p); };
   const tk = talker(() => { if (c.on) listen(); });
@@ -478,6 +512,52 @@ function speak(t){                     /* 한 번에 받은 말(첫 인사 등)�
   if (c.ear) { c.base = ''; c.text = ''; recStart(); }
 }
 function cut(){ if (isLive()) return; if (c.s === 'speak') { try { c.ac && c.ac.abort(); } catch (e) {} hush(); listen(); } }
+
+/* ---------- 버튼 대화 (단장 12/1): 버튼을 눌러 말하고 다시 누르면(스페이스바는 떼면) 대표에게 전달한다.
+   말이 끝났는지를 기계가 짐작하지 않으므로, 머뭇거려도 대표가 끼어들지 않는다 ---------- */
+const isPT = () => (PRESETS.find(x => x.id === $('preset').value) || {}).turn === 'button';
+const P = { mr: null, chunks: [], t: 0 };
+function pttDown(){
+  if (!c.on || P.mr) return;
+  if (!c.stream) return cstate('idle', '마이크를 쓸 수 없어요. 주소창 왼쪽 자물쇠에서 마이크를 허용한 뒤 끝내기 → 다시 시작해 주세요.');
+  if (c.s === 'speak' || c.s === 'think') { try { c.ac && c.ac.abort(); } catch (e) {} hush(); }   /* 대표가 말하는 중에 누르면 대표가 멈춘다 */
+  let mr; try { mr = new MediaRecorder(c.stream); } catch (e) { return cstate('idle', '녹음을 시작하지 못했어요.'); }
+  P.mr = mr; P.chunks = []; P.t = Date.now(); c.turnStart = Date.now();
+  mr.ondataavailable = e => { if (e.data.size) P.chunks.push(e.data); };
+  mr.onstop = () => pttSend(mr);
+  mr.start(); cstate('listen', '말씀하세요… 다 하셨으면 버튼을 한 번 더 누르세요'); caption('', '');
+  $('cTalk').classList.add('on'); $('cTalk').textContent = '다 말했어요 · 전달';
+}
+function pttUp(){ const mr = P.mr; if (!mr) return; P.mr = null; $('cTalk').classList.remove('on'); $('cTalk').textContent = '눌러서 말하기'; try { mr.stop(); } catch (e) {} }
+async function pttSend(mr){
+  const my = c.id, dur = (Date.now() - P.t) / 1000, b = new Blob(P.chunks, { type: mr.mimeType || 'audio/webm' });
+  if (!c.on || my !== c.id) return;
+  if (dur < 0.6 || b.size < 1500) return cstate('listen', '너무 짧았어요. 버튼을 누르고 다시 말씀해 주세요.');
+  cstate('think', '받아쓰는 중…'); c.tUp = performance.now();
+  const mime = (b.type || 'audio/webm').split(';')[0];
+  let r; try {
+    if (EP.charAt(0) === '/') r = await fetch(EP + '/stt', { method: 'POST', headers: { 'Content-Type': mime }, body: b }).then(x => x.json());
+    else {   /* 허브: 받아쓰기 → 대표 답 → 목소리를 서버 한 번에 (sub:'turn'). 서버를 세 번 오가면 첫 소리까지 17초, 한 번이면 약 9초 */
+      const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(b); });
+      cstate('think');
+      r = await post({ sub: 'turn', b64, mime, history: wire() });
+      if (!c.on || my !== c.id || P.mr) return;
+      if (r.heard) caption('나', r.heard);
+      if (!r.ok) return cstate('listen', (r.error || '답을 받지 못했어요.') + ' 버튼을 누르고 다시 말씀해 주세요.');
+      if (r.empty || !String(r.heard || '').replace(/[^가-힣a-zA-Z0-9]/g, '')) return cstate('listen', '잘 안 들렸어요. 버튼을 누르고 다시 말씀해 주세요.');
+      hist.push({ role: 'user', text: r.heard, at: (c.turnStart - c.t0) / 1000, dur });
+      const h = { role: 'assistant', text: r.text, at: (Date.now() - c.t0) / 1000 }; hist.push(h);
+      const pl = gmPlayer(++gen, r.text, () => { if (c.on && my === c.id) listen(); }, () => { if (!c.on || my !== c.id) return; h.lat = Math.round(performance.now() - c.tUp); console.log('[rp] 버튼 뗀 뒤 첫 소리', h.lat, 'ms', r.ms); cstate('speak'); caption('대표님', r.text); });
+      (r.voice || []).forEach(v => pl.add(v)); pl.end();
+      return;
+    }
+  } catch (e) { r = { ok: false }; }
+  if (!c.on || my !== c.id || P.mr) return;
+  const tx = (r.text || '').trim();
+  if (!r.ok) return cstate('listen', (r.error || '받아쓰기에 실패했어요.') + ' 버튼을 누르고 다시 말씀해 주세요.');
+  if (tx.replace(/[^가-힣a-zA-Z0-9]/g, '').length < 1) return cstate('listen', '잘 안 들렸어요. 버튼을 누르고 다시 말씀해 주세요.');
+  caption('나', tx); hist.push({ role: 'user', text: tx, at: (c.turnStart - c.t0) / 1000, dur }); ask();
+}
 
 /* ---------- 실시간 대화형 (Gemini Live): 소리로 듣고 소리로 답한다 ---------- */
 const L = { ws: null, proc: null, msrc: null, t: 0, srcs: [], user: '', ai: '', uStart: 0, uEnd: 0, usage: null };
@@ -520,6 +600,13 @@ async function liveRenew(){
   if (L.renewing || !c.on) return; L.renewing = true; L.wantRenew = false;
   liveStop(); L.keep = true; try { await liveStart(''); } finally { L.keep = false; L.renewing = false; }
 }
+/* 11/30: 대표가 대답을 두 번 하던 것 — 서버 자동 대답을 끄고, 내 말이 제대로 받아써졌을 때만 대답을 한 번 요청한다.
+   잡음·"음"·대표 목소리가 마이크로 되돌아온 것(메아리)은 무시한다 */
+const oaNorm = x => String(x || '').replace(/[^가-힣a-zA-Z0-9]/g, '');
+function oaReal(tx){ const n = oaNorm(tx); if (n.length < 2 || /^(음+|어+|아+|에+|으+|흠+)$/.test(n)) return false;
+  const ai = oaNorm(L.ai || L.lastAi); if (ai && n.length >= 4) { let hit = 0; for (let i = 0; i < n.length - 1; i++) if (ai.includes(n.slice(i, i + 2))) hit++; if (hit / (n.length - 1) > 0.7) return false; }
+  return true; }
+function oaAsk(dc){ if (L.busy && L.cutDone) { L.want = true; return; } if (L.busy || !dc || dc.readyState !== 'open') return; L.cutDone = false; L.busy = true; dc.send(JSON.stringify({ type: 'response.create' })); }
 /* OpenAI 실시간: 브라우저가 직접 WebRTC 로 연결 (소리는 오디오 트랙, 글자·사용량은 데이터 채널) */
 async function oaStart(greet){
   cstate('idle', '연결하는 중…'); const my = c.id; let r; L.user = L.ai = ''; L.usage = L.usage || { in: 0, out: 0, n: 0, cached: 0 }; L.vEnd = 0; L.connAt = Date.now();
@@ -531,16 +618,21 @@ async function oaStart(greet){
   pc.ontrack = e => { au.srcObject = e.streams[0]; if (c.mix) { try { c.actx.createMediaStreamSource(e.streams[0]).connect(c.mix); } catch (x) {} } };
   c.stream.getAudioTracks().forEach(t => pc.addTrack(t, c.stream));
   const dc = pc.createDataChannel('oai-events'); L.dc = dc;
-  dc.onopen = () => { cstate('listen'); if (greet) { dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: greet }] } })); dc.send(JSON.stringify({ type: 'response.create' })); } };
+  dc.onopen = () => { cstate('listen'); if (greet) { dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: greet }] } })); L.busy = true; dc.send(JSON.stringify({ type: 'response.create' })); } };
   dc.onmessage = e => {
     if (L.pc !== pc || !c.on) return; const m = JSON.parse(e.data), t = m.type;
-    if (t === 'input_audio_buffer.speech_started') { if (L.ai.trim()) liveFlush(); L.uStart = Date.now(); cstate('listen'); }
-    else if (t === 'input_audio_buffer.speech_stopped') { L.vEnd = L.uEnd = Date.now(); }
-    else if (t === 'conversation.item.input_audio_transcription.completed') { L.user = (L.user + ' ' + (m.transcript || '')).trim(); if (c.s !== 'speak') caption('나', L.user); if (L.ai.trim()) liveFlush(); }
+    /* 11/30: 대표 말소리가 중간에 죽던 것 — 잡음·숨소리 한 번에 끊지 않고, 세무사가 0.9초 넘게 실제로 말을 이어 갈 때만 대표가 말을 멈춘다 */
+    if (t === 'input_audio_buffer.speech_started') { L.uStart = Date.now(); clearTimeout(L.cut);
+      if (c.s === 'speak') L.cut = setTimeout(() => { if (L.pc !== pc || c.s !== 'speak') return; L.cutDone = true; try { dc.send(JSON.stringify({ type: 'response.cancel' })); dc.send(JSON.stringify({ type: 'output_audio_buffer.clear' })); } catch (x) {} if (L.ai.trim()) liveFlush(); cstate('listen'); }, 900);
+      else { if (L.ai.trim()) liveFlush(); cstate('listen'); } }
+    else if (t === 'input_audio_buffer.speech_stopped') { clearTimeout(L.cut); L.vEnd = L.uEnd = Date.now(); }
+    else if (t === 'conversation.item.input_audio_transcription.completed') { const tx = (m.transcript || '').trim(); if (oaReal(tx)) { L.user = (L.user + ' ' + tx).trim(); if (c.s !== 'speak') caption('나', L.user); if (L.ai.trim()) liveFlush(); oaAsk(dc); } }
+    else if (t === 'response.created') { L.busy = true; }
+    else if (t === 'conversation.item.input_audio_transcription.failed') { oaAsk(dc); }
     else if (t === 'output_audio_buffer.started') { L.aStart = (Date.now() - c.t0) / 1000; if (L.vEnd) L.lat = Date.now() - L.vEnd; cstate('speak'); }
     else if (t === 'output_audio_buffer.stopped' || t === 'output_audio_buffer.cleared') { if (c.on) { cstate('listen'); caption('', ''); if (Date.now() - L.connAt > 50 * 60000) setTimeout(liveRenew, 300); } }
     else if (t === 'response.output_audio_transcript.delta') { L.ai += m.delta || ''; caption('대표님', L.ai); }
-    else if (t === 'response.done') { const u = (m.response && m.response.usage) || {}; L.usage.in += u.input_tokens || 0; L.usage.out += u.output_tokens || 0; L.usage.cached += ((u.input_token_details || {}).cached_tokens) || 0; L.usage.n++; if (!L.user.trim()) return; liveFlush(); }
+    else if (t === 'response.done') { L.busy = false; L.lastAi = L.ai || L.lastAi; if (L.want) { L.want = false; setTimeout(() => oaAsk(dc), 50); } const u = (m.response && m.response.usage) || {}; L.usage.in += u.input_tokens || 0; L.usage.out += u.output_tokens || 0; L.usage.cached += ((u.input_token_details || {}).cached_tokens) || 0; L.usage.n++; if (!L.user.trim()) return; liveFlush(); }
     else if (t === 'error') console.warn('OpenAI', m.error);
   };
   try {
@@ -598,7 +690,7 @@ async function start(){
   if (c.url) { URL.revokeObjectURL(c.url); c.url = ''; }
   const ui = $('callUI'); ui.classList.add('on'); ui.classList.remove('live'); cstate('idle', ''); caption('', '');
   $('cScene').style.backgroundImage = `url(${sceneUrl()})`; sceneVideo(sceneUrl());
-  $('cCut').hidden = isLive();   /* 실시간 대화형은 그냥 말을 시작하면 대표가 멈춘다 */
+  $('cCut').hidden = isLive() || isPT(); $('cTalk').hidden = !isPT(); $('cTalk').classList.remove('on'); $('cTalk').textContent = '눌러서 말하기';   /* 실시간 대화형은 그냥 말을 시작하면 대표가 멈춘다 */
   const who = [$('cast').selectedOptions[0].textContent, $('ind').value, $('age').value && $('age').value + '세', $('rel').selectedOptions[0].textContent, $('level').selectedOptions[0].textContent.replace(/\s*\(.*/, '')].filter(Boolean).join(' · ');
   $('cTitle').textContent = sg.name; $('cWhat').textContent = sg.name; $('cSub').textContent = who; $('cWho').textContent = who + ' — ' + sg.first;
   $('cTime').textContent = '00:00'; $('cDot').style.visibility = 'hidden';
@@ -607,7 +699,7 @@ async function start(){
     c.actx = c.actx || new (window.AudioContext || window.webkitAudioContext)(); if (c.actx.state === 'suspended') await c.actx.resume();
     c.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     c.an = c.actx.createAnalyser(); c.an.fftSize = 512; c.actx.createMediaStreamSource(c.stream).connect(c.an);
-    c.mix = null; if (isLive()) { c.mix = c.actx.createMediaStreamDestination(); c.actx.createMediaStreamSource(c.stream).connect(c.mix); }   /* 실시간 대화형은 내 목소리와 대표 목소리를 함께 녹음 */
+    c.mix = null; if (isLive() || isPT()) { c.mix = c.actx.createMediaStreamDestination(); c.actx.createMediaStreamSource(c.stream).connect(c.mix); }   /* 실시간 대화형은 내 목소리와 대표 목소리를 함께 녹음 */
     if ($('cRec').checked && window.MediaRecorder) { c.mr = new MediaRecorder(c.mix ? c.mix.stream : c.stream); c.mr.ondataavailable = e => { if (e.data.size) c.chunks.push(e.data); }; }
   } catch (e) { c.stream = null; c.an = null; c.mr = null; }   /* 마이크 녹음이 안 돼도 대화는 계속 */
   for (const n of [3, 2, 1]) { if (!c.on) return; const el = $('cNum'); el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); await new Promise(r => setTimeout(r, 950)); }
@@ -622,7 +714,7 @@ async function start(){
   listen();
 }
 function end(){
-  if (!c.on) return; c.on = false; clearInterval(c.tick); clearTimeout(c.fillT); cancelAnimationFrame(c.raf); recStop(); hush(); liveStop();
+  if (!c.on) return; c.on = false; if (P.mr) { try { P.mr.onstop = null; P.mr.stop(); } catch (e) {} P.mr = null; } clearInterval(c.tick); clearTimeout(c.fillT); cancelAnimationFrame(c.raf); recStop(); hush(); liveStop();
   const total = (Date.now() - c.t0) / 1000;
   const done = () => { if (c.stream) { c.stream.getTracks().forEach(t => t.stop()); c.stream = null; } $('callUI').classList.remove('on', 'live'); result(total); };
   if (c.mr && c.mr.state !== 'inactive') { const mr = c.mr; mr.onstop = () => { const b = new Blob(c.chunks, { type: mr.mimeType || 'audio/webm' }); if (b.size) c.url = URL.createObjectURL(b); c.mr = null; done(); }; try { mr.stop(); } catch (e) { done(); } } else done();
@@ -644,7 +736,7 @@ function result(total){
   const txt = `[${sg.name}] ${$('who').value || ''} ${d.toLocaleString('ko-KR')}\n관계 ${$('rel').value} · 난이도 ${$('level').selectedOptions[0].textContent} · ${$('ind').value} · ${mm(total)}\n\n` + hist.map(m => `${mm(m.at || 0)} ${m.role === 'user' ? '나' : '대표'}: ${m.text}`).join('\n');
   const turl = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
   $('rv').innerHTML = `<h2>다시 듣기 · ${esc(sg.name)}</h2>
-    ${c.url ? `<audio id="rvA" controls src="${c.url}"></audio><p class="hint">${isLive() ? '나와 대표님의 대화 녹음' : '내 목소리 녹음'}입니다. 말풍선의 «듣기»를 누르면 그 대목부터 나옵니다. 녹음·대화록은 아래 버튼으로 내 기기에 내려받을 수 있고, 팀 기록에도 저장되어 관리자가 볼 수 있어요.</p>` : '<p class="hint">녹음이 없어요 (마이크 허락이 없었거나 녹음을 꺼 둠).</p>'}
+    ${c.url ? `<audio id="rvA" controls src="${c.url}"></audio><p class="hint">${isLive() || isPT() ? '나와 대표님의 대화 녹음' : '내 목소리 녹음'}입니다. 말풍선의 «듣기»를 누르면 그 대목부터 나옵니다. 녹음·대화록은 아래 버튼으로 내 기기에 내려받을 수 있고, 팀 기록에도 저장되어 관리자가 볼 수 있어요.</p>` : '<p class="hint">녹음이 없어요 (마이크 허락이 없었거나 녹음을 꺼 둠).</p>'}
     <div class="stats">
       <div class="stat"><b>${mm(total)}</b><span>걸린 시간</span></div>
       <div class="stat"><b>${Math.round(myLen / Math.max(1, myLen + aiLen) * 100)}%</b><span>내가 말한 비율 (글자 수)</span></div>
@@ -703,8 +795,10 @@ $('go').onclick = start; $('cEnd').onclick = end; $('cCut').onclick = cut;
 $('cCapBtn').onclick = () => { c.cap = !c.cap; $('cCap').classList.toggle('off', !c.cap); $('cCapBtn').classList.toggle('on', c.cap); $('cCapBtn').textContent = c.cap ? '자막 끄기' : '자막 켜기'; };
 $('again').onclick = () => { $('result').hidden = true; $('setup').hidden = false; start(); };
 $('back').onclick = () => { $('result').hidden = true; $('setup').hidden = false; scrollTo(0, 0); };
-document.addEventListener('keydown', e => { if (!c.on) return; if (e.code === 'Space') { e.preventDefault(); cut(); } if (e.key === 'Escape') end(); });
-Promise.resolve({ presets: [{ id: 'oa-live', label: 'OpenAI 실시간 (기본)', tts: 'oa-live', need: [], ok: true }, { id: 'live', label: 'Gemini Live 실시간', tts: 'live', need: [], ok: true }], default: 'oa-live' }).then(j => { PRESETS = j.presets || []; const keep = new URLSearchParams(location.search).get('preset') || (load().preset) || j.default;
+document.addEventListener('keydown', e => { if (!c.on) return; if (e.code === 'Space') { e.preventDefault(); if (isPT()) { if (!e.repeat) pttDown(); } else cut(); } if (e.key === 'Escape') end(); });
+document.addEventListener('keyup', e => { if (c.on && e.code === 'Space' && isPT()) { e.preventDefault(); pttUp(); } });
+$('cTalk').onclick = e => { e.currentTarget.blur(); P.mr ? pttUp() : pttDown(); };
+Promise.resolve({ presets: [{ id: 'oa-live', label: 'OpenAI 실시간 (기본)', tts: 'oa-live', need: [], ok: true }, { id: 'claude-btn', label: 'Claude 두뇌 + 버튼 대화 (12/1 새로, 끼어들기 없음)', tts: 'gm-tts', turn: 'button', need: [], ok: true }, { id: 'live', label: 'Gemini Live 실시간', tts: 'live', need: [], ok: true }], default: 'oa-live' }).then(j => { PRESETS = j.presets || []; const keep = new URLSearchParams(location.search).get('preset') || (load().preset) || j.default;
   $('preset').innerHTML = PRESETS.map(x => `<option value="${x.id}"${x.ok ? '' : ' disabled'}>${esc(x.label)}${x.need.length ? ' — 열쇠 필요: ' + x.need.join(', ') + (x.ok ? ' (없으면 브라우저 목소리)' : '') : ''}</option>`).join('');
   const ok = PRESETS.find(x => x.id === keep && x.ok) || PRESETS.find(x => !x.need.length); if (ok) $('preset').value = ok.id; const pl = PRESETS.find(x => x.id === $('preset').value); if (pl) document.title = pl.label.replace(/\s*\(.*/, '') + ' | 실전 롤플레이'; }).catch(() => {});
 const saved = load(); wantVoice = saved.voice || ''; setStage(stage); showRanges(); loadVoices();

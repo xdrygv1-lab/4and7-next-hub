@@ -120,6 +120,15 @@ details.more{margin-top:6px}details.more>summary{cursor:pointer;font-size:13px;c
     <div id="g47m" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
     <div style="color:#8a938f;font-size:12px;margin-top:4px">운영진도 받은 아이디와 비밀번호로 들어오면 관리 메뉴가 함께 보여요.</div>
   </form>
+  <!-- 11/30 상권 «기본 비번 동일하게, 무조건 변경하게»: 처음 받은 비밀번호로 들어오면 여기서 새 비밀번호를 정해야 들어감 -->
+  <form id="g47c" hidden style="background:#fff;border:0;border-radius:24px;padding:28px 26px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.06)">
+    <div style="font-weight:800;font-size:20px;color:#0a0b0d">비밀번호 바꾸기</div>
+    <div id="g47cw" style="color:#5f6b66;font-size:14px;margin:6px 0 16px;line-height:1.5">처음 받은 비밀번호는 바꿔야 들어갈 수 있어요. 나만 아는 비밀번호로 정해 주세요 (6자 이상).</div>
+    <input id="g47n1" type="password" autocomplete="new-password" placeholder="새 비밀번호" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px;margin-bottom:8px">
+    <input id="g47n2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px">
+    <button type="submit" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:100px;background:#0052FF;color:#fff;font-size:15px;font-weight:700;cursor:pointer">바꾸고 들어가기</button>
+    <div id="g47cm" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
+  </form>
 </div>
 <script>(function(){var K='team_pass',CFG='../config.json',g=document.getElementById('g47'),m=document.getElementById('g47m'),v='';
 /* 11/24 상권 «한 번 로그인하면 자동으로 되는 게 불편»: «로그인 유지»를 안 고르면 브라우저(창)를 닫으면 다시 로그인 */
@@ -127,6 +136,8 @@ try{var sm=location.search.match(/[?&]s=([a-z0-9]{8,20})/);if(sm){localStorage.s
   history.replaceState(null,'',location.pathname+location.search.replace(/([?&])s=[a-z0-9]{8,20}&?/,'$1').replace(/[?&]$/,'')+location.hash)}}catch(e){}
 try{if(localStorage.getItem('g47keep')!=='1'&&!sessionStorage.getItem('g47s')){['team_pass','team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}}catch(e){}
 try{v=localStorage.getItem(K)||''}catch(e){}
+/* 11/30 아이디 배분: 공유 링크로 들어와 있던 기기도 #login 으로 오면 아이디 창을 보여 줌 */
+try{if(v&&v.indexOf(':')<0&&/^#login/.test(location.hash)){v='';['team_pass','team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}}catch(e){}
 function ep(){return fetch(CFG,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return String(j.endpoint||'').trim()}).catch(function(){return ''})}
 var dv='';try{dv=localStorage.getItem('g47dv')||'';if(!dv){dv=Math.random().toString(36).slice(2,10);localStorage.setItem('g47dv',dv)}}catch(e){}
 function keep(j){try{if(j&&j.id){localStorage.setItem('team_id',j.id);localStorage.setItem('team_name',j.name||j.id);
@@ -134,14 +145,24 @@ function keep(j){try{if(j&&j.id){localStorage.setItem('team_id',j.id);localStora
   localStorage.setItem('hub-me',JSON.stringify({name:j.name,branch:j.branch||(j.staff?'운영진':''),boss:!!j.boss,staff:!!j.staff,id:j.id}))}
   else{localStorage.removeItem('team_id');localStorage.removeItem('team_name')}
   if(j&&j.staff)localStorage.setItem('team_staff','1');else localStorage.removeItem('team_staff')}catch(e){}}
-function check(p,k){var pg=(location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20);return ep().then(function(e){if(!e)return null;return fetch(e+'?action=passcheck&pass='+encodeURIComponent(p)+'&k='+(k||'auto')+'&pg='+encodeURIComponent(pg)+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)keep(j);return j&&j.ok?true:false}).catch(function(){return null})})}
+function check(p,k){var pg=(location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20);return ep().then(function(e){if(!e)return null;return fetch(e+'?action=passcheck&pass='+encodeURIComponent(p)+'&k='+(k||'auto')+'&pg='+encodeURIComponent(pg)+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)keep(j);return j&&j.ok?true:(j&&j.must?'must':false)}).catch(function(){return null})})}
+/* 처음 받은 비밀번호 → 새 비밀번호 정하기 (서버 action mypw, 본문으로 보냄) */
+function showMust(t,kp){var f=document.getElementById('g47f'),c=document.getElementById('g47c'),cm=document.getElementById('g47cm');g.style.display='grid';g.style.visibility='visible';f.hidden=true;f.style.display='none';c.hidden=false;
+  var n1=document.getElementById('g47n1');if(n1)n1.focus();
+  c.onsubmit=function(e){e.preventDefault();var a=document.getElementById('g47n1').value,b=document.getElementById('g47n2').value;cm.style.color='#E5322D';
+    if(a.length<6){cm.textContent='6자 이상으로 정해 주세요.';return}if(a!==b){cm.textContent='두 칸이 서로 달라요.';return}if(a.indexOf(':')>=0){cm.textContent=': 는 쓸 수 없어요.';return}
+    cm.style.color='#5f6b66';cm.textContent='바꾸는 중…';
+    ep().then(function(u){if(!u)throw 0;return fetch(u,{method:'POST',body:JSON.stringify({action:'mypw',pass:t,newpw:a})})}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.ok){cm.style.color='#E5322D';cm.textContent=(j&&j.error)||'바꾸지 못했어요.';return}
+      keep(j);var id=t.slice(0,t.indexOf(':'));try{localStorage.setItem(K,id+':'+a);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',kp?'1':'0')}catch(e){}
+      g.style.display='none';try{location.reload()}catch(e){}}).catch(function(){cm.style.color='#E5322D';cm.textContent='연결하지 못했어요. 잠시 후 다시 해 주세요.'})}}
 function openTry(){if(/^#login/.test(location.hash))return Promise.resolve(false);
   return ep().then(function(e){if(!e)return false;return fetch(e+'?action=passcheck&pass=&k=open&pg='+encodeURIComponent((location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20))+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){
     if(j&&j.ok&&j.open&&j.key){try{localStorage.setItem(K,j.key);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}return true}return false}).catch(function(){return false})})}
-if(v){g.style.display='none';check(v).then(function(ok){if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
+if(v){g.style.display='none';check(v).then(function(ok){if(ok==='must'){showMust(v,localStorage.getItem('g47keep')==='1');return}if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
 else{g.style.visibility='hidden';openTry().then(function(o){if(o){g.style.display='none';location.reload()}else{g.style.visibility='visible';var i=document.getElementById('g47i');if(i)i.focus()}})}
 document.getElementById('g47f').addEventListener('submit',function(e){e.preventDefault();var id=document.getElementById('g47i').value.trim().toLowerCase(),p=document.getElementById('g47p').value.trim();if(!p)return;var t=id?id+':'+p:p;m.style.color='#5f6b66';m.textContent='확인 중…';
-  check(t,'new').then(function(ok){if(ok===false){m.style.color='#c0392b';m.textContent=id?'아이디 또는 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.';return}
+  check(t,'new').then(function(ok){if(ok==='must'){m.textContent='';showMust(t,document.getElementById('g47k').checked);return}if(ok===false){m.style.color='#c0392b';m.textContent=id?'아이디 또는 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.';return}
     if(ok===null){m.style.color='#c0392b';m.textContent='연결하지 못했어요. 잠시 후 다시 시도해 주세요.';return}
     try{localStorage.setItem(K,t);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',document.getElementById('g47k').checked?'1':'0')}catch(e){}g.style.display='none';try{location.reload()}catch(e){}})});
 })();</script>

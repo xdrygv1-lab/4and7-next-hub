@@ -544,6 +544,15 @@ details.more{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}d
     <div id="g47m" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
     <div style="color:#8a938f;font-size:12px;margin-top:4px">운영진도 받은 아이디와 비밀번호로 들어오면 관리 메뉴가 함께 보여요.</div>
   </form>
+  <!-- 11/30 상권 «기본 비번 동일하게, 무조건 변경하게»: 처음 받은 비밀번호로 들어오면 여기서 새 비밀번호를 정해야 들어감 -->
+  <form id="g47c" hidden style="background:#fff;border:0;border-radius:24px;padding:28px 26px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.06)">
+    <div style="font-weight:800;font-size:20px;color:#0a0b0d">비밀번호 바꾸기</div>
+    <div id="g47cw" style="color:#5f6b66;font-size:14px;margin:6px 0 16px;line-height:1.5">처음 받은 비밀번호는 바꿔야 들어갈 수 있어요. 나만 아는 비밀번호로 정해 주세요 (6자 이상).</div>
+    <input id="g47n1" type="password" autocomplete="new-password" placeholder="새 비밀번호" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px;margin-bottom:8px">
+    <input id="g47n2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px">
+    <button type="submit" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:100px;background:#0052FF;color:#fff;font-size:15px;font-weight:700;cursor:pointer">바꾸고 들어가기</button>
+    <div id="g47cm" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
+  </form>
 </div>
 <script>(function(){var K='team_pass',CFG='config.json',g=document.getElementById('g47'),m=document.getElementById('g47m'),v='';
 /* 11/24 상권 «한 번 로그인하면 자동으로 되는 게 불편»: «로그인 유지»를 안 고르면 브라우저(창)를 닫으면 다시 로그인 */
@@ -551,6 +560,8 @@ try{var sm=location.search.match(/[?&]s=([a-z0-9]{8,20})/);if(sm){localStorage.s
   history.replaceState(null,'',location.pathname+location.search.replace(/([?&])s=[a-z0-9]{8,20}&?/,'$1').replace(/[?&]$/,'')+location.hash)}}catch(e){}
 try{if(localStorage.getItem('g47keep')!=='1'&&!sessionStorage.getItem('g47s')){['team_pass','team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}}catch(e){}
 try{v=localStorage.getItem(K)||''}catch(e){}
+/* 11/30 아이디 배분: 공유 링크로 들어와 있던 기기도 #login 으로 오면 아이디 창을 보여 줌 */
+try{if(v&&v.indexOf(':')<0&&/^#login/.test(location.hash)){v='';['team_pass','team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}}catch(e){}
 function ep(){return fetch(CFG,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return String(j.endpoint||'').trim()}).catch(function(){return ''})}
 var dv='';try{dv=localStorage.getItem('g47dv')||'';if(!dv){dv=Math.random().toString(36).slice(2,10);localStorage.setItem('g47dv',dv)}}catch(e){}
 function keep(j){try{if(j&&j.id){localStorage.setItem('team_id',j.id);localStorage.setItem('team_name',j.name||j.id);
@@ -558,14 +569,24 @@ function keep(j){try{if(j&&j.id){localStorage.setItem('team_id',j.id);localStora
   localStorage.setItem('hub-me',JSON.stringify({name:j.name,branch:j.branch||(j.staff?'운영진':''),boss:!!j.boss,staff:!!j.staff,id:j.id}))}
   else{localStorage.removeItem('team_id');localStorage.removeItem('team_name')}
   if(j&&j.staff)localStorage.setItem('team_staff','1');else localStorage.removeItem('team_staff')}catch(e){}}
-function check(p,k){var pg=(location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20);return ep().then(function(e){if(!e)return null;return fetch(e+'?action=passcheck&pass='+encodeURIComponent(p)+'&k='+(k||'auto')+'&pg='+encodeURIComponent(pg)+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)keep(j);return j&&j.ok?true:false}).catch(function(){return null})})}
+function check(p,k){var pg=(location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20);return ep().then(function(e){if(!e)return null;return fetch(e+'?action=passcheck&pass='+encodeURIComponent(p)+'&k='+(k||'auto')+'&pg='+encodeURIComponent(pg)+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)keep(j);return j&&j.ok?true:(j&&j.must?'must':false)}).catch(function(){return null})})}
+/* 처음 받은 비밀번호 → 새 비밀번호 정하기 (서버 action mypw, 본문으로 보냄) */
+function showMust(t,kp){var f=document.getElementById('g47f'),c=document.getElementById('g47c'),cm=document.getElementById('g47cm');g.style.display='grid';g.style.visibility='visible';f.hidden=true;f.style.display='none';c.hidden=false;
+  var n1=document.getElementById('g47n1');if(n1)n1.focus();
+  c.onsubmit=function(e){e.preventDefault();var a=document.getElementById('g47n1').value,b=document.getElementById('g47n2').value;cm.style.color='#E5322D';
+    if(a.length<6){cm.textContent='6자 이상으로 정해 주세요.';return}if(a!==b){cm.textContent='두 칸이 서로 달라요.';return}if(a.indexOf(':')>=0){cm.textContent=': 는 쓸 수 없어요.';return}
+    cm.style.color='#5f6b66';cm.textContent='바꾸는 중…';
+    ep().then(function(u){if(!u)throw 0;return fetch(u,{method:'POST',body:JSON.stringify({action:'mypw',pass:t,newpw:a})})}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.ok){cm.style.color='#E5322D';cm.textContent=(j&&j.error)||'바꾸지 못했어요.';return}
+      keep(j);var id=t.slice(0,t.indexOf(':'));try{localStorage.setItem(K,id+':'+a);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',kp?'1':'0')}catch(e){}
+      g.style.display='none';try{location.reload()}catch(e){}}).catch(function(){cm.style.color='#E5322D';cm.textContent='연결하지 못했어요. 잠시 후 다시 해 주세요.'})}}
 function openTry(){if(/^#login/.test(location.hash))return Promise.resolve(false);
   return ep().then(function(e){if(!e)return false;return fetch(e+'?action=passcheck&pass=&k=open&pg='+encodeURIComponent((location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20))+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){
     if(j&&j.ok&&j.open&&j.key){try{localStorage.setItem(K,j.key);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}return true}return false}).catch(function(){return false})})}
-if(v){g.style.display='none';check(v).then(function(ok){if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
+if(v){g.style.display='none';check(v).then(function(ok){if(ok==='must'){showMust(v,localStorage.getItem('g47keep')==='1');return}if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
 else{g.style.visibility='hidden';openTry().then(function(o){if(o){g.style.display='none';location.reload()}else{g.style.visibility='visible';var i=document.getElementById('g47i');if(i)i.focus()}})}
 document.getElementById('g47f').addEventListener('submit',function(e){e.preventDefault();var id=document.getElementById('g47i').value.trim().toLowerCase(),p=document.getElementById('g47p').value.trim();if(!p)return;var t=id?id+':'+p:p;m.style.color='#5f6b66';m.textContent='확인 중…';
-  check(t,'new').then(function(ok){if(ok===false){m.style.color='#c0392b';m.textContent=id?'아이디 또는 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.';return}
+  check(t,'new').then(function(ok){if(ok==='must'){m.textContent='';showMust(t,document.getElementById('g47k').checked);return}if(ok===false){m.style.color='#c0392b';m.textContent=id?'아이디 또는 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.';return}
     if(ok===null){m.style.color='#c0392b';m.textContent='연결하지 못했어요. 잠시 후 다시 시도해 주세요.';return}
     try{localStorage.setItem(K,t);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',document.getElementById('g47k').checked?'1':'0')}catch(e){}g.style.display='none';try{location.reload()}catch(e){}})});
 })();</script>
@@ -978,6 +999,10 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <section class="mgsec"><h2>지점과 아이디</h2>
       <ol class="mg3"><li><b>지점 만들기</b><span>이름만 넣으면 끝</span></li><li><b>이름 붙여 넣기</b><span>지점 칸에 한 줄에 한 명</span></li><li><b>복사해서 개인톡</b><span>아이디·비밀번호가 저절로 나와요</span></li></ol>
       <div class="card brlog"><div class="brrow"><input id="nbName" placeholder="새 지점 이름 (예: 광주지점)" style="flex:1;min-width:180px"><button class="btn p" id="nbAdd" type="button">지점 만들기</button></div><p class="small" id="acMsg"></p></div>
+      <details class="card brlog" id="xlBox" style="margin-top:10px"><summary><b>엑셀로 한꺼번에 만들기</b> <span class="small">사업단 · 지점별로 채운 양식을 올리면 미리 보고 반영해요</span></summary>
+        <div class="brrow" style="margin-top:10px"><a class="btn sm" href="forms/4n7_id_form.xlsx" download>빈 양식 내려받기</a><button class="btn sm p" type="button" id="xlPick">채운 엑셀 올리기</button><input type="file" id="xlFile" accept=".xlsx,.xls,.csv" multiple hidden><input id="xlPass" placeholder="공통 첫 비밀번호 (4자 이상)" autocomplete="off" style="flex:1;min-width:170px"></div>
+        <p class="small" id="xlMsg">아이디는 이름 + 휴대폰 뒤 4자리로 저절로 정해져요 (예: 홍길동1234). 처음 들어오면 새 비밀번호로 바꿔야 들어가요. 휴대폰 번호 전체는 저장하지 않아요. 지점 여러 곳 파일을 한 번에 골라도 돼요.</p>
+        <div id="xlPrev"></div></details>
       <div id="brCards"></div>
       <div class="card brlog" id="bpBox" style="margin-top:14px"><b>지점장이 할 수 있는 것</b><p class="small" style="margin:0">지점장 아이디로 들어온 분이 «우리 지점 관리»에서 자기 지점원만 다룹니다. 지점장 · 운영진 아이디와 다른 지점은 못 건드려요.</p><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bp="make"> 지점원 아이디 만들기</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bp="pw"> 비밀번호 새로 만들기</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bp="del"> 아이디 빼기</label><p class="small" id="bpMsg"></p></div>
       <div class="card brlog" style="margin-top:14px"><b>공유 링크</b><p class="small" style="margin:0">켜 두면 이 링크를 받은 사람은 로그인 없이 들어와요. 끄면 아이디로만 들어올 수 있어요 (지금 만든 아이디·지점은 그대로).</p>
@@ -1886,7 +1911,7 @@ function showManage(){tpl('tpl-manage');document.title='관리자 홈 · 4&7 NEX
         ${g?`<div class="mkrow"><textarea data-names rows="3" placeholder="이름을 한 줄에 한 명씩 붙여 넣으세요&#10;예) 홍길동&#10;     김영희"></textarea><button class="btn p" type="button" data-make>아이디 만들기</button></div>`:''}
         ${made.length?`<div class="mkout"><div class="mkh"><b>새로 만든 ${made.length}명</b><span class="small">이 창을 닫으면 비밀번호는 다시 볼 수 없어요. 잊으면 «비밀번호 새로».</span><button class="btn sm" type="button" data-all>모두 복사</button></div>
           ${made.map((m,i)=>`<div class="mkr" data-i="${i}"><span class="nm">${esc(m.name)}</span><code>${esc(m.id)}</code><code>${esc(m.pass)}</code><button class="btn sm p" type="button" data-one>개인톡 글 복사</button><div class="mgcopy" hidden>${esc(note(m,m.pass,m.boss))}</div></div>`).join('')}</div>`:''}
-        ${ms.length?`<div class="tw"><table class="brt"><thead><tr><th>이름</th><th>아이디</th><th>운영진</th><th>지점장</th><th>마지막 접속</th><th>7일</th><th></th></tr></thead><tbody>${ms.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.id)}</td><td><input type="checkbox" data-staff="${esc(a.id)}"${a.staff?' checked':''} aria-label="운영진"></td><td><input type="checkbox" data-boss="${esc(a.id)}"${a.boss?' checked':''} aria-label="지점장"></td><td>${esc(a.last)||'<span class="small">아직</span>'}</td><td>${a.n7}</td><td style="white-space:nowrap"><button class="btn sm p" type="button" data-log="${esc(a.id)}">활동</button> <button class="btn sm" type="button" data-pw="${esc(a.id)}">비밀번호 새로</button> <button class="btn sm" type="button" data-del="${esc(a.id)}">빼기</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>`}).join('')||'<p class="small">아직 지점이 없어요. 위에 지점 이름을 넣고 «지점 만들기»를 누르세요.</p>'};
+        ${ms.length?`<div class="tw"><table class="brt"><thead><tr><th>이름</th><th>아이디</th><th>운영진</th><th>지점장</th><th>마지막 접속</th><th>7일</th><th></th></tr></thead><tbody>${ms.map(a=>`<tr><td><b>${esc(a.name)}</b>${a.must?' <span class="pill">비번 바꾸기 전</span>':''}${[a.org,a.job,a.gen].filter(Boolean).length?`<div class="small">${esc([a.org,a.job,a.gen].filter(Boolean).join(' · '))}</div>`:''}</td><td>${esc(a.id)}</td><td><input type="checkbox" data-staff="${esc(a.id)}"${a.staff?' checked':''} aria-label="운영진"></td><td><input type="checkbox" data-boss="${esc(a.id)}"${a.boss?' checked':''} aria-label="지점장"></td><td>${esc(a.last)||'<span class="small">아직</span>'}</td><td>${a.n7}</td><td style="white-space:nowrap"><button class="btn sm p" type="button" data-log="${esc(a.id)}">활동</button> <button class="btn sm" type="button" data-pw="${esc(a.id)}">비밀번호 새로</button> <button class="btn sm" type="button" data-del="${esc(a.id)}">빼기</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>`}).join('')||'<p class="small">아직 지점이 없어요. 위에 지점 이름을 넣고 «지점 만들기»를 누르세요.</p>'};
   const addNew=(g,list)=>{NEW[g]=list.concat((NEW[g]||[]).filter(x=>!list.some(y=>y.id===x.id)))};
   $('#brCards').addEventListener('click',e=>{const t=e.target,card=t.closest('.brc');if(!card)return;const g=card.dataset.g,msg=$('#acMsg');
     if(t.matches('[data-make]')){const names=[...new Set(card.querySelector('[data-names]').value.split(/[\n,，、;\t]+/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean))];
@@ -1925,6 +1950,34 @@ function showManage(){tpl('tpl-manage');document.title='관리자 홈 · 4&7 NEX
   $('#shNew').onclick=()=>call('share',{renew:true}).then(j=>{if(j.ok){drawSh(j.share);$('#shMsg').textContent='새 링크로 바꿨어요. 예전 링크로는 이제 못 들어와요 (이미 들어와 있던 기기도 다시 물어요).'}});
   $('#shCp').onclick=e=>cp(e.target,$('#shUrl').textContent);
   $('#nbName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#nbAdd').click()});
+  /* 11/30 상권 «사업단·지점별 엑셀 양식 배포, 기재해 주면 바로 반영»: 엑셀 읽기는 이 기기 안에서만(SheetJS), 서버에는 휴대폰 뒤 4자리만 쓰임 */
+  let XL=[];
+  const xlCols={org:/사업단/,branch:/지점(?!장)|^지점$/,role:/구분|직책/,name:/이름|성명/,phone:/휴대|핸드폰|전화|연락/,job:/자격/,gen:/기수/,start:/입과/};
+  const xlLoad=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const xlRead=async f=>{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});const out=[];
+    wb.SheetNames.forEach(sn=>{const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:'',dateNF:'yyyy-mm-dd'});const nz=c=>String(c).replace(/\s|\*/g,''),hi=a.findIndex(r=>r.some(c=>/^(이름|성명)$/.test(nz(c)))&&r.some(c=>/^지점(명)?$/.test(nz(c))));if(hi<0)return;
+      const H=a[hi].map(c=>String(c).replace(/\s|\*/g,'')),ix={};Object.entries(xlCols).forEach(([k,re])=>{ix[k]=H.findIndex(h=>k==='branch'?(/지점/.test(h)&&!/지점장|지점원|구분/.test(h)):re.test(h))});
+      a.slice(hi+1).forEach(r=>{const g=k=>ix[k]>=0?String(r[ix[k]]||'').trim():'';const name=g('name').replace(/\s+/g,'');if(!name||/^예\)|^예시/.test(name))return;
+        out.push({org:g('org'),branch:g('branch'),role:/장/.test(g('role'))?'지점장':(g('role')?'지점원':''),name,phone:g('phone'),job:g('job'),gen:g('gen'),start:g('start')})})});return out};
+  const xlDraw=()=>{const have=new Set(((AC&&AC.rows)||[]).map(a=>a.id)),box=$('#xlPrev');if(!XL.length){box.innerHTML='';return}
+    XL.forEach(r=>{const d=r.phone.replace(/\D/g,'').slice(-4);r.id=r.name&&d.length===4?(r.name+d).toLowerCase():'';r.st=!r.branch?'지점 빈칸':!r.id?'휴대폰 번호 확인':have.has(r.id)?'이미 있음 (칸만 고침)':'새로'});
+    const ok=XL.filter(r=>r.id&&r.branch),nw=ok.filter(r=>r.st==='새로').length;
+    box.innerHTML=`<div class="mkh" style="margin-top:10px"><b>${XL.length}명 읽음 · 새로 ${nw} · 이미 있음 ${ok.length-nw} · 확인 필요 ${XL.length-ok.length}</b><button class="btn p" type="button" id="xlGo"${ok.length?'':' disabled'}>${ok.length}명 반영하기</button></div>
+      <div class="tw" style="max-height:420px;overflow:auto"><table class="brt"><thead><tr><th>사업단</th><th>지점</th><th>구분</th><th>이름</th><th>아이디</th><th>자격사</th><th>기수</th><th>입과일</th><th>상태</th></tr></thead><tbody>${XL.map(r=>`<tr><td>${esc(r.org)}</td><td>${esc(r.branch)}</td><td>${esc(r.role||'지점원')}</td><td><b>${esc(r.name)}</b></td><td><code>${esc(r.id)}</code></td><td>${esc(r.job)}</td><td>${esc(r.gen)}</td><td>${esc(r.start)}</td><td>${r.st==='새로'?'<span class="pill">새로</span>':esc(r.st)}</td></tr>`).join('')}</tbody></table></div>`};
+  $('#xlPick').onclick=()=>$('#xlFile').click();
+  $('#xlFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const m=$('#xlMsg');m.textContent='엑셀을 읽는 중…';
+    try{await xlLoad();let rows=[];for(const f of fs)rows=rows.concat(await xlRead(f));const seen={};XL=rows.filter(r=>{const k=r.name+'|'+r.phone.replace(/\D/g,'').slice(-4);if(seen[k])return false;seen[k]=1;return true});
+      m.textContent=XL.length?`${fs.length}개 파일에서 ${XL.length}명을 읽었어요. 아래 표를 확인하고 공통 첫 비밀번호를 넣은 뒤 «반영하기»를 누르세요.`:'이름 · 지점 칸이 있는 표를 찾지 못했어요. 빈 양식에 채워 올려 주세요.';xlDraw()}
+    catch(err){m.textContent='엑셀을 읽지 못했어요. 인터넷 연결을 확인하거나 빈 양식에 다시 채워 주세요.'}};
+  $('#xlPrev').addEventListener('click',e=>{const t=e.target;
+    if(t.id==='xlGo'){const pw=$('#xlPass').value.trim(),m=$('#xlMsg');if(pw.length<4){m.textContent='공통 첫 비밀번호를 4자 이상 넣어 주세요.';$('#xlPass').focus();return}
+      const rows=XL.filter(r=>r.id&&r.branch).map(({org,branch,role,name,phone,job,gen,start})=>({org,branch,role,name,phone:phone.replace(/\D/g,'').slice(-4),job,gen,start}));
+      t.disabled=true;t.textContent='반영하는 중…';
+      call('acctimport',{pass:pw,rows}).then(j=>{t.disabled=false;t.textContent='다시 반영하기';if(!j.ok){m.textContent=j.error||'반영하지 못했어요.';return}drawAc(j);XL=[];
+        const ann=`[4&7 NEXT 허브] 아이디 안내\n링크 ${LINK}#login\n아이디 이름+휴대폰 뒤 4자리 예시 홍길동1234\n처음 비밀번호 ${pw}\n처음 들어오시면 새 비밀번호로 바꾸고 들어가요`;
+        $('#xlPrev').innerHTML=`<div class="mkout"><div class="mkh"><b>새로 ${(j.made||[]).length}명 · 칸 고침 ${(j.updated||[]).length}명${(j.newBranches||[]).length?` · 새 지점 ${j.newBranches.length}곳`:''}</b><button class="btn sm p" type="button" id="xlAnn">단톡 안내 글 복사</button></div>
+          ${(j.skipped||[]).length?`<p class="small">건너뜀: ${esc(j.skipped.join(', '))}</p>`:''}<div class="mgcopy" hidden>${esc(ann)}</div><pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(ann)}</pre></div>`;
+        $('#xlAnn').onclick=ev=>cp(ev.target,ann);m.textContent='반영했어요. 아래 지점 칸에서 사람별로 확인할 수 있어요.'}).catch(()=>{t.disabled=false;t.textContent=`${rows.length}명 반영하기`;m.textContent='서버에 연결하지 못했어요.'})}});
   const load=()=>{const m=$('#mgMsg');m.textContent='불러오는 중…';
     call('summary').then(s=>{if(!s.ok){m.textContent=s.error||'비밀번호가 맞지 않아요.';ss.set('hub-mg','');$('#mgOut').hidden=true;return}
       m.textContent='열렸어요. 이 창을 닫으면 다시 넣어야 해요.';$('#mgOut').hidden=false;sum(s);

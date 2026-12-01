@@ -558,10 +558,12 @@ details.more{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}d
 /* 11/24 상권 «한 번 로그인하면 자동으로 되는 게 불편»: «로그인 유지»를 안 고르면 브라우저(창)를 닫으면 다시 로그인 */
 try{var sm=location.search.match(/[?&]s=([a-z0-9]{8,20})/);if(sm){localStorage.setItem(K,sm[1]);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});
   history.replaceState(null,'',location.pathname+location.search.replace(/([?&])s=[a-z0-9]{8,20}&?/,'$1').replace(/[?&]$/,'')+location.hash)}}catch(e){}
-try{if(localStorage.getItem('g47keep')!=='1'&&!sessionStorage.getItem('g47s')){['team_pass','team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}}catch(e){}
+try{if(localStorage.getItem('g47keep')!=='1'&&!sessionStorage.getItem('g47s')){['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
 try{v=localStorage.getItem(K)||''}catch(e){}
 /* 11/30 아이디 배분: 공유 링크로 들어와 있던 기기도 #login 으로 오면 아이디 창을 보여 줌 */
-try{if(v&&v.indexOf(':')<0&&/^#login/.test(location.hash)){v='';['team_pass','team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}}catch(e){}
+try{if(v&&v.indexOf(':')<0&&/^#login/.test(location.hash)){v='';['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
+/* 12/1 점검: 공용 로그인 «내 이름»은 창을 닫아도 남김(다시 들어와도 기록이 이름으로 모이게). 아이디로 들어왔던 이름표만 지움 */
+function dropMe(){try{var hm=JSON.parse(localStorage.getItem('hub-me')||'null');if(hm&&hm.id)localStorage.removeItem('hub-me')}catch(e){}}
 function ep(){return fetch(CFG,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return String(j.endpoint||'').trim()}).catch(function(){return ''})}
 var dv='';try{dv=localStorage.getItem('g47dv')||'';if(!dv){dv=Math.random().toString(36).slice(2,10);localStorage.setItem('g47dv',dv)}}catch(e){}
 function keep(j){try{if(j&&j.id){localStorage.setItem('team_id',j.id);localStorage.setItem('team_name',j.name||j.id);
@@ -582,7 +584,7 @@ function showMust(t,kp){var f=document.getElementById('g47f'),c=document.getElem
       g.style.display='none';try{location.reload()}catch(e){}}).catch(function(){cm.style.color='#E5322D';cm.textContent='연결하지 못했어요. 잠시 후 다시 해 주세요.'})}}
 function openTry(){if(/^#login/.test(location.hash))return Promise.resolve(false);
   return ep().then(function(e){if(!e)return false;return fetch(e+'?action=passcheck&pass=&k=open&pg='+encodeURIComponent((location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20))+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){
-    if(j&&j.ok&&j.open&&j.key){try{localStorage.setItem(K,j.key);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff','hub-me'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}return true}return false}).catch(function(){return false})})}
+    if(j&&j.ok&&j.open&&j.key){try{localStorage.setItem(K,j.key);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}catch(e){}return true}return false}).catch(function(){return false})})}
 if(v){g.style.display='none';check(v).then(function(ok){if(ok==='must'){showMust(v,localStorage.getItem('g47keep')==='1');return}if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
 else{g.style.visibility='hidden';openTry().then(function(o){if(o){g.style.display='none';location.reload()}else{g.style.visibility='visible';var i=document.getElementById('g47i');if(i)i.focus()}})}
 document.getElementById('g47f').addEventListener('submit',function(e){e.preventDefault();var id=document.getElementById('g47i').value.trim().toLowerCase(),p=document.getElementById('g47p').value.trim();if(!p)return;var t=id?id+':'+p:p;m.style.color='#5f6b66';m.textContent='확인 중…';
@@ -1118,7 +1120,7 @@ function contribBox(target,opt={}){
   box.classList.add('teach');
   box.innerHTML=`<div class="chat" data-chat><div class="bub a">${opt.review?'무엇을 검토받고 싶으세요? 파일을 붙이고 한 줄만 적어 주세요. 예) 어제 AP 녹음이에요, 10단계에서 막혔어요':'무엇을 가르쳐 줄래요? 자료를 올리거나, 바꾸고 싶은 내용을 그냥 말하듯 적어 주세요.'}${target&&!opt.review?`<br><span class="small">대상: ${esc(target)}</span>`:''}</div></div>
    <form class="cform" novalidate>
-    <textarea name="content" maxlength="5000" required placeholder="예) 첨부한 PPT로 보고서 양식을 배워 줘&#10;예) 사근복 컨셉에 '직원들이 싫어해요' 반론과 대응을 넣어 줘&#10;예) 이 녹음으로 우리 지점 AP 화법을 배워 줘${opt.hint?'&#10;'+esc(opt.hint):''}"></textarea>
+    <textarea name="content" maxlength="5000" required placeholder="${opt.review?'예) 어제 AP 녹음이에요. 10단계 선거절에서 막혔어요&#10;예) PC 제안 PPT 초안이에요. 흐름만 봐 주세요':`예) 첨부한 PPT로 보고서 양식을 배워 줘&#10;예) 사근복 컨셉에 '직원들이 싫어해요' 반론과 대응을 넣어 줘&#10;예) 이 녹음으로 우리 지점 AP 화법을 배워 줘${opt.hint?'&#10;'+esc(opt.hint):''}`}"></textarea>
     <div class="btnrow" style="margin-top:8px;align-items:center"><label class="btn sm" style="cursor:pointer">파일 첨부<input type="file" name="file" hidden></label><span class="small" data-fname>PPT·PDF·엑셀·한글·이미지·녹음 (30MB까지, 더 큰 녹음은 드라이브 링크를 붙여 주세요)</span></div>
     <div class="hp" aria-hidden="true"><label>웹사이트<input name="website" tabindex="-1" autocomplete="off"></label></div>
     <p class="hint" style="margin-top:8px">고객 이름·회사명·연락처·주민번호·사업자번호는 지워 주세요. 올린 파일은 관리자만 볼 수 있게 저장됩니다.</p>
@@ -1137,11 +1139,11 @@ function contribBox(target,opt={}){
     chat.insertAdjacentHTML('beforeend',`<div class="bub u">${esc(content||'(파일만 보냄)')}${file?`<br><span class="small">첨부: ${esc(file.name)}</span>`:''}</div><div class="bub a" data-wait>${file?'파일을 받는 중이에요…':'읽는 중이에요…'}</div>`);
     const wait=chat.querySelector('[data-wait]');f.hidden=true;
     try{
-      const body={action:'contrib',kind,target:tgt,content:content||'(첨부 파일 학습 요청)',alias:'',website:f.website.value};
+      const body={action:'contrib',kind,target:tgt,content:content||(opt.review?'(첨부 파일 검토 요청)':'(첨부 파일 학습 요청)'),alias:'',website:f.website.value};
       if(file)body.file={name:file.name,mimeType:file.type||'application/octet-stream',base64:await readB64(file)};
       const r=await api(body);wait.removeAttribute('data-wait');
       if(r&&r.ok){wait.innerHTML=esc(r.message||'고마워요. 오늘 밤 학습해서 반영할게요.').replace(/\n/g,'<br>');
-        chat.insertAdjacentHTML('afterend','<div class="btnrow" style="margin-top:8px"><button class="btn sm" type="button" data-more>더 가르치기</button></div>');
+        chat.insertAdjacentHTML('afterend',`<div class="btnrow" style="margin-top:8px"><button class="btn sm" type="button" data-more>${opt.review?'하나 더 올리기':'더 가르치기'}</button></div>`);
         box.querySelector('[data-more]').onclick=()=>box.replaceWith(contribBox(target,opt));if(opt.onSent)opt.onSent()}
       else{wait.innerHTML='<span class="msg err">'+esc((r&&r.error)||'보내지 못했습니다.')+'</span>';f.hidden=false;btn.disabled=false}
     }catch(err){wait.removeAttribute('data-wait');wait.innerHTML='<span class="msg err">보내지 못했습니다. 인터넷 연결을 확인해 주세요.</span>';f.hidden=false;btn.disabled=false}
@@ -2310,7 +2312,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
   document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#apinAuSend');if(!b||!AUOUT)return;const m=$1('#apinMsg');b.disabled=true;
     try{if(typeof CFG==='undefined'||!CFG.endpoint){b.replaceWith(document.createTextNode('지금은 서버와 연결돼 있지 않아 올릴 수 없어요. «줄인 파일 받기»로 저장해 두세요. '));return}
       b.textContent='올리는 중…';const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(AUOUT)});
-      const r=await api({action:'contrib',kind:'검토 요청',target:'검토 요청',content:'AP 녹음 (용량 줄임) · '+co(),alias:'',website:'',file:{name:AUOUT.name,mimeType:'audio/mpeg',base64:b64}});
+      const r=await api({action:'contrib',kind:'검토 요청',target:'검토 요청',content:'AP 녹음 (용량 줄임)',alias:'',website:'',file:{name:AUOUT.name,mimeType:'audio/mpeg',base64:b64}});
       b.replaceWith(document.createTextNode(r&&r.ok?'검토받기에 올렸어요. ':'올리지 못했어요: '+((r&&r.error)||'다시 눌러 주세요')+' '));if(r&&r.ok){const ta=$1('[data-a6="rec"]');if(ta&&!/녹음 올림/.test(ta.value)){ta.value=(ta.value?ta.value+' / ':'')+'녹음 올림: '+AUOUT.name;ta.dispatchEvent(new Event('input',{bubbles:true}))}}}
     catch(err){b.disabled=false;b.textContent='다시 올리기'}});
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#apinPaste,#apinPasteGo');if(!t)return;const bx=$1('#apinPasteBox'),ta=$1('#apinPasteTa');if(!bx||!ta)return;
@@ -2385,7 +2387,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
   const PAN={
    ra1:()=>`<div class="obp"><h2>RA1 · 단장 미팅</h2><p>리치디바인이 어떤 곳인지, 어떤 과정을 거쳐 위촉되는지 단장과 처음 이야기하는 자리예요.</p><ul><li>내는 서류는 없어요.</li><li>일정은 담당 지점장이 잡아 드려요.</li></ul></div>`,
    ra2:()=>`<div class="obp"><h2>RA2 · 대표이사 최종 미팅</h2><p>대표이사와 만나는 마지막 미팅이에요. <b>미팅 전에 아래 두 가지를 작성해서 담당 지점장에게 내 주세요.</b></p><div class="obdl" id="obDl">${RA2FILES.map(([t])=>`<span><b>${E(t)}</b><small>파일을 확인하는 중…</small></span>`).join('')}</div><ul><li>지원서는 성의 있게 작성해 주세요. 대표이사 미팅의 첫 자료가 됩니다.</li><li>미팅에는 정장을 입고 와 주세요.</li></ul></div>`,
-   mba:()=>{const S=sent();return `<div class="obp"><h2>MBA ${E(MBA.gen)}</h2><p>${E(MBA.term)} · 수료 기준: ${E(MBA.pass)}</p><h3>주차별 미션 <span class="small" style="font-weight:400">마감은 매주 일요일 · 여기서 바로 내요</span></h3><div class="obm">${MBA.weeks.map(x=>{const[dt,late]=dday(x.due),ok=S[MBA.gen+'-'+x.w];return `<div class="obc ${ok?'sent':''}" data-w="${x.w}"><span class="wk">${x.w}주차</span><b>${E(x.t)}</b><span class="small">${E(x.d)}</span><span class="dd ${late&&!ok?'late':''}">${ok?'✓ '+E(ok)+' 제출':E(dt)}</span><div class="btnrow" style="margin:2px 0 0">${x.go?`<a class="btn sm" href="${x.go[0]}">${E(x.go[1])}</a>`:''}<button class="btn sm p" type="button" data-sub="${x.w}">${ok?'다시 내기':'제출하기'}</button></div><div class="obslot"></div></div>`}).join('')}</div><p class="small">제출한 내용은 허브 기록과 본사 스프레드시트에 함께 남습니다. 영상처럼 큰 파일은 드라이브에 올리고 링크를 적어 주세요.</p></div>`},
+   mba:()=>{const S=sent();return `<div class="obp"><h2>MBA ${E(MBA.gen)}</h2><p>${E(MBA.term)} · 수료 기준: ${E(MBA.pass)}</p><h3>주차별 미션 <span class="small" style="font-weight:400">마감은 매주 일요일 · 여기서 바로 내요</span></h3><div class="obm">${MBA.weeks.map(x=>{const[dt,late]=dday(x.due),ok=S[MBA.gen+'-'+x.w];return `<div class="obc ${ok?'sent':''}" data-w="${x.w}"><span class="wk">${x.w}주차</span><b>${E(x.t)}</b><span class="small">${E(x.d)}</span><span class="dd ${late&&!ok?'late':''}">${ok?'✓ '+E(ok)+' 제출':E(dt)}</span><div class="btnrow" style="margin:2px 0 0">${x.go?`<a class="btn sm" href="${x.go[0]}">${E(x.go[1])}</a>`:''}<button class="btn sm p" type="button" data-sub="${x.w}">${ok?'다시 내기':'제출하기'}</button></div><div class="obslot"></div></div>`}).join('')}</div><p class="small">제출한 내용은 허브 기록에 남고 운영진이 확인합니다. 영상처럼 큰 파일은 드라이브에 올리고 링크를 적어 주세요.</p></div>`},
    done:()=>`<div class="obp"><h2>위촉</h2><p><b>위촉 = MBA 수료 + RP 테스트 통과</b></p><ul><li>RP 테스트는 롤플레이로 봅니다. <a href="#tool-rplive">실전 롤플레이</a>에서 미리 연습해 보세요.</li><li>위촉 뒤에는 <a href="#deals">세일즈 프로세스</a>(업체 분석 → AP → PC)를 그대로 이어서 씁니다.</li></ul></div>`};
   const OST=[['ra1','RA1','단장 미팅'],['ra2','RA2','대표이사 미팅 · 서류'],['mba','MBA','주차별 미션'],['done','위촉','수료 + RP 테스트']];
   window.showOnboard=function(){const main=$1('#main');main.classList.remove('toolmode');document.title='위촉 과정 · 4&7 NEXT 허브';

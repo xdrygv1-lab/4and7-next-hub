@@ -1630,11 +1630,16 @@ const DEAL={byId:()=>!!store.get('team_id')||!!TEAMWHO(),LK:'go-saves',
   ls(){try{return JSON.parse(localStorage.getItem(this.LK)||'[]')||[]}catch(e){return []}},lsPut(a){try{localStorage.setItem(this.LK,JSON.stringify(a.slice(0,30)))}catch(e){}},
   now(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`},
   cur(co){try{if(co)localStorage.setItem('deal-cur',co);return localStorage.getItem('deal-cur')||''}catch(e){return ''}},
-  list(){return this.byId()?api({action:'saves',pass:store.get('team_pass')||''}).then(j=>j.ok?j.items:[]).catch(()=>[]):Promise.resolve(this.ls().map(x=>({co:x.co,t:x.t,stage:stageOf((x.data||{}).prog)})))},
-  get(co){return this.byId()?api({action:'saves',sub:'get',pass:store.get('team_pass')||'',co}).then(j=>j.ok?j.data:null).catch(()=>null):Promise.resolve((this.ls().find(x=>x.co===co)||{}).data||null)},
-  put(co,data){const stage=stageOf(data.prog);if(this.byId())return api({action:'saves',sub:'put',pass:store.get('team_pass')||'',co,data,stage}).catch(()=>({ok:false}));
+  /* 12/1 점검: 한 화면에서 같은 서버 목록·업체를 여러 번 불러 12초씩 걸리던 것 → 20초 동안은 한 번 받은 것을 같이 씀 (저장하면 바로 버림) */
+  _L:null,_G:{},fresh(x){return x&&Date.now()-x.t<20000},
+  list(){if(!this.byId())return Promise.resolve(this.ls().map(x=>({co:x.co,t:x.t,stage:stageOf((x.data||{}).prog)})));
+    if(!this.fresh(this._L))this._L={t:Date.now(),p:api({action:'saves',pass:store.get('team_pass')||''}).then(j=>j.ok?j.items:[]).catch(()=>[])};return this._L.p},
+  get(co){if(!this.byId())return Promise.resolve((this.ls().find(x=>x.co===co)||{}).data||null);
+    if(!this.fresh(this._G[co]))this._G[co]={t:Date.now(),p:api({action:'saves',sub:'get',pass:store.get('team_pass')||'',co}).then(j=>j.ok?j.data:null).catch(()=>null)};
+    return this._G[co].p.then(d=>d?JSON.parse(JSON.stringify(d)):null)},
+  put(co,data){const stage=stageOf(data.prog);this._L=null;this._G={};if(this.byId())return api({action:'saves',sub:'put',pass:store.get('team_pass')||'',co,data,stage}).catch(()=>({ok:false}));
     const a=this.ls().filter(x=>x.co!==co);a.unshift({co,t:this.now(),data});this.lsPut(a);return Promise.resolve({ok:true})},
-  del(co){return this.byId()?api({action:'saves',sub:'del',pass:store.get('team_pass')||'',co}).catch(()=>({ok:false})):Promise.resolve((this.lsPut(this.ls().filter(x=>x.co!==co)),{ok:true}))},
+  del(co){this._L=null;this._G={};return this.byId()?api({action:'saves',sub:'del',pass:store.get('team_pass')||'',co}).catch(()=>({ok:false})):Promise.resolve((this.lsPut(this.ls().filter(x=>x.co!==co)),{ok:true}))},
   async mark(co,k,extra){const d=await this.get(co);if(!d)return null;d.prog=d.prog||{};if(k&&!d.prog[k])d.prog[k]=this.now();if(extra)extra(d);await this.put(co,d);return d}};
 /* 제안 준비 도구를 업체 저장본으로 채워 결과만 보이게 */
 async function apFill(fr,data){for(let i=0;i<150;i++){try{const d=fr.contentDocument;if(d&&d.readyState==='complete'&&d.getElementById('gen'))break}catch(e){}await new Promise(r=>setTimeout(r,200))}
@@ -1879,12 +1884,12 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
       $('#goS2').hidden=false;$('#goOut').hidden=false;$('#goFr').classList.add('shown');setTimeout(fit,300);EDB=data.edBase||edRead();EDN=data.ed||[];edDraw();msg.innerHTML=`<b>${esc(co)}</b> · 저장된 시점부터 이어서 엽니다. 바꾼 뒤 «반영하고 다시 돌리기»를 누르면 다시 저장돼요.`}
     catch(e){msg.textContent='불러오지 못했어요: '+(e.message||e)}};
   $('#goSaved').addEventListener('click',e=>{const l=e.target.closest('[data-ld]'),x=e.target.closest('[data-dl]');if(l)restore(l.dataset.ld);
-    if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지우기?';return}const co=x.dataset.dl;
+    if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지우기?';return}const co=x.dataset.dl;DEAL._L=null;DEAL._G={};
       (byId()?api({action:'saves',sub:'del',pass:store.get('team_pass')||'',co}):Promise.resolve(lsPut(lsList().filter(y=>y.co!==co)))).then(drawSaved)}});
   /* 12/1: 이 브라우저에만 저장해 둔 업체는 아이디(또는 이름)가 생기면 서버로 한 번 올림 */
   (async()=>{try{if(!byId())return;const L=lsList();if(!L.length)return;const have=new Set((await svList()).map(x=>x.co));
     for(const x of L)if(x.co&&!have.has(x.co)){const j=await api({action:'saves',sub:'put',pass:store.get('team_pass')||'',co:x.co,data:x.data||{},stage:stageOf((x.data||{}).prog)}).catch(()=>({ok:false}));if(!j.ok)return}
-    lsPut([]);drawSaved()}catch(e){}})();
+    DEAL._L=null;DEAL._G={};lsPut([]);drawSaved()}catch(e){}})();
   drawSaved();
   /* 11/25 유상연 의견: 재정심사 계산기 «← 지금 업체 분석으로» → 예전 내용이 아니라 지금 작업 중인 업체를 다시 엶 */
   try{const t=+localStorage.getItem('go-resume')||0;localStorage.removeItem('go-resume');const cur=DEAL.cur();if(cur&&Date.now()-t<30*60*1000)restore(cur)}catch(e){}
@@ -2048,10 +2053,10 @@ Promise.all([
 fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&&$('#fbP').hidden)$('#fbBtn').click()});
 /* 12/1 상권 «아이디 배분 전에 MBTI·AP·RP 실험한 것을 나중에 아이디에 자동으로»: 팀 공용 로그인일 때 이름표 하나. 이 이름으로 기록이 남고, 아이디가 생기면 같은 이름 아이디로 옮겨짐 */
 (function(){try{if(!localStorage.getItem('team_pass')||localStorage.getItem('team_id'))return}catch(e){return}
-  const st=document.createElement('style');st.textContent='#nameTag{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}#nameTag input{font:inherit;width:8em;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#nameTag button{font:inherit;padding:5px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}#nameTag a{cursor:pointer;text-decoration:underline;color:var(--sub)}@media(max-width:860px){#nameTag{bottom:72px}}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#nameTag{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}#nameTag input{font:inherit;width:8em;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#nameTag button{font:inherit;padding:5px 10px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}#nameTag a{cursor:pointer;text-decoration:underline;color:var(--sub)}@media(max-width:860px){#nameTag{bottom:72px}#nameTag.set{padding:4px 10px;font-size:12px;border-radius:999px;opacity:.94}}';document.head.appendChild(st);
   const box=document.createElement('div');box.id='nameTag';document.body.appendChild(box);
   const get=()=>{try{return JSON.parse(localStorage.getItem('hub-me')||'null')||{}}catch(e){return {}}};
-  function draw(edit){const m=get();
+  function draw(edit){const m=get();box.classList.toggle('set',!!(m.name&&!edit));
     if(m.name&&!edit){box.innerHTML=`<span>기록 이름 <b>${esc(m.name)}</b></span><a id="ntEd">바꾸기</a>`;$('#ntEd').onclick=()=>draw(true);return}
     box.innerHTML=`<span>내 이름</span><input id="ntIn" placeholder="예: 홍길동" value="${esc(m.name||'')}"><button type="button" id="ntOk">저장</button><span style="flex-basis:100%;color:var(--sub);font-size:12px">넣어 두면 MBTI, 업체 분석, 롤플레이 기록이 나중에 받을 내 아이디로 저절로 옮겨져요.</span>`;
     const ok=()=>{const n=$('#ntIn').value.replace(/\s+/g,'').slice(0,17);if(n.length<2){$('#ntIn').focus();return}const o=get();o.name=n;try{localStorage.setItem('hub-me',JSON.stringify(o))}catch(e){}draw(false);toast&&toast(`${n} 이름으로 기록이 남아요`);if(location.hash==='#go'||location.hash==='#deals')show()};
@@ -2166,7 +2171,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
       if(lastCo!==kind+co()){lastCo=kind+co();facts()}
     }catch(e){}busy=false}
   /* 1걸음: 저장한 업체 카드 + 고른 업체 한 장 요약 */
-  async function drawPick(pk){const cur=co();let L=[];try{L=await DEAL.list()}catch(e){}let d=null;try{d=await DEAL.get(cur)}catch(e){}
+  async function drawPick(pk){const cur=co();if(!pk.innerHTML.trim())pk.innerHTML='<p class="small" style="margin:0">저장한 업체를 불러오는 중…</p>';let L=[],d=null;try{[L,d]=await Promise.all([DEAL.list().catch(()=>[]),DEAL.get(cur).catch(()=>null)])}catch(e){}
     if(!$1('#hsPick')||cur!==co())return;const a=(d&&d.ap)||{},x=(d&&d.ext)||{};const N=[];const put=(l,v,u)=>{const n=num(v);if(n!=null)N.push([l,n+u])};
     put('연 매출',a.sales,'억');put('당기순이익',a.profit,'억');put('순자산',a.equity,'억');if(a.form_==='법인'){put('대표 지분가치(대략)',x.stake,'억');put('쌓인 잉여금',x.retained,'억');put('예상 상속세(대략)',x.inh&&x.inh.hi,'억')}put('대표 나이',a.age,'세');
     const note=String(a.notes||'').split('\n[AP에서 확인]')[0].trim();
@@ -2226,7 +2231,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
   /* 서버에 받아쓰기·정리 기능이 있는지 묻는다. 허브는 서버 주소(config.json)를 늦게 읽으므로, 쓸 때마다 다시 확인한다 */
   let PROBE=null;
   function srvProbe(){if(SRV)return Promise.resolve();if(PROBE)return PROBE;PROBE=(async()=>{
-      try{const r=await fetch('_cap',{cache:'no-store'});const j=r.ok?await r.json():null;if(j&&j.ok){LAI=j;SRV='local';return}}catch(e){}
+      try{if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))throw 0;const r=await fetch('_cap',{cache:'no-store'});const j=r.ok?await r.json():null;if(j&&j.ok){LAI=j;SRV='local';return}}catch(e){}
       for(let i=0;i<12&&!(typeof CFG!=='undefined'&&CFG.endpoint);i++)await new Promise(r=>setTimeout(r,250));
       try{if(typeof CFG!=='undefined'&&CFG.endpoint){const j=await apiGet('action=ping');if(j&&j.ok&&j.apjob){LAI={ok:true,stt:true,digest:true,speed:j.apspeed||30};SRV='hub'}}}catch(e){}})();
     PROBE.then(()=>{if(!SRV)PROBE=null});return PROBE}

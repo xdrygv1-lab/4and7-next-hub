@@ -1153,7 +1153,7 @@ async function loadContribs(el,target,empty){
   if(!el)return;
   if(!CFG.endpoint){el.innerHTML='<div class="row"><span class="t small">바로 보내기 기능이 연결되면 들어온 내용이 여기에 보입니다.</span></div>';return}
   el.innerHTML='<div class="row"><span class="t small">불러오는 중</span></div>';
-  try{const r=await apiGet('action=list'+(target?'&target='+encodeURIComponent(target):''));
+  try{const r=await api({action:'list',target:target||'',pass:store.get('team_pass')||''});
     const it=(r&&r.items)||[];
     el.innerHTML=it.length?it.map(i=>`<div class="citem"><div class="top">${statusPill(i.status)}<span class="pill">${esc(i.kind)}</span>${target?'':`<span>${esc(i.target)}</span>`}<span>${esc(i.time)}</span>${i.hasFile?'<span>파일 첨부</span>':''}</div><div class="c">${esc(i.content.length>400?i.content.slice(0,400)+'…':i.content)}</div>${i.note?`<div class="note"><b>검토 한마디</b> ${esc(i.note)}</div>`:''}</div>`).join('')
       :`<div class="row"><span class="t small">${esc(empty||'아직 없습니다. 첫 보완을 남겨 주세요.')}</span></div>`}

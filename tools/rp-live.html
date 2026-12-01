@@ -711,10 +711,10 @@ async function gmStart(greet){
 /* 12/1 상권 «제미나이·오픈AI에도 스페이스바, 끼어들기 모든 엔진에서»: 실시간 엔진도 누른 동안만 듣고 떼면 대답 (기계가 말 끝을 짐작하지 않음) */
 function livePttDown(){
   if (L.talk) return;
-  if (isOA()) { const dc = L.dc; if (!dc || dc.readyState !== 'open' || !L.tr) return;
+  if (isOA()) { const dc = L.dc; if (!dc || dc.readyState !== 'open' || !L.tr) return cstate('idle', '아직 연결하는 중이에요. «말씀하세요»가 뜨면 눌러 주세요.');   /* 12/1 점검: 연결 전에 누른 말이 조용히 사라지던 것 */
     if (c.s === 'speak' || L.busy) { try { dc.send(JSON.stringify({ type: 'response.cancel' })); dc.send(JSON.stringify({ type: 'output_audio_buffer.clear' })); } catch (e) {} }
     if (L.ai.trim() || L.user.trim()) liveFlush(); try { dc.send(JSON.stringify({ type: 'input_audio_buffer.clear' })); } catch (e) {} L.tr.enabled = true; }
-  else { const ws = L.ws; if (!ws || ws.readyState !== 1) return; liveHush(); if (L.ai.trim() || L.user.trim()) liveFlush(); ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); }
+  else { const ws = L.ws; if (!ws || ws.readyState !== 1) return cstate('idle', '아직 연결하는 중이에요. «말씀하세요»가 뜨면 눌러 주세요.'); liveHush(); if (L.ai.trim() || L.user.trim()) liveFlush(); ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); }
   L.talk = true; L.uStart = Date.now(); caption('', ''); cstate('listen', '말씀하세요… 다 하셨으면 손을 떼거나 버튼을 한 번 더 누르세요');
   $('cTalk').classList.add('on'); $('cTalk').textContent = '다 말했어요 · 전달';
 }

@@ -753,7 +753,7 @@ async function start(){
   if (c.url) { URL.revokeObjectURL(c.url); c.url = ''; }
   const ui = $('callUI'); ui.classList.add('on'); ui.classList.remove('live'); cstate('idle', ''); caption('', '');
   $('cScene').style.backgroundImage = `url(${sceneUrl()})`; sceneVideo(sceneUrl());
-  c.relay = null; L.talk = false; if (isPT() && !isLive() && EP.charAt(0) !== '/') post({ sub: 'relaytok', history: [] }).then(r => { if (r && r.ok) c.relay = r; }).catch(() => {});   /* 12/1 목소리 중계 서버 표 (없으면 예전 방식) */
+  c.relay = null; L.talk = false; if (isPT() && !isLive() && EP.charAt(0) !== '/') post({ sub: 'relaytok', history: [] }).then(r => { if (r && r.ok) { c.relay = r; fetch(r.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warm: 1, sig: r.sig, exp: r.exp, slot: r.slot, system: r.system }) }).catch(() => {}); } }).catch(() => {});   /* 12/1 첫 마디가 느리지 않게 미리 깨움 */   /* 12/1 목소리 중계 서버 표 (없으면 예전 방식) */
   $('cCut').hidden = isLive() || isPT(); $('cTalk').hidden = !isPT(); $('cTalk').classList.remove('on'); $('cTalk').textContent = '눌러서 말하기';   /* 실시간 대화형은 그냥 말을 시작하면 대표가 멈춘다 */
   const who = [$('cast').selectedOptions[0].textContent, $('ind').value, $('age').value && $('age').value + '세', $('rel').selectedOptions[0].textContent, $('level').selectedOptions[0].textContent.replace(/\s*\(.*/, '')].filter(Boolean).join(' · ');
   $('cTitle').textContent = sg.name; $('cWhat').textContent = sg.name; $('cSub').textContent = who; $('cWho').textContent = who + ' — ' + sg.first;

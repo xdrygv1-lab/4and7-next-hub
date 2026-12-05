@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noai,noimageai">
+<title>LEGACY 예상수당 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<!-- 4&7 NEXT 입구 (build_site.py가 모든 페이지 body 맨 앞에 넣음. ../config.json = config.json 경로)
+     11/23: 개인 아이디 추가. 브라우저에는 «아이디:비밀번호» 를 team_pass 로 기억 (팀 공용 비밀번호는 아이디 없이) -->
+<div id="g47" style="position:fixed;inset:0;z-index:2147483000;background:#0a0b0d;display:grid;place-items:center;font-family:Pretendard,'Malgun Gothic',system-ui,sans-serif">
+  <form id="g47f" style="background:#fff;border:0;border-radius:24px;padding:28px 26px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.06)">
+    <div style="font-weight:800;font-size:20px;color:#0a0b0d">4&amp;7 NEXT</div>
+    <div style="color:#5f6b66;font-size:14px;margin:6px 0 16px">받으신 아이디와 비밀번호를 넣어 주세요.</div>
+    <input id="g47i" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 (예: 홍길동)" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px;margin-bottom:8px">
+    <input id="g47p" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px">
+    <label style="display:flex;gap:6px;align-items:center;margin-top:10px;color:#5f6b66;font-size:13px"><input type="checkbox" id="g47k"> 이 기기에서 로그인 유지</label>
+    <button type="submit" style="margin-top:10px;width:100%;padding:11px;border:0;border-radius:100px;background:#0052FF;color:#fff;font-size:15px;font-weight:700;cursor:pointer">들어가기</button>
+    <div id="g47m" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
+    <div style="color:#8a938f;font-size:12px;margin-top:4px">운영진도 받은 아이디와 비밀번호로 들어오면 관리 메뉴가 함께 보여요.</div>
+  </form>
+  <!-- 11/30 상권 «기본 비번 동일하게, 무조건 변경하게»: 처음 받은 비밀번호로 들어오면 여기서 새 비밀번호를 정해야 들어감 -->
+  <form id="g47c" hidden style="background:#fff;border:0;border-radius:24px;padding:28px 26px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.06)">
+    <div style="font-weight:800;font-size:20px;color:#0a0b0d">비밀번호 바꾸기</div>
+    <div id="g47cw" style="color:#5f6b66;font-size:14px;margin:6px 0 16px;line-height:1.5">처음 받은 비밀번호는 바꿔야 들어갈 수 있어요. 나만 아는 비밀번호로 정해 주세요 (6자 이상).</div>
+    <input id="g47n1" type="password" autocomplete="new-password" placeholder="새 비밀번호" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px;margin-bottom:8px">
+    <input id="g47n2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px">
+    <button type="submit" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:100px;background:#0052FF;color:#fff;font-size:15px;font-weight:700;cursor:pointer">바꾸고 들어가기</button>
+    <div id="g47cm" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
+  </form>
+</div>
+<script>(function(){var K='team_pass',CFG='../config.json',g=document.getElementById('g47'),m=document.getElementById('g47m'),v='';
+/* 11/24 상권 «한 번 로그인하면 자동으로 되는 게 불편»: «로그인 유지»를 안 고르면 브라우저(창)를 닫으면 다시 로그인 */
+try{var sm=location.search.match(/[?&]s=([a-z0-9]{8,20})/);if(sm){localStorage.setItem(K,sm[1]);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});
+  history.replaceState(null,'',location.pathname+location.search.replace(/([?&])s=[a-z0-9]{8,20}&?/,'$1').replace(/[?&]$/,'')+location.hash)}}catch(e){}
+try{if(localStorage.getItem('g47keep')!=='1'&&!sessionStorage.getItem('g47s')){['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
+try{v=localStorage.getItem(K)||''}catch(e){}
+/* 11/30 아이디 배분: 공유 링크로 들어와 있던 기기도 #login 으로 오면 아이디 창을 보여 줌 */
+try{if(v&&v.indexOf(':')<0&&/^#login/.test(location.hash)){v='';['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
+/* 12/1 점검: 공용 로그인 «내 이름»은 창을 닫아도 남김(다시 들어와도 기록이 이름으로 모이게). 아이디로 들어왔던 이름표만 지움 */
+function dropMe(){try{var hm=JSON.parse(localStorage.getItem('hub-me')||'null');if(hm&&hm.id)localStorage.removeItem('hub-me')}catch(e){}}
+function ep(){return fetch(CFG,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return String(j.endpoint||'').trim()}).catch(function(){return ''})}
+var dv='';try{dv=localStorage.getItem('g47dv')||'';if(!dv){dv=Math.random().toString(36).slice(2,10);localStorage.setItem('g47dv',dv)}}catch(e){}
+function keep(j){try{if(j&&j.id){localStorage.setItem('team_id',j.id);localStorage.setItem('team_name',j.name||j.id);
+  var me=null;try{me=JSON.parse(localStorage.getItem('hub-me')||'null')}catch(e){}
+  localStorage.setItem('hub-me',JSON.stringify({name:j.name,branch:j.branch||(j.staff?'운영진':''),boss:!!j.boss,staff:!!j.staff,id:j.id}))}
+  else{localStorage.removeItem('team_id');localStorage.removeItem('team_name')}
+  if(j&&j.staff)localStorage.setItem('team_staff','1');else localStorage.removeItem('team_staff')}catch(e){}}
+function check(p,k){var pg=(location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20);return ep().then(function(e){if(!e)return null;return fetch(e+'?action=passcheck&pass='+encodeURIComponent(p)+'&k='+(k||'auto')+'&pg='+encodeURIComponent(pg)+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)keep(j);return j&&j.ok?true:(j&&j.must?'must':false)}).catch(function(){return null})})}
+/* 처음 받은 비밀번호 → 새 비밀번호 정하기 (서버 action mypw, 본문으로 보냄) */
+function showMust(t,kp){var f=document.getElementById('g47f'),c=document.getElementById('g47c'),cm=document.getElementById('g47cm');g.style.display='grid';g.style.visibility='visible';f.hidden=true;f.style.display='none';c.hidden=false;
+  var n1=document.getElementById('g47n1');if(n1)n1.focus();
+  c.onsubmit=function(e){e.preventDefault();var a=document.getElementById('g47n1').value,b=document.getElementById('g47n2').value;cm.style.color='#E5322D';
+    if(a.length<6){cm.textContent='6자 이상으로 정해 주세요.';return}if(a!==b){cm.textContent='두 칸이 서로 달라요.';return}if(a.indexOf(':')>=0){cm.textContent=': 는 쓸 수 없어요.';return}
+    cm.style.color='#5f6b66';cm.textContent='바꾸는 중…';
+    ep().then(function(u){if(!u)throw 0;return fetch(u,{method:'POST',body:JSON.stringify({action:'mypw',pass:t,newpw:a})})}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.ok){cm.style.color='#E5322D';cm.textContent=(j&&j.error)||'바꾸지 못했어요.';return}
+      keep(j);var id=t.slice(0,t.indexOf(':'));try{localStorage.setItem(K,id+':'+a);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',kp?'1':'0')}catch(e){}
+      g.style.display='none';try{location.reload()}catch(e){}}).catch(function(){cm.style.color='#E5322D';cm.textContent='연결하지 못했어요. 잠시 후 다시 해 주세요.'})}}
+function openTry(){if(/^#login/.test(location.hash))return Promise.resolve(false);
+  return ep().then(function(e){if(!e)return false;return fetch(e+'?action=passcheck&pass=&k=open&pg='+encodeURIComponent((location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20))+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.ok&&j.open&&j.key){try{localStorage.setItem(K,j.key);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}catch(e){}return true}return false}).catch(function(){return false})})}
+if(v){g.style.display='none';check(v).then(function(ok){if(ok==='must'){showMust(v,localStorage.getItem('g47keep')==='1');return}if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
+else{g.style.visibility='hidden';openTry().then(function(o){if(o){g.style.display='none';location.reload()}else{g.style.visibility='visible';var i=document.getElementById('g47i');if(i)i.focus()}})}
+document.getElementById('g47f').addEventListener('submit',function(e){e.preventDefault();var id=document.getElementById('g47i').value.trim().toLowerCase(),p=document.getElementById('g47p').value.trim();if(!p)return;var t=id?id+':'+p:p;m.style.color='#5f6b66';m.textContent='확인 중…';
+  check(t,'new').then(function(ok){if(ok==='must'){m.textContent='';showMust(t,document.getElementById('g47k').checked);return}if(ok===false){m.style.color='#c0392b';m.textContent=id?'아이디 또는 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.';return}
+    if(ok===null){m.style.color='#c0392b';m.textContent='연결하지 못했어요. 잠시 후 다시 시도해 주세요.';return}
+    try{localStorage.setItem(K,t);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',document.getElementById('g47k').checked?'1':'0')}catch(e){}g.style.display='none';try{location.reload()}catch(e){}})});
+})();</script>
+
+<!-- 12/5 유상연 지점장님이 보낸 LEGACY 예상수당 계산기 원본 그대로 (글꼴·html2canvas 주소, 배수 표시 %→배만 바꿈. 계산은 원래도 배수) -->
+<style>
+/* Layout: 왼쪽 입력 카드, 오른쪽 명세서 미리보기(고정). 좁은 화면에서는 위아래로 쌓임 */
+:root{
+  --bg:#F4F4F5; --panel:#FFFFFF; --ink:#111111; --muted:#6B6B70; --line:#E4E4E7; --tray:#EFEFF1;
+  --accent:#111111; --accent-soft:#ECECEE; --on-accent:#FFFFFF; --warn:#B4422A; --warn-soft:#FCEFEB;
+  --doc-bg:#FFFFFF; --doc-ink:#111111; --doc-muted:#6B6B70; --doc-line:#E4E4E7; --doc-soft:#F4F4F5; --doc-strong:#E9E9EC; --doc-accent:#111111;
+  --c-met:#C5EB9A; --c-kb:#FFE98A; --c-sh:#2F6FE4; --c-hw:#FFC89A;
+  --c-met-ink:#1E3A0B; --c-kb-ink:#4A3A00; --c-sh-ink:#FFFFFF; --c-hw-ink:#5A2A06;
+  --font:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F0F10; --panel:#18181A; --ink:#F2F2F3; --muted:#9A9AA0; --line:#2A2A2E; --tray:#202023;
+  --accent:#F2F2F3; --accent-soft:#26262A; --on-accent:#111111; --warn:#F4A48E; --warn-soft:#33201B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F0F10; --panel:#18181A; --ink:#F2F2F3; --muted:#9A9AA0; --line:#2A2A2E; --tray:#202023;
+  --accent:#F2F2F3; --accent-soft:#26262A; --on-accent:#111111; --warn:#F4A48E; --warn-soft:#33201B; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;letter-spacing:-.005em;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:24px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.refresh{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.9rem;font-weight:600;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.refresh:hover{border-color:var(--accent);color:var(--accent)}
+.refresh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.refresh svg{width:16px;height:16px}
+.months{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.mtab{flex:none;font:inherit;font-size:.95rem;font-weight:600;padding:10px 14px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+.mtab:hover{color:var(--ink)}
+.mtab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.mtab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mtab .soon{font-size:.72rem;font-weight:500;margin-left:5px;color:var(--muted)}
+.modebar{display:grid;gap:8px;max-width:460px}
+.modebar .seg .chip{padding:11px 6px;font-size:.95rem}
+.modebar .sub{padding-left:2px}
+header h1{margin:0;font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+.tag{font-size:.78rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:26px;min-width:0}
+.step{display:grid;gap:10px;min-width:0}
+.label{display:flex;align-items:baseline;gap:8px;font-size:.86rem;font-weight:600;color:var(--ink)}
+.label .n{color:var(--muted);font-weight:500}
+.label .hint{margin-left:auto;font-weight:400;color:var(--muted);font-size:.8rem}
+input[type=text]{width:100%;font:inherit;font-size:1rem;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);transition:border-color .15s}
+input[type=text]::placeholder{color:var(--muted)}
+input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.seg{display:grid;gap:4px;padding:4px;background:var(--tray);border-radius:12px}
+.seg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:440px){.seg.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chip{font:inherit;font-size:.9rem;font-weight:500;padding:9px 6px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--cc)}
+.chip.ins[aria-pressed="true"]{background:var(--cc);color:var(--ci);box-shadow:none}
+.chip.ins[aria-pressed="true"] .dot{background:var(--ci);opacity:.5}
+.ins-met{--cc:var(--c-met);--ci:var(--c-met-ink)}
+.ins-kb{--cc:var(--c-kb);--ci:var(--c-kb-ink)}
+.ins-sh{--cc:var(--c-sh);--ci:var(--c-sh-ink)}
+.ins-hw{--cc:var(--c-hw);--ci:var(--c-hw-ink)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--cc);color:var(--ci);font-weight:600;font-size:12.5px}
+.chip:focus-visible,.prod:focus-visible,.btn:focus-visible,.none:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.plist{display:grid;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.prod{text-align:left;font:inherit;display:flex;gap:10px;align-items:center;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-width:0}
+.prod:last-child{border-bottom:0}
+.prod:hover{background:var(--tray)}
+.prod[aria-pressed="true"]{background:var(--accent-soft)}
+.prod[aria-pressed="true"] .nm{color:var(--accent);font-weight:600}
+.prod .nm{flex:1;min-width:0;font-size:.9rem}
+.prod .meta{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.empty{padding:16px;color:var(--muted);font-size:.88rem}
+.none{justify-self:start;font:inherit;font-size:.84rem;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.none:hover{color:var(--ink)}
+.notice{border-radius:10px;padding:12px 14px;background:var(--warn-soft);color:var(--warn);font-size:.9rem;font-weight:600}
+.mip{position:relative}
+.mip input{padding-right:40px;font-size:1.2rem;font-weight:600;text-align:right}
+.mip span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.sub{font-size:.82rem;color:var(--muted)}
+.summary{display:grid;gap:12px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+@media (max-width:480px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.facts div{background:var(--tray);border-radius:10px;padding:10px 12px;min-width:0}
+.facts dt{font-size:.74rem;color:var(--muted)}
+.facts dd{margin:2px 0 0;font-weight:600;font-size:.95rem}
+.rd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:12px;background:var(--accent-soft)}
+.rd .k{font-size:.8rem;color:var(--muted)}
+.rd b{display:block;font-size:1.6rem;font-weight:700;color:var(--accent);letter-spacing:-.02em}
+.rd small{color:var(--muted);font-size:.8rem}
+.side{display:grid;gap:14px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+@media (max-width:900px){.side{position:static}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:.95rem;font-weight:600;padding:12px 20px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.9}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.toast{font-size:.85rem;color:var(--accent);font-weight:500}
+.docbox{overflow-x:auto;border-radius:16px;border:1px solid var(--line);background:var(--doc-bg)}
+/* 명세서: 이미지로 복사되는 문서라 테마와 관계없이 흰 종이색 유지 */
+#doc{background:var(--doc-bg);color:var(--doc-ink);width:540px;max-width:none;padding:32px 32px 24px;font-family:var(--font);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+#doc .eyebrow{font-size:11px;font-weight:600;color:var(--doc-accent);letter-spacing:.04em}
+#doc .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--doc-ink)}
+#doc h3{margin:4px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+#doc .date{font-size:11px;color:var(--doc-muted)}
+#doc dl{margin:6px 0 0;display:grid;grid-template-columns:88px 1fr;column-gap:12px}
+#doc dl dt,#doc dl dd{padding:9px 0;border-bottom:1px solid var(--doc-line);margin:0}
+#doc dl dt{color:var(--doc-muted)}
+#doc dl dd{font-weight:500}
+#doc .two{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+#doc .sec{margin:22px 0 8px;font-size:12px;font-weight:700}
+#doc .sec span{font-weight:400;color:var(--doc-muted);margin-left:6px}
+#doc .cells{display:grid;gap:6px}
+#doc .cells.c5{grid-template-columns:repeat(5,1fr)}
+#doc .cells.c4{grid-template-columns:repeat(4,1fr)}
+#doc .cell{background:var(--doc-soft);border-radius:8px;padding:9px 10px}
+#doc .cell small{display:block;font-size:10.5px;color:var(--doc-muted)}
+#doc .cell b{display:block;margin-top:2px;font-size:14px;font-weight:600}
+#doc .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px;padding-top:14px;border-top:1px solid var(--doc-ink)}
+#doc .total span{font-weight:600}
+#doc .total b{font-size:24px;font-weight:700;color:var(--doc-accent);letter-spacing:-.02em}
+#doc .notes{margin:18px 0 0;padding:0;list-style:none;font-size:10.5px;color:var(--doc-muted);display:grid;gap:6px}
+#doc .notes li{display:block;padding-left:14px;text-indent:-14px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+#doc .notes .key{color:var(--doc-ink)}
+#doc .cells.net .cell{background:var(--doc-strong)}
+#doc .cells.net .cell b{color:var(--doc-accent)}
+#doc .foot{margin-top:18px;font-size:10px;letter-spacing:.12em;color:var(--doc-muted)}
+#doc .ex{color:#B4422A;font-weight:600;font-size:11px;margin-left:6px}
+.modal{position:fixed;inset:0;background:rgba(10,12,16,.55);display:grid;place-items:center;z-index:20;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal .card{background:var(--panel);color:var(--ink);border-radius:16px;padding:20px;max-width:600px;width:100%;max-height:100%;overflow:auto;display:grid;gap:12px}
+.modal img{width:100%;border:1px solid var(--line);border-radius:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>예상수당 계산기</h1>
+    <span class="tag" id="mTag">2026년 11월 기준</span>
+    <button class="refresh" id="resetBtn" type="button" aria-label="입력 내용 모두 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>새로고침</button>
+  </header>
+
+  <div class="months" id="months" role="tablist" aria-label="수수료표 월"><button type="button" class="mtab" role="tab" aria-selected="true">2026년 11월</button><button type="button" class="mtab" role="tab" aria-selected="false">2026년 12월<span class="soon">반영 전</span></button><button type="button" class="mtab" role="tab" aria-selected="false">2027년 1월<span class="soon">반영 전</span></button></div>
+
+  <div class="modebar">
+    <div class="seg c2" id="modes" role="tablist" aria-label="계산 기준"><button type="button" class="chip" role="tab" aria-selected="false" aria-pressed="false">MIP 기준</button><button type="button" class="chip" role="tab" aria-selected="true" aria-pressed="true">RD 환산 기준</button></div>
+    <div class="sub" id="modeSub">RD 환산금으로 수수료율 기준표(스탠다드·골드·프리미엄)를 고르고, 수수료는 MIP × 수수료율로 계산합니다.</div>
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-label="입력">
+      <div class="step">
+        <label class="label" for="fpName"><span class="n">1</span>FP 이름</label>
+        <input type="text" id="fpName" placeholder="이름 입력" autocomplete="off">
+      </div>
+
+      <div class="step">
+        <div class="label"><span class="n">2</span>원수사</div>
+        <div class="seg c4" id="insurers" role="group" aria-label="원수사"><button type="button" class="chip ins ins-met" aria-pressed="true"><span class="dot"></span>메트라이프</button><button type="button" class="chip ins ins-kb" aria-pressed="false"><span class="dot"></span>KB라이프</button><button type="button" class="chip ins ins-sh" aria-pressed="false"><span class="dot"></span>신한라이프</button><button type="button" class="chip ins ins-hw" aria-pressed="false"><span class="dot"></span>한화생명</button></div>
+      </div>
+
+      <div class="step">
+        <div class="label"><span class="n">3</span>심사 유형</div>
+        <div class="seg c2" id="types" role="group" aria-label="일반 또는 간편"><button type="button" class="chip" aria-pressed="false">일반</button><button type="button" class="chip" aria-pressed="true">간편</button></div>
+      </div>
+
+      <div class="step">
+        <div class="label"><span class="n">4</span>상품<span class="hint" id="pcount">13개</span></div>
+        <input type="text" id="search" placeholder="상품명 검색 (예: 모두의, 달러, 경영인)" autocomplete="off">
+        <div class="plist" id="plist"><button type="button" class="prod" aria-pressed="false"><span class="nm">The Classic 달러경영인정기보험(저해약환급금형)</span><span class="meta">정기 · 20년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">The Classic 경영인정기보험(저해약환급금형)</span><span class="meta">정기 · 20년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">메트라이프 변액리치정기보험</span><span class="meta">정기 · 20년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">백만인을 위한 달러종신보험Plus (저해약환급금형)(가입금액 2만달러이상)</span><span class="meta">종신 · 10년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">백만인을 위한 달러종신보험Plus (저해약환급금형)(가입금액 2만달러이상)</span><span class="meta">종신 · 7년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">백만인을 위한 달러종신보험Plus (저해약환급금형)(가입금액 2만달러이상)</span><span class="meta">종신 · 5년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">백만인을 위한 종신보험 Plus(저해약환급금형)(가입금액 2천만원이상)</span><span class="meta">종신 · 10년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">백만인을 위한 종신보험 Plus(저해약환급금형)(가입금액 2천만원이상)</span><span class="meta">종신 · 7년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">모두의 달러종신보험(가입금액 3만달러이상)</span><span class="meta">종신 · 10년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">모두의 달러종신보험(가입금액 3만달러이상)</span><span class="meta">종신 · 7년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">모두의 종신보험(가입금액 3천만원이상)</span><span class="meta">종신 · 10년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">모두의 종신보험(가입금액 3천만원이상)</span><span class="meta">종신 · 7년납</span></button><button type="button" class="prod" aria-pressed="false"><span class="nm">3년내고만족하는달러보험</span><span class="meta">종신 · 3년납</span></button></div>
+        <button class="none" id="noProd" type="button">찾는 상품이 목록에 없어요</button>
+        <div class="notice" id="notice" hidden="">수수료표에 없는 상품입니다. 지점장에게 문의해 주세요.</div>
+      </div>
+
+      <div class="step">
+        <label class="label" for="mip"><span class="n">5</span>MIP (월납보험료)</label>
+        <div class="mip"><input type="text" id="mip" inputmode="numeric" placeholder="0" autocomplete="off"><span>원</span></div>
+        <div class="sub" id="mipSub">RD 환산금 300만원 미만 스탠다드 · 300~700만원 골드 · 700만원 이상 프리미엄</div>
+      </div>
+
+      <div class="step summary">
+        <div class="label"><span class="n">6</span>확인</div>
+        <dl class="facts">
+          <div><dt>구분</dt><dd id="fGubun">-</dd></div>
+          <div><dt>상품군</dt><dd id="fGroup">-</dd></div>
+          <div><dt>납입기간</dt><dd id="fPeriod">-</dd></div>
+          <div><dt>적용 기준</dt><dd id="fTier">-</dd></div>
+        </dl>
+        <div class="rd">
+          <div><span class="k">RD 환산금액</span><b id="rdAmt">0원</b></div>
+          <small id="rdRule">상품을 고르면 환산 비율이 표시됩니다</small>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="actions">
+        <button class="btn" id="copyBtn" type="button" disabled="">명세서 이미지 복사</button>
+        <span class="toast" id="toast" role="status"></span>
+      </div>
+      <div class="docbox">
+        <div id="doc">
+          <div class="top">
+            <div><div class="eyebrow"><span id="dMonth">2026년 11월</span> 기준 · <span id="dMode">RD 환산 기준</span></div><h3>예상수당 명세서</h3></div>
+            <span class="date" id="dDate">작성일 2026.12.05</span>
+          </div>
+          <dl>
+            <dt>FP명</dt><dd id="dName">-</dd>
+            <dt>원수사</dt><dd id="dIns"><span class="pill ins-met">메트라이프</span></dd>
+            <dt>상품명</dt><dd id="dProd">-</dd>
+          </dl>
+          <div class="two">
+            <dl><dt>구분</dt><dd id="dGg">-</dd><dt>납입기간</dt><dd id="dPer">-</dd><dt>MIP</dt><dd id="dMip">-</dd></dl>
+            <dl><dt>적용 기준</dt><dd id="dTier">-</dd><dt>상품군</dt><dd id="dGrp">-</dd><dt>RD 환산금</dt><dd id="dRd">-</dd></dl>
+          </div>
+          <div class="sec">수수료율</div>
+          <div class="cells c5">
+            <div class="cell"><small>총지급</small><b id="r0">-</b></div>
+            <div class="cell"><small>1차년</small><b id="r1">-</b></div>
+            <div class="cell"><small>2차년</small><b id="r2">-</b></div>
+            <div class="cell"><small>3차년</small><b id="r3">-</b></div>
+            <div class="cell"><small>4차년</small><b id="r4">-</b></div>
+          </div>
+          <div class="sec">총 수수료<span>MIP × 수수료율</span></div>
+          <div class="cells c4">
+            <div class="cell"><small>익월 이후</small><b id="g1">-</b></div>
+            <div class="cell"><small>13차월 이후</small><b id="g2">-</b></div>
+            <div class="cell"><small>24차월 이후</small><b id="g3">-</b></div>
+            <div class="cell"><small>36차월 ~</small><b id="g4">-</b></div>
+          </div>
+          <div class="sec">실제 입금액<span>원천세 3.3%·적립금 3.0% 공제, 10만원 미만 절사</span></div>
+          <div class="cells c4 net">
+            <div class="cell"><small>익월 이후</small><b id="a1">-</b></div>
+            <div class="cell"><small>13차월 이후</small><b id="a2">-</b></div>
+            <div class="cell"><small>24차월 이후</small><b id="a3">-</b></div>
+            <div class="cell"><small>36차월 ~</small><b id="a4">-</b></div>
+          </div>
+          <div class="total"><span>총 예상수당 (1~4차년)</span><b id="aT">0원</b></div>
+          <ul class="notes">
+            <li>·&nbsp; 본 명세서는 작성일 기준 참고 목적으로 작성된 자료입니다. 실제 지급 시점에 달라질 수 있습니다.</li>
+            <li class="key">※ 미반영 항목: 고용·산재보험료 차감액은 포함되어 있지 않습니다.<br>실제로는 고용·산재보험료가 차감된 수수료가 입금되므로,<br>실제 지급액은 예상수당과 차이가 날 수 있습니다.</li>
+          </ul>
+          <div class="foot">리치디바인 &nbsp;|&nbsp; LEGACY DIVINE TREASURE TEAM</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden="">
+  <div class="card">
+    <b>이 브라우저는 자동 복사를 막고 있어요</b>
+    <span class="sub">이미지를 길게 누르거나 오른쪽 클릭해서 복사·저장해 주세요.</span>
+    <img id="modalImg" alt="예상수당 명세서 이미지">
+    <button class="btn" id="modalClose" type="button">닫기</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+/* ===== 설정값 (변경 시 여기만 수정) ===== */
+const TIER = { standardMax: 3670000, goldMax: 6000000 };        // MIP 기준: 이하
+const TIER_RD = { goldMin: 3000000, premiumMin: 7000000 };      // RD 환산 기준: 300만 미만 스탠다드, 300~700만 골드, 700만 이상 프리미엄
+const RD_RATIO_TERM = 1;                                         // 경영인정기(정기) 1:1
+/* RD환산율 기준표: 경영인정기/일반종신(20년납) 100%, 일반종신 15년납 75%,
+   단기납종신 10년납 50% · 7년납 40% · 5년납 30%, 3년내고만족하는달러보험(3년납) 25% */
+const RD_RATIO_WHOLE = { "20년납":1, "15년납":0.75, "10년납":0.5, "7년납":0.4, "5년납":0.3, "3년납":0.25 }; // 종신
+/* 상품별 RD 비율 (기준표와 다르게 실제 전산 금액으로 확인된 것만 등록)
+   백만인 종신 7년납: 7,307,730 → 3,215,401 (0.44) */
+const RD_OVERRIDE = [
+  { ins:"메트라이프", match:/백만인을 위한/, period:"7년납",  ratio:0.44 }
+];
+function rdRatio(p){
+  if(!p) return {ratio:null, src:""};
+  const o = RD_OVERRIDE.find(x=>x.ins===p.ins && x.period===p.period && x.match.test(p.name));
+  if(o) return {ratio:o.ratio, src:"상품별 비율"};
+  if(p.group==="정기") return {ratio:RD_RATIO_TERM, src:"기본 비율"};
+  return {ratio:RD_RATIO_WHOLE[p.period] ?? null, src:"기본 비율"};
+}
+const TAX = 0.033, RESERVE = 0.03;
+
+/* ===== 월별 수수료표 (Standard / Gold / Premium: 총지급,1~4차년) =====
+   새 달 추가: 해당 달의 rows 를 채우면 됩니다. rows:null 이면 "아직 반영 전"으로 표시됩니다. */
+const MONTHS = [
+ {key:"2026-11", label:"2026년 11월", rows:[
+ ["공통","정기","메트라이프","(일반)The Classic 달러경영인정기보험(저해약환급금형)","20년납",[11.71,5.00,5.53,1.18,0],[12.58,5.50,5.79,1.29,0],[13.46,6.00,6.05,1.41,0]],
+ ["공통","정기","메트라이프","(간편)The Classic 달러경영인정기보험(저해약환급금형)","20년납",[11.66,5.00,5.53,1.13,0],[12.53,5.50,5.79,1.24,0],[13.40,6.00,6.05,1.35,0]],
+ ["공통","정기","메트라이프","(일반)The Classic 경영인정기보험(저해약환급금형)","20년납",[10.26,5.15,3.91,1.20,0],[11.20,5.66,4.22,1.32,0],[12.14,6.18,4.52,1.44,0]],
+ ["공통","정기","메트라이프","(간편)The Classic 경영인정기보험(저해약환급금형)","20년납",[10.21,5.15,3.91,1.15,0],[11.14,5.66,4.22,1.26,0],[12.08,6.18,4.52,1.38,0]],
+ ["공통","정기","메트라이프","(일반)메트라이프 변액리치정기보험","20년납",[9.70,4.65,3.73,1.32,0],[10.50,5.11,3.93,1.46,0],[11.30,5.58,4.13,1.59,0]],
+ ["공통","정기","메트라이프","(간편)메트라이프 변액리치정기보험","20년납",[9.45,4.65,3.51,1.29,0],[10.23,5.11,3.69,1.42,0],[11.00,5.58,3.87,1.55,0]],
+ ["공통","정기","KB라이프","KB 경영인정기보험Ⅲ 무배당(해약환급금 일부지급형)","20년납",[11.55,4.94,5.61,1.01,0],[12.45,5.43,5.92,1.11,0],[13.35,5.92,6.22,1.21,0]],
+ ["공통","정기","신한라이프","(일반/간편)신한위너스경영인정기보험(무배당, 해약환급금 미지급형)","20년납",[10.60,5.08,4.31,1.21,0],[11.57,5.58,4.66,1.33,0],[12.55,6.09,5.01,1.45,0]],
+ ["지사","정기","한화생명","한화생명 경영인H정기보험 무배당","20년납",[4.46,4.46,0,0,0],[4.91,4.91,0,0,0],[5.36,5.36,0,0,0]],
+ ["공통","종신","신한라이프","(일반/간편)신한모아더림Plus종신보험(해약환급금 일부지급형)","10년납",[7.80,2.88,3.48,1.44,0],[8.32,3.08,3.65,1.58,0],[8.85,3.29,3.83,1.73,0]],
+ ["공통","종신","신한라이프","(일반/간편)신한모아더림Plus종신보험(해약환급금 일부지급형)","7년납",[6.59,2.63,3.03,0.94,0],[7.00,2.80,3.17,1.03,0],[7.40,2.98,3.30,1.12,0]],
+ ["공통","종신","신한라이프","(일반/간편)신한모아더림Plus종신보험(해약환급금 일부지급형)","5년납",[4.81,2.72,1.74,0.36,0],[5.04,2.82,1.83,0.40,0],[5.27,2.92,1.92,0.43,0]],
+ ["공통","종신","KB라이프","(일반/간편)KB 약속플러스종신보험(해약환급금 일부지급형)","10년납",[6.12,2.91,2.01,1.20,0],[6.62,3.11,2.19,1.32,0],[7.12,3.32,2.36,1.44,0]],
+ ["공통","종신","KB라이프","(일반/간편)KB 약속플러스종신보험(해약환급금 일부지급형)","7년납",[4.62,2.61,1.26,0.75,0],[4.97,2.78,1.36,0.83,0],[5.32,2.96,1.46,0.90,0]],
+ ["공통","종신","KB라이프","(일반/간편)KB 약속플러스종신보험(해약환급금 일부지급형)","5년납",[3.61,2.37,0.80,0.45,0],[3.86,2.52,0.85,0.50,0],[4.11,2.67,0.90,0.54,0]],
+ ["공통","종신","메트라이프","(일반)백만인을 위한 달러종신보험 Plus(저해약환급금형)(가입금액 2만달러이상)","10년납",[6.90,4.21,1.89,0.80,0],[7.37,4.42,2.08,0.88,0],[7.85,4.63,2.26,0.96,0]],
+ ["공통","종신","메트라이프","(일반)백만인을 위한 달러종신보험 Plus(저해약환급금형)(가입금액 2만달러이상)","7년납",[6.20,3.87,1.62,0.71,0],[6.61,4.04,1.78,0.78,0],[7.01,4.22,1.95,0.85,0]],
+ ["공통","종신","메트라이프","(일반)백만인을 위한 달러종신보험 Plus(저해약환급금형)(가입금액 2만달러이상)","5년납",[2.83,1.83,0.56,0.44,0],[3.03,1.93,0.61,0.49,0],[3.23,2.03,0.67,0.53,0]],
+ ["공통","종신","메트라이프","(간편)백만인을 위한 달러종신보험Plus (저해약환급금형)(가입금액 2만달러이상)","10년납",[4.98,3.73,0.70,0.55,0],[5.27,3.89,0.77,0.61,0],[5.55,4.05,0.84,0.66,0]],
+ ["공통","종신","메트라이프","(간편)백만인을 위한 달러종신보험Plus (저해약환급금형)(가입금액 2만달러이상)","7년납",[5.50,3.87,1.01,0.62,0],[5.84,4.04,1.11,0.68,0],[6.18,4.22,1.22,0.74,0]],
+ ["공통","종신","메트라이프","(간편)백만인을 위한 달러종신보험Plus (저해약환급금형)(가입금액 2만달러이상)","5년납",[2.66,1.71,0.53,0.42,0],[2.84,1.79,0.58,0.46,0],[3.02,1.88,0.64,0.50,0]],
+ ["공통","종신","메트라이프","(일반)백만인을 위한 종신보험 Plus(저해약환급금형)(가입금액 2천만원이상)","10년납",[6.30,3.79,1.73,0.78,0],[6.76,4.00,1.91,0.85,0],[7.22,4.20,2.08,0.93,0]],
+ ["공통","종신","메트라이프","(일반)백만인을 위한 종신보험 Plus(저해약환급금형)(가입금액 2천만원이상)","7년납",[4.38,3.18,0.67,0.53,0],[4.65,3.33,0.74,0.59,0],[4.92,3.47,0.80,0.64,0]],
+ ["공통","종신","메트라이프","(간편)백만인을 위한 종신보험 Plus(저해약환급금형)(가입금액 2천만원이상)","10년납",[4.38,3.18,0.67,0.53,0],[4.65,3.33,0.74,0.59,0],[4.92,3.47,0.80,0.64,0]],
+ ["공통","종신","메트라이프","(간편)백만인을 위한 종신보험 Plus(저해약환급금형)(가입금액 2천만원이상)","7년납",[3.68,2.68,0.56,0.44,0],[3.88,2.78,0.61,0.49,0],[4.08,2.88,0.67,0.53,0]],
+ ["공통","종신","메트라이프","(일반)모두의 달러종신보험(가입금액 3만달러이상)","10년납",[5.97,4.07,1.06,0.84,0],[6.48,4.39,1.17,0.93,0],[7.00,4.71,1.27,1.01,0]],
+ ["공통","종신","메트라이프","(일반)모두의 달러종신보험(가입금액 3만달러이상)","7년납",[3.71,2.46,0.70,0.55,0],[3.99,2.62,0.77,0.61,0],[4.28,2.78,0.84,0.66,0]],
+ ["공통","종신","메트라이프","(간편)모두의 달러종신보험(가입금액 3만달러이상)","10년납",[5.80,3.95,1.03,0.82,0],[6.29,4.26,1.13,0.90,0],[6.79,4.56,1.24,0.98,0]],
+ ["공통","종신","메트라이프","(간편)모두의 달러종신보험(가입금액 3만달러이상)","7년납",[3.53,2.33,0.67,0.53,0],[3.80,2.48,0.74,0.59,0],[4.07,2.63,0.80,0.64,0]],
+ ["공통","종신","메트라이프","(일반)모두의 종신보험(가입금액 3천만원이상)","10년납",[7.05,5.14,1.06,0.84,0],[7.71,5.62,1.17,0.93,0],[8.37,6.09,1.27,1.01,0]],
+ ["공통","종신","메트라이프","(일반)모두의 종신보험(가입금액 3천만원이상)","7년납",[4.78,3.53,0.70,0.55,0],[5.22,3.84,0.77,0.61,0],[5.65,4.15,0.84,0.66,0]],
+ ["공통","종신","메트라이프","(간편)모두의 종신보험(가입금액 3천만원이상)","10년납",[6.87,5.02,1.03,0.82,0],[7.51,5.48,1.13,0.90,0],[8.16,5.94,1.24,0.98,0]],
+ ["공통","종신","메트라이프","(간편)모두의 종신보험(가입금액 3천만원이상)","7년납",[4.61,3.40,0.67,0.53,0],[5.02,3.70,0.74,0.59,0],[5.44,4.00,0.80,0.64,0]],
+ ["공통","종신","메트라이프","(일반)3년내고만족하는달러보험","3년납",[3.53,1.58,1.46,0.49,0],[3.71,1.65,1.52,0.54,0],[3.90,1.73,1.59,0.58,0]],
+ ["공통","종신","메트라이프","(간편)3년내고만족하는달러보험","3년납",[3.01,1.21,1.38,0.42,0],[3.14,1.24,1.43,0.46,0],[3.27,1.28,1.49,0.50,0]]
+]},
+ {key:"2026-12", label:"2026년 12월", rows:null},
+ {key:"2027-01", label:"2027년 1월", rows:null}
+];
+const build = rows => (rows||[]).map((r,i)=>({id:i,gubun:r[0],group:r[1],ins:r[2],name:r[3],period:r[4],rates:{standard:r[5],gold:r[6],premium:r[7]}}));
+let P = [];
+const curMonth = () => MONTHS.find(x=>x.key===st.month);
+function setMonth(k){ st.month=k; P=build(curMonth().rows); st.prodId=null; st.missing=false; }
+
+const INSURERS = ["메트라이프","KB라이프","신한라이프","한화생명"];
+const TYPES = ["일반","간편"];
+const TIER_LABEL = {standard:"스탠다드",gold:"골드",premium:"프리미엄"};
+const $ = id => document.getElementById(id);
+const won = n => Math.round(n).toLocaleString("ko-KR") + "원";
+const st = { month:"2026-11", mode:"mip", ins:"메트라이프", type:"간편", prodId:null, missing:false, example:true };
+const MODES = [{k:"mip",t:"MIP 기준"},{k:"rd",t:"RD 환산 기준"}];
+function monthTabs(){
+  const el=$("months"); el.innerHTML="";
+  MONTHS.forEach(o=>{
+    const b=document.createElement("button"); b.type="button"; b.className="mtab"; b.setAttribute("role","tab");
+    b.setAttribute("aria-selected",String(st.month===o.key));
+    b.textContent=o.label;
+    if(!o.rows){ const s=document.createElement("span"); s.className="soon"; s.textContent="반영 전"; b.appendChild(s); }
+    b.onclick=()=>{ setMonth(o.key); render(); };
+    el.appendChild(b);
+  });
+  const lab=curMonth().label;
+  $("mTag").textContent=lab+" 기준"; $("dMonth").textContent=lab;
+}
+function modeTabs(){
+  const el=$("modes"); el.innerHTML="";
+  MODES.forEach(o=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=o.t;
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected",String(st.mode===o.k)); b.setAttribute("aria-pressed",String(st.mode===o.k));
+    b.onclick=()=>{ st.mode=o.k; render(); };
+    el.appendChild(b);
+  });
+  $("modeSub").textContent = st.mode==="rd"
+    ? "RD 환산금으로 수수료율 기준표(스탠다드·골드·프리미엄)를 고르고, 수수료는 MIP × 수수료율로 계산합니다."
+    : "MIP로 수수료율 기준표(스탠다드·골드·프리미엄)를 고르고, 수수료는 MIP × 수수료율로 계산합니다.";
+}
+
+function typeOk(name, t){
+  const m = name.match(/^\((일반\/간편|일반|간편)\)/);
+  if(!m) return true;            // 표기 없는 상품은 일반·간편 공통
+  return m[1]==="일반/간편" || m[1]===t;
+}
+const shortName = n => n.replace(/^\((일반\/간편|일반|간편)\)/,"");
+
+const INS_CLS = {"메트라이프":"ins-met","KB라이프":"ins-kb","신한라이프":"ins-sh","한화생명":"ins-hw"};
+function chips(el, list, key){
+  el.innerHTML = "";
+  list.forEach(v=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=v;
+    if(key==="ins"){ b.classList.add("ins", INS_CLS[v]); const d=document.createElement("span"); d.className="dot"; b.prepend(d); }
+    b.setAttribute("aria-pressed", String(st[key]===v));
+    b.onclick=()=>{ st[key]=v; st.prodId=null; st.missing=false; st.example=false; render(); };
+    el.appendChild(b);
+  });
+}
+
+function candidates(){
+  const q = $("search").value.trim().replace(/\s+/g,"").toLowerCase();
+  return P.filter(p=>p.ins===st.ins && typeOk(p.name, st.type) &&
+    (!q || p.name.replace(/\s+/g,"").toLowerCase().includes(q)));
+}
+
+function renderList(){
+  const list = candidates(), box=$("plist");
+  box.innerHTML="";
+  $("pcount").textContent = list.length + "개";
+  if(!P.length){ st.prodId=null; st.missing=false;
+    const e=document.createElement("div"); e.className="empty"; e.textContent=curMonth().label+" 수수료표가 아직 반영되지 않았습니다. 수수료표가 나오면 추가됩니다."; box.appendChild(e); $("pcount").textContent=""; return; }
+  if(!list.length){ st.prodId=null; st.missing=true;
+    const e=document.createElement("div"); e.className="empty"; e.textContent="검색 결과가 없습니다."; box.appendChild(e); }
+  list.forEach(p=>{
+    const b=document.createElement("button"); b.type="button"; b.className="prod";
+    b.setAttribute("aria-pressed", String(st.prodId===p.id));
+    b.innerHTML=`<span class="nm"></span><span class="meta">${p.group} · ${p.period}</span>`;
+    b.querySelector(".nm").textContent = shortName(p.name);
+    b.onclick=()=>{ st.prodId=p.id; st.missing=false; st.example=false; render(); };
+    box.appendChild(b);
+  });
+  if(st.prodId!==null && !list.some(p=>p.id===st.prodId)) st.prodId=null;
+}
+
+function mipVal(){ return Number($("mip").value.replace(/[^0-9]/g,"")) || 0; }
+function tierOf(m){ return m<=TIER.standardMax ? "standard" : m<=TIER.goldMax ? "gold" : "premium"; }
+function tierOfRd(v){ return v<TIER_RD.goldMin ? "standard" : v<TIER_RD.premiumMin ? "gold" : "premium"; }
+function gross(m, rate){ return Math.floor(m*rate + 1e-6); }
+function payout(m, rate){
+  const x = m*rate; const net = x - x*TAX - x*RESERVE;
+  return Math.max(0, Math.floor((net+1e-6)/100000)*100000);
+}
+
+function render(){
+  chips($("insurers"), INSURERS, "ins");
+  chips($("types"), TYPES, "type");
+  monthTabs();
+  renderList();
+  modeTabs();
+  const p = st.prodId!==null ? P[st.prodId] : null;
+  const m = mipVal();
+  let ratio = null;
+  const rr = rdRatio(p); ratio = rr.ratio;
+  const rd = (p && ratio!=null) ? Math.floor(m*ratio + 1e-6) : 0;
+  const basis = st.mode==="rd" ? rd : m;
+  const tier = st.mode==="rd" ? tierOfRd(basis) : tierOf(basis);
+  const modeName = st.mode==="rd" ? "RD 환산 기준" : "MIP 기준";
+  $("dMode").textContent = modeName;
+  $("notice").hidden = !st.missing;
+  $("mipSub").textContent = m
+    ? (st.mode==="rd"
+        ? (p ? `RD 환산금 ${(rd/10000).toLocaleString("ko-KR")}만원 · ${TIER_LABEL[tier]} 기준 적용` : "상품을 고르면 RD 환산금으로 기준이 정해집니다")
+        : `${(m/10000).toLocaleString("ko-KR")}만원 · ${TIER_LABEL[tier]} 기준 적용`)
+    : (st.mode==="rd" ? "RD 환산금 300만원 미만 스탠다드 · 300~700만원 골드 · 700만원 이상 프리미엄" : "MIP 367만원까지 스탠다드 · 600만원까지 골드 · 600만원 초과 프리미엄");
+
+  $("fGubun").textContent = p? p.gubun : "-";
+  $("fGroup").textContent = p? p.group : "-";
+  $("fPeriod").textContent = p? p.period : "-";
+  $("fTier").textContent = (m && (st.mode==="mip" || p))? TIER_LABEL[tier] : "-";
+  $("rdAmt").textContent = won(rd);
+  $("rdRule").textContent = p ? `${p.group==="정기"?"경영인정기":"종신 "+p.period} · 1 : ${ratio} (${rr.src})` : "상품을 고르면 환산 비율이 표시됩니다";
+
+  const name = $("fpName").value.trim();
+  $("dName").textContent = name || "-";
+  if(st.example){ const s=document.createElement("span"); s.className="ex"; s.textContent="예시 값"; $("dName").appendChild(s); }
+  $("dIns").innerHTML = ""; { const s=document.createElement("span"); s.className="pill "+INS_CLS[st.ins]; s.textContent=st.ins; $("dIns").appendChild(s); }
+  $("dGg").textContent = p? p.gubun : "-";
+  $("dGrp").textContent = p? p.group : "-";
+  $("dProd").textContent = p? p.name : (st.missing? "수수료표에 없는 상품 · 지점장 문의" : "-");
+  $("dPer").textContent = p? p.period : "-";
+  $("dTier").textContent = (m && (st.mode==="mip" || p))? `${TIER_LABEL[tier]} (${st.mode==="rd"?"RD":"MIP"})` : "-";
+  $("dMip").textContent = m? won(m) : "-";
+  $("dRd").textContent = p&&m? won(rd) : "-";
+
+  const r = p ? p.rates[tier] : null;
+  ["r0","r1","r2","r3","r4"].forEach((id,i)=>$(id).textContent = r? r[i].toFixed(2)+"배" : "-");
+  ["g1","g2","g3","g4"].forEach((id,i)=>{ $(id).textContent = r&&m? won(gross(m, r[i+1])) : "-"; });
+  let total=0;
+  ["a1","a2","a3","a4"].forEach((id,i)=>{ const v = r&&m? payout(m, r[i+1]) : 0; total+=v; $(id).textContent = r&&m? won(v) : "-"; });
+  $("aT").textContent = won(total);
+
+  const d=new Date(); $("dDate").textContent = `작성일 ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
+  $("copyBtn").disabled = !(p && m);
+}
+
+$("fpName").addEventListener("input",()=>{ st.example=false; render(); });
+$("search").addEventListener("input",()=>{ st.missing=false; render(); });
+$("mip").addEventListener("input",e=>{
+  const n=e.target.value.replace(/[^0-9]/g,"");
+  e.target.value = n ? Number(n).toLocaleString("ko-KR") : "";
+  st.example=false; render();
+});
+$("noProd").onclick=()=>{ st.prodId=null; st.missing=true; st.example=false; render(); };
+$("resetBtn").onclick=()=>{ $("fpName").value=""; $("mip").value=""; $("search").value=""; st.ins="메트라이프"; st.type="간편"; st.prodId=null; st.missing=false; st.example=false; $("modal").hidden=true; render(); toast("입력 내용을 모두 지웠어요."); window.scrollTo({top:0}); $("fpName").focus(); };
+$("modalClose").onclick=()=>{ $("modal").hidden=true; };
+
+function toast(t){ $("toast").textContent=t; clearTimeout(toast._t); toast._t=setTimeout(()=>$("toast").textContent="",3000); }
+
+$("copyBtn").onclick=()=>{
+  const el=$("doc");
+  const blobP = html2canvas(el,{scale:2,backgroundColor:"#FFFFFF",scrollX:0,scrollY:-window.scrollY,width:el.offsetWidth,height:el.scrollHeight+4,windowWidth:Math.max(document.documentElement.scrollWidth,el.offsetWidth+64),windowHeight:document.documentElement.scrollHeight}).then(c=>new Promise(res=>c.toBlob(res,"image/png")));
+  let ok=false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      navigator.clipboard.write([new ClipboardItem({"image/png":blobP})])
+        .then(()=>toast("복사됐어요. 카톡에 붙여넣기 하세요."))
+        .catch(()=>fallback(blobP));
+      ok=true;
+    }
+  }catch(e){}
+  if(!ok) fallback(blobP);
+};
+function fallback(blobP){
+  blobP.then(b=>{ $("modalImg").src=URL.createObjectURL(b); $("modal").hidden=false; });
+}
+
+setMonth("2026-11");
+/* 처음 열 때 보이는 예시 */
+$("fpName").value="홍길동"; $("mip").value="3,000,000";
+st.prodId = P.findIndex(p=>p.name.startsWith("(간편)The Classic 달러경영인"));
+render();
+</script>
+</body>
+</html>

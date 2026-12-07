@@ -22,7 +22,7 @@ a{color:var(--acc)}
   <form id="g47f" style="background:#fff;border:0;border-radius:24px;padding:28px 26px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.06)">
     <div style="font-weight:800;font-size:20px;color:#0a0b0d">4&amp;7 NEXT</div>
     <div style="color:#5f6b66;font-size:14px;margin:6px 0 16px">받으신 아이디와 비밀번호를 넣어 주세요.</div>
-    <input id="g47i" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 (예: 홍길동)" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px;margin-bottom:8px">
+    <input id="g47i" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 (예: 홍길동1234)" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px;margin-bottom:8px">
     <input id="g47p" type="password" autocomplete="current-password" placeholder="비밀번호" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dee1e6;border-radius:12px;font-size:16px">
     <label style="display:flex;gap:6px;align-items:center;margin-top:10px;color:#5f6b66;font-size:13px"><input type="checkbox" id="g47k"> 이 기기에서 로그인 유지</label>
     <button type="submit" style="margin-top:10px;width:100%;padding:11px;border:0;border-radius:100px;background:#0052FF;color:#fff;font-size:15px;font-weight:700;cursor:pointer">들어가기</button>
@@ -39,14 +39,15 @@ a{color:var(--acc)}
     <div id="g47cm" style="color:#E5322D;font-size:13px;margin-top:8px;min-height:1em"></div>
   </form>
 </div>
-<script>(function(){var K='team_pass',CFG='../config.json',g=document.getElementById('g47'),m=document.getElementById('g47m'),v='';
+<script>(function(){var K='team_pass',CFG='../config.json',g=document.getElementById('g47'),m=document.getElementById('g47m'),v='',IDO=!!window.G47_IDONLY;
+/* 12/07 상권 «허브 말고 새 링크로 아이디 로그인 기능»: login.html 은 개인 아이디만 받음(공유 링크·팀 공용 비밀번호로는 못 들어옴) */
 /* 11/24 상권 «한 번 로그인하면 자동으로 되는 게 불편»: «로그인 유지»를 안 고르면 브라우저(창)를 닫으면 다시 로그인 */
-try{var sm=location.search.match(/[?&]s=([a-z0-9]{8,20})/);if(sm){localStorage.setItem(K,sm[1]);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});
+try{var sm=!IDO&&location.search.match(/[?&]s=([a-z0-9]{8,20})/);if(sm){localStorage.setItem(K,sm[1]);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});
   history.replaceState(null,'',location.pathname+location.search.replace(/([?&])s=[a-z0-9]{8,20}&?/,'$1').replace(/[?&]$/,'')+location.hash)}}catch(e){}
 try{if(localStorage.getItem('g47keep')!=='1'&&!sessionStorage.getItem('g47s')){['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
 try{v=localStorage.getItem(K)||''}catch(e){}
 /* 11/30 아이디 배분: 공유 링크로 들어와 있던 기기도 #login 으로 오면 아이디 창을 보여 줌 */
-try{if(v&&v.indexOf(':')<0&&/^#login/.test(location.hash)){v='';['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
+try{if(v&&v.indexOf(':')<0&&(IDO||/^#login/.test(location.hash))){v='';['team_pass','team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}}catch(e){}
 /* 12/1 점검: 공용 로그인 «내 이름»은 창을 닫아도 남김(다시 들어와도 기록이 이름으로 모이게). 아이디로 들어왔던 이름표만 지움 */
 function dropMe(){try{var hm=JSON.parse(localStorage.getItem('hub-me')||'null');if(hm&&hm.id)localStorage.removeItem('hub-me')}catch(e){}}
 function ep(){return fetch(CFG,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return String(j.endpoint||'').trim()}).catch(function(){return ''})}
@@ -67,12 +68,12 @@ function showMust(t,kp){var f=document.getElementById('g47f'),c=document.getElem
       if(!j||!j.ok){cm.style.color='#E5322D';cm.textContent=(j&&j.error)||'바꾸지 못했어요.';return}
       keep(j);var id=t.slice(0,t.indexOf(':'));try{localStorage.setItem(K,id+':'+a);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',kp?'1':'0')}catch(e){}
       g.style.display='none';try{location.reload()}catch(e){}}).catch(function(){cm.style.color='#E5322D';cm.textContent='연결하지 못했어요. 잠시 후 다시 해 주세요.'})}}
-function openTry(){if(/^#login/.test(location.hash))return Promise.resolve(false);
+function openTry(){if(IDO||/^#login/.test(location.hash))return Promise.resolve(false);
   return ep().then(function(e){if(!e)return false;return fetch(e+'?action=passcheck&pass=&k=open&pg='+encodeURIComponent((location.pathname.split('/').filter(Boolean).pop()||'hub')+(location.hash||'').slice(0,20))+'&dv='+dv+'&r='+Date.now()).then(function(r){return r.json()}).then(function(j){
     if(j&&j.ok&&j.open&&j.key){try{localStorage.setItem(K,j.key);localStorage.setItem('g47keep','1');sessionStorage.setItem('g47s','1');['team_id','team_name','team_staff'].forEach(function(k){localStorage.removeItem(k)});dropMe()}catch(e){}return true}return false}).catch(function(){return false})})}
 if(v){g.style.display='none';check(v).then(function(ok){if(ok==='must'){showMust(v,localStorage.getItem('g47keep')==='1');return}if(ok===false){try{localStorage.removeItem(K)}catch(e){}openTry().then(function(o){if(o){location.reload()}else{g.style.display='grid';m.textContent='비밀번호가 바뀌었어요. 다시 넣어 주세요.'}})}})}
 else{g.style.visibility='hidden';openTry().then(function(o){if(o){g.style.display='none';location.reload()}else{g.style.visibility='visible';var i=document.getElementById('g47i');if(i)i.focus()}})}
-document.getElementById('g47f').addEventListener('submit',function(e){e.preventDefault();var id=document.getElementById('g47i').value.trim().toLowerCase(),p=document.getElementById('g47p').value.trim();if(!p)return;var t=id?id+':'+p:p;m.style.color='#5f6b66';m.textContent='확인 중…';
+document.getElementById('g47f').addEventListener('submit',function(e){e.preventDefault();var id=document.getElementById('g47i').value.trim().toLowerCase(),p=document.getElementById('g47p').value.trim();if(IDO&&!id){m.style.color='#c0392b';m.textContent='아이디를 넣어 주세요. 이름+휴대폰 뒤 4자리예요.';return}if(!p)return;var t=id?id+':'+p:p;m.style.color='#5f6b66';m.textContent='확인 중…';
   check(t,'new').then(function(ok){if(ok==='must'){m.textContent='';showMust(t,document.getElementById('g47k').checked);return}if(ok===false){m.style.color='#c0392b';m.textContent=id?'아이디 또는 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.';return}
     if(ok===null){m.style.color='#c0392b';m.textContent='연결하지 못했어요. 잠시 후 다시 시도해 주세요.';return}
     try{localStorage.setItem(K,t);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',document.getElementById('g47k').checked?'1':'0')}catch(e){}g.style.display='none';try{location.reload()}catch(e){}})});

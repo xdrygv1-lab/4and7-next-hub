@@ -50,6 +50,7 @@ function md(t){t=String(t||'').replace(/^---[\s\S]*?\n---\n/,'');const L=t.split
   else if(!l.trim()){if(inL){o+='</ul>';inL=false}}else{if(inL){o+='</ul>';inL=false}o+='<p>'+il(l)+'</p>'}}
  flushT();if(inL)o+='</ul>';if(inC)o+='</pre>';return o}
 async function openDat(pw){const r=await fetch('sangkwon.dat?t='+Date.now());if(!r.ok)throw new Error('잠긴 묶음을 못 불러왔어요');const f=await r.json();
+ if(f.v===0)return JSON.parse(await new Response(new Blob([b64(f.gz)]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(f.salt),iterations:f.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(f.iv)},key,b64(f.ct));
@@ -67,6 +68,7 @@ const V={
  tools:()=>'<div class="grid">'+[['index.html','실제 허브','지점원이 보는 첫 화면'],['index.html?admin#manage','관리자','관리 메뉴'],['login.html','아이디 로그인','개인 아이디 전용 입구'],['tools/calc-hub.html','상담 계산기','보험나이 · 증여 · 상속 · 연금 · 달러'],['index.html#calcs','계산기 모음','허브 계산기 전체']].map(([h,a,b])=>`<a href="${h}" target="_blank" rel="noopener"><b>${a}</b><span>${b}</span></a>`).join('')+'</div>'};
 function go(){if(!D)return;const h=(location.hash||'#now').slice(1),k=V[h]?h:'now';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));$('#mv').innerHTML=V[k]();if(k==='skills')skInit()}
 addEventListener('hashchange',go);
+fetch('sangkwon.dat?t='+Date.now()).then(r=>r.ok?r.json():null).then(f=>{if(f&&f.v===0)openDat('').then(d=>{D=d;$('#lockv').hidden=true;$('#nv').hidden=false;$('#mv').hidden=false;$('#hd').textContent='묶음 '+D.at+' 기준 · 지금은 비밀번호 없이 열림';go()})}).catch(()=>{});
 function skInit(){const draw=q=>{$('#sl').innerHTML=D.skills.filter(s=>!q||(s.name+s.desc).toLowerCase().includes(q)).map(s=>`<button data-n="${esc(s.name)}" class="${cur===s.name?'on':''}">${esc(s.name)}${s.my?'<b>4&amp;7</b>':''}</button>`).join('')};
  draw('');$('#sq').addEventListener('input',e=>draw(e.target.value.trim().toLowerCase()));
  $('#sl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.n;draw($('#sq').value.trim().toLowerCase());show()});

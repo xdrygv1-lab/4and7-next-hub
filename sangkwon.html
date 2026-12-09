@@ -34,7 +34,7 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:12px;ba
 <header><h1>상권 개인</h1><p id="hd">비밀번호로 엽니다 · 내용은 잠겨 있어 비밀번호 없이는 읽을 수 없어요</p></header>
 <div id="lockv" class="lock card"><h2>상권 개인</h2><p class="mut">상권 비밀번호를 넣어 주세요.</p>
 <form id="lf"><input id="pw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호"><button>열기</button></form><p id="lm" class="mut"></p></div>
-<nav id="nv" hidden><a href="#sim">시뮬레이터</a><a href="#now">오늘 바뀐 것</a><a href="#todo">남은 일</a><a href="#skills">내 스킬</a><a href="#style">내 스타일</a><a href="#learn">보험슈퍼맨·학습</a><a href="#admin">관리자</a><a href="#tools">허브 도구</a></nav>
+<nav id="nv" hidden><a href="#sim">시뮬레이터</a><a href="#pen">연금 비교</a><a href="#quote">견적 비교</a><a href="#prem">보험료 비교</a><a href="#now">오늘 바뀐 것</a><a href="#todo">남은 일</a><a href="#skills">내 스킬</a><a href="#style">내 스타일</a><a href="#learn">보험슈퍼맨·학습</a><a href="#admin">관리자</a><a href="#tools">허브 도구</a></nav>
 <main id="mv" hidden></main>
 <script>
 const EP='https://script.google.com/macros/s/AKfycbyIF7r-0sSli3iIURIsnNQRefQU1lBbLo0iGA7lcraRYIlM-atbwNc-skKfC9dgU3nM2Q/exec';
@@ -60,6 +60,9 @@ $('#lf').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw'
  catch(err){$('#lm').textContent=err.name==='OperationError'?'비밀번호가 맞지 않아요.':(err.message||'열지 못했어요.')}});
 const V={
  sim:()=>'<div class="card"><h2>시뮬레이터</h2><p class="mut">보험나이 · 증여세 · 상속세 · 예적금 · 대출 · DSR · 머니 무브 · 연금 받는 방법 · 노후 부족분 · 종신 해지 vs 유지 · 실손 전환 · 자동차 합의금 · 치아보험 · 간병 치매 · 어린이보험 · 달러. 위 칸을 누르면 바뀌어요. 새 창으로 크게 보려면 <a href="tools/calc-hub.html" target="_blank" rel="noopener">여기</a></p></div><iframe src="tools/calc-hub.html" title="시뮬레이터" style="height:88vh"></iframe>',
+ pen:()=>'<iframe src="tools/pension-compare.html" title="연금 비교" style="height:92vh"></iframe>',
+ quote:()=>'<iframe src="tools/quote-compare.html" title="견적 비교" style="height:92vh"></iframe>',
+ prem:()=>'<div class="card"><h2>보험료 비교 (손보 · 생보 협회 공시)</h2><p class="mut">회사별 보험료는 협회 공시에서 바로 조회해요. 협회 기준과 다르게 비교해 보여 주면 보험업법상 과태료 대상이라 우리 표로 옮기지 않고 공시 화면으로 연결해요. 고객 설계서끼리 비교는 «견적 비교» 칸에서 해요.</p></div><div class="grid"><a href="https://kpub.knia.or.kr/productDisc/lostHealth/lostHealthDisclosure.do" target="_blank" rel="noopener"><b>실손 보험료 비교</b><span>회사 · 성별 · 보험나이 · 자기부담금으로 조회, 엑셀 내려받기 있음</span></a><a href="https://kpub.knia.or.kr/productDisc/longTermGuarantee/cancerInsurance.do" target="_blank" rel="noopener"><b>암보험</b><span>가입 기준이 정해진 표준 보험료</span></a><a href="https://kpub.knia.or.kr/productDisc/guide/productInf.do" target="_blank" rel="noopener"><b>상품비교공시 전체 안내</b><span>어린이 · 치아 · 운전자 · 간병 치매 · 연금저축 · 자동차</span></a><a href="https://pub.insure.or.kr/" target="_blank" rel="noopener"><b>생명보험협회 공시실</b><span>생보 상품 공시 · 연금 · 보장성 비교</span></a></div>',
  now:()=>'<div class="card"><h2>상권 · 단장님 업데이트</h2><p class="mut">공동 원본 기록과 사이트 이야기에서 · 최근 3주</p>'+D.days.map(([d,rows])=>'<h3>'+esc(d)+'</h3><ul>'+rows.map(([t,w,s])=>'<li><span class="who '+(w==='단장님'?'b':'a')+'">'+esc(w)+'</span> '+(t?esc(t)+' ':'')+esc(s)+'</li>').join('')+'</ul>').join('')+'</div>',
  todo:()=>'<div class="card"><h2>남은 일</h2><p class="mut">검수 목록의 4&amp;7 줄</p><ul>'+D.todo.map(([a,b,c,m])=>'<li><b>'+esc(a)+'</b> '+esc(b)+'<br><span class="mut">끝날 '+esc(c)+' · '+esc(m)+'</span></li>').join('')+'</ul></div>',
  skills:()=>`<div class="sk"><div class="card"><input class="q" id="sq" placeholder="스킬 찾기"><div class="list" id="sl"></div></div><div class="card md" id="sd"></div></div>`,

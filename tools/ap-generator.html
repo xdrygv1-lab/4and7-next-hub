@@ -2533,6 +2533,42 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
 .step>.sh{margin:0 0 6px}
 .step>.say{display:block;margin:0 0 6px}
 </style>
+
+<script>
+/* 12/9 단장 «77세에 왜 가입을 추천했나 · 납기까지 표기 · 삼만종은 왜 안 나오나»:
+   원래 힌트는 남 63세(여 68세) 이상이면 나이와 상관없이 같은 문장(모두의 종신 · 신한 종신만)이 나왔다.
+   → 대표 나이를 상품 자료실의 가입 나이표와 대조해, 가입할 수 있는 상품과 «납입기간»만 보여 준다. 삼만종 · 백만종 · 모두의 달러종신도 넣음.
+   숫자 출처: 허브 상품 자료실(uw/library-data.js). 바뀌면 이 표를 같이 고친다. [일반가입 상한, 간편가입 상한] (하한은 일반 15세 · 간편 30세) */
+(function(){ if (typeof productHint !== 'function') return;
+  var AGE = [
+    ['모두의 종신(원화)', [['5년납', 75, 80], ['10년납', 70, 75], ['20년납', 60, 65]]],
+    ['3년내고만족 달러종신(삼만종)', [['3년납', 75, 80]]],
+    ['모두의 달러종신', [['7년납', 73, 78], ['10년납', 70, 75], ['15년납', 65, 70], ['20년납', 60, 65]]],
+    ['백만인을 위한 달러종신 Plus(백만종)', [['5년납', 70, 75], ['7년납', 70, 73], ['10년납', 70, 70], ['15년납', 65, 65], ['20년납', 60, 60]]],
+    ['신한 든든한 VIP상속 종신 · 실속 종신', [['', 80, 80]], '80세까지 (납입기간별 나이는 자료에 없음 — 확인 필요)']
+  ];
+  function byAge(a){ var ok = [], no = [];
+    AGE.forEach(function(p){ var g = [], s = [];
+      p[1].forEach(function(r){ if (a <= r[1]) g.push(r[0]); else if (a <= r[2]) s.push(r[0]); });
+      if (!g.length && !s.length) { no.push(p[0]); return; }
+      if (p[2]) { ok.push('<b>' + p[0] + '</b>: ' + p[2]); return; }
+      var parts = []; if (g.length) parts.push('일반 ' + g.join(' · ')); if (s.length) parts.push('간편 ' + s.join(' · '));
+      ok.push('<b>' + p[0] + '</b>: ' + parts.join(' / ') + (g.length + s.length < p[1].length ? ' <span class="muted">(그보다 긴 납입기간은 나이 초과)</span>' : '')); });
+    return { ok: ok, no: no }; }
+  var _ph = productHint;
+  productHint = function(c, top){ var out = _ph.apply(this, arguments);
+    try { var a = Number(c.age), m = c.sex !== '여';
+      if (c.form === '법인' && a && a >= (m ? 63 : 68)) {
+        var i = out.findIndex(function(x){ return String(x).indexOf('대표 ' + c.age + '세') === 0; }), r = byAge(a), L = [];
+        if (r.ok.length) { L.push('대표 ' + a + '세: 고령 → 가입 나이로 본 종신 (상품 자료실 나이표 기준, 가능한 납입기간만)'); r.ok.forEach(function(x){ L.push(x); }); }
+        else L.push('대표 ' + a + '세: 상품 자료실 나이표로는 <b>대표 본인이 가입할 수 있는 종신이 없습니다</b>. 가입설계 전에 상품별 가입 나이를 먼저 확인하세요');
+        if (r.no.length) L.push('나이 초과로 뺀 상품: ' + r.no.join(', '));
+        L.push('⚠ 가입 나이는 보험나이 기준이고 개정될 수 있습니다. 세븐PlusⅡ · KB 7년의약속은 2026-09-21 판매중단. 실제 가입 가능 여부는 가입설계서로 확인');
+        if (i >= 0) out.splice.apply(out, [i, 1].concat(L)); else out = L.concat(out);
+      } } catch (e) {}
+    return out; };
+})();
+</script>
 <style>
 /* 11/22 처음 쓰는 사람용: 맨 위 «이 세 가지만» 상자 (업체 분석 → 제안 준비 · 업체 분석 보고서 공통) */
 .qs{border:1px solid var(--acc,#2f5bd3);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--acc-soft,var(--tint,#eef3ff));display:grid;gap:10px;color:inherit}

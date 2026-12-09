@@ -1151,7 +1151,7 @@ async function importFiles(files){
       const r=parseRows(fr,di.fy||fy,sy);const ys=Object.keys(r.byYear);
       mergeYears(all,pri,r.byYear,sy||di.fy||Math.max(...ys.map(Number)),diffs);
       const parts=[];if(di.kind)parts.push(di.kind);if(di.sh)parts.push(`주주 ${di.sh.length}명`);
-      if(ys.length)parts.push(`${ys.join('·')}년 재무 ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',1000000:'백만원'})[r.unit]}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${fr.std?' (표준재무제표, 당해 1년)':''}`);
+      if(ys.length)parts.push(`${ys.join('·')}년 재무 ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',10000:'만원',1000000:'백만원',100000000:'억원'})[r.unit]||'원'}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${fr.std?' (표준재무제표, 당해 1년)':''}`);
       notes.push(`${esc(f.name)}: ${parts.length?parts.join(' · '):'<span class="bad">읽을 항목을 찾지 못했어요</span>'}`)}
     catch(err){notes.push(`${esc(f.name)}: <span class="bad">${esc(err.message||err)}</span>`)}}
   if(diffs.length)notes.push(`<span class="bad">같은 해 숫자가 파일마다 달라요 (백만원): ${[...new Set(diffs)].slice(0,4).join(', ')}.</span> 그 해가 «당기»인 파일 값을 썼어요. 최종 신고본이 맞는지 확인하세요.`);
@@ -1202,7 +1202,7 @@ $('impPasteBtn').onclick=()=>{const t=$('impText').value;if(!t.trim()){$('impMsg
   if($('co').value===SAMPLE.co){fill(BLANK);$('co').value=''}
   /* 홈택스 표준재무제표 글자는 «과목·코드·금액» 묶음으로 풀고 당해 1년만 */
   const std=/표\s*준\s*(재\s*무\s*상\s*태|대\s*차|손\s*익)/.test(t),sy=std?(Math.max(0,...[...t.matchAll(/(20\d\d)\s*년\s*12\s*월\s*31\s*일/g)].map(m=>+m[1]))||num('lastYear')||2025):null;
-  const r=parseRows(std?stdSplit(txtRows(t)):txtRows(t),num('lastYear')||2025,sy);applyImport(r.byYear,[`붙여넣기: ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',1000000:'백만원'})[r.unit]}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${std?' (표준재무제표, 당해 1년)':''}`])};
+  const r=parseRows(std?stdSplit(txtRows(t)):txtRows(t),num('lastYear')||2025,sy);applyImport(r.byYear,[`붙여넣기: ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',10000:'만원',1000000:'백만원',100000000:'억원'})[r.unit]||'원'}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${std?' (표준재무제표, 당해 1년)':''}`])};
 
 /* ===== 입력 채우기·저장 ===== */
 function fill(d){

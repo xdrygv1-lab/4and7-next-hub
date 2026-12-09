@@ -842,7 +842,12 @@ async function ocrPdf(buf,onp){const lib=await needPdf();const doc=await lib.get
       await page.render({canvasContext:ctx,viewport:vp}).promise;
       /* 흑백 처리: 등기부의 노란 위변조 방지 무늬를 지움 (가장 어두운 색 채널 기준 150) */
       const im=ctx.getImageData(0,0,cv.width,cv.height),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.min(d[i],d[i+1],d[i+2])<150?0:255;d[i]=d[i+1]=d[i+2]=v}ctx.putImageData(im,0,0);
-      const {data}=await w.recognize(cv);rows.push([PAGE+p]);data.text.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(s=>rows.push([s]))}}
+      let {data}=await w.recognize(cv);
+      /* 12/9 가로로 돌아간 스캔(주주명부 등): 한글이 거의 안 읽히면 90도씩 돌려 다시 읽고 한글이 가장 많은 쪽을 씀 */
+      const ko=t=>(String(t).match(/[가-힣]/g)||[]).length;
+      if(ko(data.text)<Math.max(30,String(data.text).replace(/\s/g,'').length*0.3)){for(const deg of [90,270]){const r=document.createElement('canvas');r.width=cv.height;r.height=cv.width;const rc=r.getContext('2d');rc.translate(r.width/2,r.height/2);rc.rotate(deg*Math.PI/180);rc.drawImage(cv,-cv.width/2,-cv.height/2);
+          onp(`글자 인식 중… ${p}/${doc.numPages}쪽 (돌려서 다시)`);const d2=(await w.recognize(r)).data;if(ko(d2.text)>ko(data.text))data=d2}}
+      rows.push([PAGE+p]);data.text.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(s=>rows.push([s]))}}
   finally{await w.terminate()}
   return rows}
 /* 세무조정계산서처럼 여러 서식이 섞인 PDF: 제목이 «재무상태표·손익계산서»인 쪽만 재무로 읽음 (표준재무제표·시산표·처분계산서 제외) */
@@ -915,6 +920,19 @@ function parseDocInfo(rows){
       const jj=t.match(/^(\d{6})\s*-?\s*([\d*])[\d*]{0,6}(?:\s|$)/);prevJ=jj?[null,jj[1],jj[2]]:null});
     if(SH.length)info.sh=SH;
   }
+  /* 12/9 회사가 만든 주주명부 (주소·성명·주민번호 앞자리·주식수·액면·금액·지분율·관계, 끝에 «대표이사 ○○○»). 스캔본은 글자 인식 결과.
+     주민번호는 출생연도로만 바꾸고 버림 */
+  if(!info.sh&&/주\s*주\s*[명멘면몀]\s*부/.test(S)&&!/주\s*식\s*등\s*변\s*동/.test(S)){
+    const SH=[];
+    lines.forEach(l=>{const t=l.replace(/[|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),m=t.match(/([가-힣](?:\s?[가-힣]){1,4})\s+(\d{6})\s*[-–~]\s*([1-8]?)\S{0,8}\s+(.*)$/);if(!m)return;
+      const name=m[1].replace(/\s/g,'');if(/합계|소계|주소|성명/.test(name))return;
+      const rest=m[4],nums=(rest.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>+x.replace(/,/g,'')),n=nums.find(v=>v>0);if(!n)return;
+      const code=/본\s*인/.test(rest)?'00':/배\s*우\s*자|처|남\s*편/.test(rest)?'01':/자\s*녀|아\s*들|딸|장\s*남|장\s*녀|차\s*남|차\s*녀/.test(rest)?'02':/부\s*모|부\s*친|모\s*친/.test(rest)?'03':/형\s*제|자\s*매/.test(rest)?'04':/법\s*인/.test(rest)?'10':/기\s*타|타\s*인/.test(rest)?'09':'99';
+      SH.push({name,birth:birthYear(m[2],m[3]),n,code})});
+    if(SH.length){info.sh=SH;info.kind=info.kind?info.kind+'·주주명부':'주주명부';
+      const c=S.match(/대\s*표\s*이\s*사\s*[:：]?\s*([가-힣](?:\s?[가-힣]){1,3})(?=\s|$|\()/);if(c&&!info.ceoName)info.ceoName=c[1].replace(/\s/g,'');
+      const cm=S.match(/회\s*사\s*명\s*[:：]?\s*((?:주식회사\s*)?[가-힣A-Za-z0-9()㈜]+(?:\s*주식회사)?)/);if(cm&&!info.co)info.co=cm[1].trim().slice(0,40);
+      if(info.ceoName)SH.forEach(x=>{if(x.name===info.ceoName)x.code='00'})}}
   /* 감사보고서 (DART): 주석 1 회사의 개요(설립일·목적·주주현황), 자본 주석(발행주식·액면), 재무제표 머리(회사명·기수) */
   if(/감\s*사\s*보\s*고\s*서|독립된\s*감사인/.test(S)){
     info.kind=info.kind?info.kind+'·감사보고서':'감사보고서';

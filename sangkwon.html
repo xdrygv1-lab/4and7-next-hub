@@ -68,8 +68,8 @@ const V={
  skills:()=>`<div class="sk"><div class="card"><input class="q" id="sq" placeholder="스킬 찾기"><div class="list" id="sl"></div></div><div class="card md" id="sd"></div></div>`,
  style:()=>'<div class="card md"><h2>내 스타일</h2><p class="mut">모든 방 공통 지침 · 스킬을 실행할 때 이 스타일이 같이 들어가요</p>'+md(D.style)+'</div>',
  learn:()=>D.learn.map(x=>'<div class="card md"><p class="mut">'+esc(x.name)+'</p>'+md(x.text)+'</div>').join('')||'<div class="card">학습 자료가 없어요.</div>',
- admin:()=>'<div class="card"><h2>관리자 화면</h2><p class="mut">허브 관리자 화면 그대로 · 관리자 키를 넣으면 관리 메뉴가 열려요</p></div><iframe src="index.html?admin#manage" title="관리자"></iframe>',
- tools:()=>'<div class="grid">'+[['index.html','실제 허브','지점원이 보는 첫 화면'],['index.html?admin#manage','관리자','관리 메뉴'],['login.html','아이디 로그인','개인 아이디 전용 입구'],['tools/calc-hub.html','상담 계산기','보험나이 · 증여 · 상속 · 연금 · 달러'],['index.html#calcs','계산기 모음','허브 계산기 전체']].map(([h,a,b])=>`<a href="${h}" target="_blank" rel="noopener"><b>${a}</b><span>${b}</span></a>`).join('')+'</div>'};
+ admin:()=>'<div class="card"><h2>관리자 화면</h2><p class="mut">허브 관리자 화면 그대로 · 관리자 키를 넣으면 관리 메뉴가 열려요</p></div><iframe src="index.html#manage" title="관리자"></iframe>',
+ tools:()=>'<div class="grid">'+[['index.html','실제 허브','지점원이 보는 첫 화면'],['index.html#manage','관리자','관리 메뉴'],['login.html','아이디 로그인','개인 아이디 전용 입구'],['tools/calc-hub.html','상담 계산기','보험나이 · 증여 · 상속 · 연금 · 달러'],['index.html#calcs','계산기 모음','허브 계산기 전체']].map(([h,a,b])=>`<a href="${h}" target="_blank" rel="noopener"><b>${a}</b><span>${b}</span></a>`).join('')+'</div>'};
 function go(){if(!D)return;const h=(location.hash||'#sim').slice(1),k=V[h]?h:'sim';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));$('#mv').innerHTML=V[k]();if(k==='skills')skInit()}
 addEventListener('hashchange',go);
 fetch('sangkwon.dat?t='+Date.now()).then(r=>r.ok?r.json():null).then(f=>{if(f&&f.v===0)openDat('').then(d=>{D=d;$('#lockv').hidden=true;$('#nv').hidden=false;$('#mv').hidden=false;$('#hd').textContent='묶음 '+D.at+' 기준 · 지금은 비밀번호 없이 열림';go()})}).catch(()=>{});

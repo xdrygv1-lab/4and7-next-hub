@@ -1085,7 +1085,8 @@ const TOOLHINT={'tool-cons':'위 탭에서 계산기를 고르고 숫자만 바�
 const UWNAV=[{h:'uw',label:'한눈에 보기'},{h:'tool-uw',label:'재정심사 계산기'},{h:'tool-check',label:'청약 체크리스트'},{h:'tool-lib',label:'상품 자료실'}];
 const ALIAS={improve:'review',contribute:'review',together:'review',concept:'concepts',practice:'tool-rplive',guide:'manual',start:'manual'};
 const ADM=()=>document.documentElement.classList.contains('admin');
-const ADMQ=/[?&]admin(=|&|$)/.test(location.search);try{localStorage.removeItem('hub-admin')}catch(e){}const STAFF=(()=>{try{return localStorage.getItem('team_staff')==='1'}catch(e){return false}})();if(ADMQ||STAFF)document.documentElement.classList.add('admin');
+const ADMQ=false;   /* 12/9 상권 «관리자 링크 없애고 지점장·단장·관리자는 로그인하면 자동으로»: ?admin 링크로는 안 열림. 운영진 아이디=관리자 메뉴, 지점장·단장 아이디=우리 지점 관리 */
+try{localStorage.removeItem('hub-admin')}catch(e){}const STAFF=(()=>{try{return localStorage.getItem('team_staff')==='1'}catch(e){return false}})();if(ADMQ||STAFF)document.documentElement.classList.add('admin');
 /* 11/29 상권 «지점장들이 들어오면 자기 관리자만»: 지점장 아이디(운영진 아님)는 관리자 화면 대신 «우리 지점 관리» */
 const BOSS=(()=>{try{return !!(JSON.parse(localStorage.getItem('hub-me')||'{}')||{}).boss}catch(e){return false}})();
 const LEARN=[
@@ -1337,7 +1338,7 @@ async function show(){
     main.innerHTML=`<div class="toolbar"><b>${t}<span class="tool-hint">${esc(TOOLHINT[h]||'')}</span></b><span class="btnrow" style="margin:0"><button class="btn sm p" type="button" data-fb>의견 남기기</button><a class="btn sm" href="#review">결과 검토받기</a><a class="btn sm" href="${src}" target="_blank">크게 보기</a></span></div><iframe class="frame" allow="microphone; autoplay; clipboard-write" src="${src}?${QS?QS+'&':''}v=${encodeURIComponent((M&&M.built)||Date.now())}" title="${t}"></iframe>`;
     document.title=t+' · 4&7 NEXT 허브';return}
   if((h==='admin'||h==='manage')&&BOSS&&!STAFF&&!ADMQ){location.replace('#branch');return}
-  if(h==='admin'){try{sessionStorage.setItem('hub-openadm','1')}catch(e){}location.replace(location.pathname+(STAFF?'':'?admin')+'#manage');return}
+  if(h==='admin'){location.replace(location.pathname+(STAFF?'#manage':BOSS?'#branch':'#home'));return}
   if(h==='login'){if(store.get('team_pass'))location.replace('#home');return}
   if(h==='logout'){['team_pass','team_id','team_name','team_staff','hub-me','g47keep'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});try{sessionStorage.clear()}catch(e){}location.replace(location.pathname+'#login');setTimeout(()=>location.reload(),50);return}
   if(h==='admin-off'){try{sessionStorage.removeItem('hub-mg')}catch(e){}location.replace(location.pathname+'#home');return}

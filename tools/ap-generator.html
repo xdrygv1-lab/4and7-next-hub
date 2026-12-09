@@ -2581,7 +2581,7 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
    숫자·규칙 진단·상품 힌트(가입 나이표)·업체 이야기 전체를 서버(action:'analyze')로 보내 Claude 가 이 업체만의 분석을 쓴다.
    상호·대표 이름은 «회사», «대표님»으로 바꿔 보낸다. 규칙 진단은 아래에 그대로 남는다(비교용). */
 (function(){ if (typeof renderDx !== 'function' || typeof aiEndpoint !== 'function') return;
-  var CACHE = {}, BUSY = false;
+  var CACHE = {}, BUSY = false, AUTO = null, FAILED = {};   /* 12/9 단장: 단추를 누르지 않아도 진단이 나오면 자동으로 분석한다 (같은 입력은 한 번만, 실패한 입력은 다시 두드리지 않음) */
   function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function md(s){   /* 제목(##) · 목록(- / 1.) · 굵게(**) 만 */
     var out = [], list = '';
@@ -2621,10 +2621,16 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
       var ep = await aiEndpoint(); if (!ep) { msg.textContent = '사이트에서 열었을 때 쓸 수 있어요.'; return; }
       BUSY = true; btn.disabled = true; msg.textContent = '분석하는 중… (15초쯤)';
       try { var r = await fetch(ep, { method: 'POST', body: JSON.stringify(p) }).then(function(x){ return x.json(); });
-        if (!r || !r.ok) { msg.textContent = (r && r.error) || 'AI 분석을 하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+        if (!r || !r.ok) { FAILED[k] = 1; msg.textContent = (r && r.error) || 'AI 분석을 하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
         else { CACHE[k] = r.text; window.__aiAnalysis = { k: k, text: r.text, t: Date.now() }; try { localStorage.setItem('ai-an:' + String(last.c.co || '').trim(), JSON.stringify({ k: k, t: Date.now(), text: r.text })); } catch (e) {} try { if (window.__aiSpread) window.__aiSpread(); } catch (e) {} msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.textContent = '다시 분석하기'; }
-      } catch (e) { msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
-      BUSY = false; btn.disabled = false; };
+      } catch (e) { FAILED[k] = 1; msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+      BUSY = false; btn.disabled = false;
+      if (!document.body.contains(box)) { try { draw(); } catch (e) {} } };   /* 분석하는 사이 입력이 바뀌어 칸이 새로 그려졌으면 그 입력으로 다시 */
+    /* 자동 분석: 진단이 그려지고 2초 동안 더 바뀌지 않으면 시작. 예시 화면(?sample) · 사이트 밖 · 넣은 것이 거의 없을 때는 하지 않는다 */
+    clearTimeout(AUTO);
+    if (!CACHE[k] && !FAILED[k] && !/[?&]sample=/.test(location.search) && (p.facts.sales || p.facts.profit || hasNotes)) {
+      if (!BUSY) box.querySelector('.aimsg').textContent = (stale ? '입력이 바뀌어 ' : '') + '곧 자동으로 분석해요…';
+      AUTO = setTimeout(function(){ var b = document.querySelector('#t-dx .aian .aibtn'); if (b && !BUSY) b.click(); }, 2000); }
   }
   var _rd = renderDx; renderDx = function(){ var r = _rd.apply(this, arguments); try { draw(); } catch (e) {} return r; };
   try { if (typeof last !== 'undefined' && last && last.c) draw(); } catch (e) {}

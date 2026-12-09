@@ -105,8 +105,8 @@ document.addEventListener('change',async e=>{const i=e.target.dataset.i;if(i===u
 function won(s){s=String(s).replace(/\s/g,'');let m,t=0,hit=false;
  if((m=/([\d,.]+)억/.exec(s))){t+=parseFloat(m[1].replace(/,/g,''))*1e8;hit=true;s=s.slice(m.index+m[0].length)}
  if((m=/([\d,.]+)천만/.exec(s))){t+=parseFloat(m[1].replace(/,/g,''))*1e7;hit=true}else if((m=/([\d,.]+)백만/.exec(s))){t+=parseFloat(m[1].replace(/,/g,''))*1e6;hit=true}else if((m=/([\d,.]+)만/.exec(s))){t+=parseFloat(m[1].replace(/,/g,''))*1e4;hit=true}else if((m=/([\d,.]+)천원/.exec(s))){t+=parseFloat(m[1].replace(/,/g,''))*1e3;hit=true}
- else if(!hit&&(m=/([\d,]{4,})/.exec(s))){t=parseFloat(m[1].replace(/,/g,''));hit=true}return hit?t:null}
-const AMT=/(\d[\d,.]*\s*억(?:\s*\d[\d,.]*\s*천?만)?\s*원?|\d[\d,.]*\s*(?:천만|백만|만|천)\s*원?|\d{1,3}(?:,\d{3})+\s*원?)/g;
+ else if(!hit&&(m=/([\d,]+)/.exec(s))){t=parseFloat(m[1].replace(/,/g,''));hit=true}return hit?t:null}
+const AMT=/(\d[\d,.]*\s*억(?:\s*\d[\d,.]*\s*천?만)?\s*원?|\d[\d,.]*\s*(?:천만|백만|만|천)\s*원?|\d{1,3}(?:,\d{3})+\s*원?|\d+\s*원)/g;
 function parse(text){const out=[];for(let line of text.split('\n')){line=line.replace(/\s+/g,' ').trim();if(line.length<4)continue;
  const am=[...line.matchAll(AMT)];if(!am.length)continue;const name=line.slice(0,am[0].index).replace(/^[\d.\-·•▶■□○●\s]+/,'').replace(/\s{2,}.*/,'').trim();
  if(!/[가-힣]{2,}/.test(name)||/합계|총\s*보험료|계약자|피보험자|주민|생년|납입기간|보험기간|설계번호|페이지/.test(name))continue;

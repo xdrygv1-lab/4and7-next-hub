@@ -104,7 +104,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 <div class="wrap">
 <a class="back" href="../#tool-rplive" target="_top">← 실전 롤플레이로 돌아가기</a>
 <h1>연습 기록 관리</h1>
-<p class="lead">지점장 비밀번호(보험 MBTI 기록 보기와 같은 번호)로 들어와요. 지점원들이 연습한 녹음·대화록·피드백을 듣고 내려받습니다.</p>
+<p class="lead">지점장·단장 아이디로 허브에 들어오면 비밀번호 없이 바로 보여요. 지점장은 우리 지점, 단장은 우리 사업단 기록이에요. 지점원들이 연습한 녹음·대화록·피드백을 듣고 내려받습니다.</p>
 
 <section class="panel" id="login">
   <div class="bar"><input id="code" type="password" placeholder="지점장 비밀번호" autocomplete="off"><button class="btn pri" id="go">들어가기</button></div>
@@ -129,7 +129,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SN = { TA: 'TA 전화 약속', AP: 'AP 첫 미팅', PC: 'PC 제안', CL: '클로징' };
 let CODE = '', items = [], open = '';
-try { CODE = sessionStorage.getItem('rp_admin') || ''; } catch (e) {}
+try { CODE = localStorage.getItem('team_pass') || sessionStorage.getItem('rp_admin') || ''; } catch (e) {}   /* 12/9 상권 «이중잠금 필요 없어» */
 const EP = 'https://script.google.com/macros/s/AKfycbyIF7r-0sSli3iIURIsnNQRefQU1lBbLo0iGA7lcraRYIlM-atbwNc-skKfC9dgU3nM2Q/exec';
 const api = (sub, o) => fetch(EP, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'rp2', sub, mgr: CODE }, o || {})) }).then(x => x.json()).catch(() => ({}));
 const b64blob = j => { const s = atob(j.b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: j.mime }); };

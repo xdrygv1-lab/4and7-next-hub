@@ -2569,6 +2569,65 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     return out; };
 })();
 </script>
+
+<style id="ai-an-css">
+.aian{border:1px solid var(--line,#e3e6e4);border-radius:14px;padding:14px 16px;margin:0 0 16px;background:var(--panel,#fff)}
+.aian h3{margin:0 0 4px;font-size:16px}.aian .muted{font-size:13px}
+.aian .aibtn{margin-top:10px}.aian .aiout{margin-top:12px;line-height:1.7}
+.aian .aiout h4{margin:16px 0 6px;font-size:15px}.aian .aiout ul,.aian .aiout ol{margin:4px 0 4px 1.2em;padding:0}.aian .aiout li{margin:3px 0}.aian .aiout p{margin:6px 0}
+</style>
+<script>
+/* 12/9 단장 «정해진 틀 말고, 정량 + 정성(업체 이야기)을 읽고 판단하는 분석»: 컨셉 진단 맨 위에 «AI 분석» 칸.
+   숫자·규칙 진단·상품 힌트(가입 나이표)·업체 이야기 전체를 서버(action:'analyze')로 보내 Claude 가 이 업체만의 분석을 쓴다.
+   상호·대표 이름은 «회사», «대표님»으로 바꿔 보낸다. 규칙 진단은 아래에 그대로 남는다(비교용). */
+(function(){ if (typeof renderDx !== 'function' || typeof aiEndpoint !== 'function') return;
+  var CACHE = {}, BUSY = false;
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  function md(s){   /* 제목(##) · 목록(- / 1.) · 굵게(**) 만 */
+    var out = [], list = '';
+    var close = function(){ if (list) { out.push('</' + list + '>'); list = ''; } };
+    String(s).split(/\n/).forEach(function(l){ var x = esc(l).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'), m;
+      if ((m = x.match(/^#{1,4}\s+(.*)$/))) { close(); out.push('<h4>' + m[1] + '</h4>'); }
+      else if ((m = x.match(/^\s*[-·•]\s+(.*)$/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); }
+      else if ((m = x.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + m[1] + '</li>'); }
+      else if (!x.trim()) close(); else { close(); out.push('<p>' + x + '</p>'); } });
+    close(); return out.join(''); }
+  function payload(){ var L = last, c = L.c, co = String(c.co || '').trim(), nm = String(c.name || '').trim();
+    var clean = function(s){ s = String(s || ''); [[co, '회사'], [nm, '대표님']].forEach(function(p){ if (p[0] && p[0].length > 1) s = s.split(p[0]).join(p[1]); }); return s; };
+    var strip = function(s){ return clean(String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()); };
+    var IS = []; try { IS = issues(c) || []; } catch (e) {}
+    var hint = []; try { hint = productHint(c, L.top) || []; } catch (e) {}
+    var flags = []; try { document.querySelectorAll('input[id^=f_]:checked').forEach(function(e){ flags.push(strip((e.closest('label') || {}).textContent || '')); }); } catch (e) {}
+    var rs = []; try { document.querySelectorAll('.rs:checked').forEach(function(e){ rs.push(strip((e.closest('label') || {}).textContent || '')); }); } catch (e) {}
+    var notes = [clean(c.notes), c.k1, c.k2, c.k3, c.obs ? '관찰: ' + c.obs : '', c.goal ? '대표 목표: ' + c.goal : ''].filter(Boolean).map(clean).join('\n');
+    return { action: 'analyze', pass: (typeof TP === 'function' ? TP() : ''),
+      facts: { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel, style: c.style },
+      flags: flags.slice(0, 25), rs: rs.slice(0, 8), notes: notes.slice(0, 4000),
+      rule: { dx: (L.dx || []).slice(0, 6).map(function(k){ return { name: k.name, why: (k.sig || []).map(function(x){ return strip(x[1]); }).join(' · ').slice(0, 160) }; }),
+        issues: IS.filter(function(i){ return i.lv === 'r' || i.lv === 'o'; }).slice(0, 8).map(function(i){ return { name: i.name, line: strip(i.line) }; }), hint: hint.map(strip).slice(0, 10) },
+      concepts: CONCEPTS.map(function(k){ return k.name; }) }; }
+  function keyOf(p){ var s = JSON.stringify([p.facts, p.flags, p.notes, p.rule.dx.map(function(x){ return x.name; })]), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + h; }
+  function draw(){ var host = document.getElementById('t-dx'); if (!host || !last || !last.c) return; var old = host.querySelector('.aian'); if (old) old.remove();
+    var p; try { p = payload(); } catch (e) { return; } var k = keyOf(p), hit = CACHE[k], hasNotes = p.notes.trim().length >= 10;
+    var box = document.createElement('div'); box.className = 'aian';
+    box.innerHTML = '<h3>AI 분석 <span class="badge acc">숫자 + 업체 이야기를 함께 읽어요</span></h3>' +
+      '<div class="muted">아래 규칙 진단은 숫자와 체크한 신호만 봅니다. AI 분석은 «업체 이야기»에 적은 대표 성향 · 가족 · 건강 · 특이사항까지 읽고 이 업체에 맞춰 씁니다.' + (hasNotes ? '' : ' <b>업체 이야기를 적으면 훨씬 맞아져요.</b>') + '</div>' +
+      '<div class="muted">숫자와 업체 이야기가 AI(Claude)로 전달됩니다. 상호 · 대표 이름은 보내지 않습니다. 세무 처리는 세무사 검토 사항, 금액은 가입설계서 기준입니다.</div>' +
+      '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : 'AI로 분석하기 (15초쯤)') + '</button> <span class="muted aimsg"></span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
+    host.insertBefore(box, host.firstChild);
+    box.querySelector('.aibtn').onclick = async function(){ if (BUSY) return; var msg = box.querySelector('.aimsg'), btn = this;
+      var ep = await aiEndpoint(); if (!ep) { msg.textContent = '사이트에서 열었을 때 쓸 수 있어요.'; return; }
+      BUSY = true; btn.disabled = true; msg.textContent = '분석하는 중… (15초쯤)';
+      try { var r = await fetch(ep, { method: 'POST', body: JSON.stringify(p) }).then(function(x){ return x.json(); });
+        if (!r || !r.ok) { msg.textContent = (r && r.error) || 'AI 분석을 하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+        else { CACHE[k] = r.text; window.__aiAnalysis = { k: k, text: r.text, t: Date.now() }; msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.textContent = '다시 분석하기'; }
+      } catch (e) { msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+      BUSY = false; btn.disabled = false; };
+  }
+  var _rd = renderDx; renderDx = function(){ var r = _rd.apply(this, arguments); try { draw(); } catch (e) {} return r; };
+  try { if (typeof last !== 'undefined' && last && last.c) draw(); } catch (e) {}
+})();
+</script>
 <style>
 /* 11/22 처음 쓰는 사람용: 맨 위 «이 세 가지만» 상자 (업체 분석 → 제안 준비 · 업체 분석 보고서 공통) */
 .qs{border:1px solid var(--acc,#2f5bd3);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--acc-soft,var(--tint,#eef3ff));display:grid;gap:10px;color:inherit}

@@ -277,7 +277,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const KEY = 'rp-live-v2';
 let BRIEF = '';   /* 11/25: AP 단계에서 열면 업체 분석 요약(숫자·꺼낼 이슈 순서·예상 반론)을 AI 대표에게 같이 보냄 */
 function showBrief(){ const b = $('briefBox'); if (!b) return; b.hidden = !BRIEF; $('briefTx').textContent = BRIEF; }
-function pickBrief(card){ try { const br = JSON.parse(localStorage.getItem('ap-brief-v0') || 'null'); BRIEF = br && br.text && (!br.co || !card.co || br.co === card.co) ? String(br.text).slice(0, 1500) : ''; } catch (e) { BRIEF = ''; } showBrief(); }
+function pickBrief(card){ try { const br = JSON.parse(localStorage.getItem('ap-brief-v0') || 'null'); BRIEF = br && br.text && (!br.co || !card.co || br.co === card.co) ? String(br.text).slice(0, 6000) : ''; } catch (e) { BRIEF = ''; } showBrief(); }
 const FIELDS = ['preset','dur','cast','rel','level','style','ind','form','sales','profit','age','kids','notes','who','branch','cRate','cWait'];
 const CHECKS = ['cEar','cFill','cRec'];
 let EP = 'https://script.google.com/macros/s/AKfycbyIF7r-0sSli3iIURIsnNQRefQU1lBbLo0iGA7lcraRYIlM-atbwNc-skKfC9dgU3nM2Q/exec', stage = 'AP', hist = [];
@@ -897,7 +897,7 @@ $('fromAp').onclick = () => {   /* 업체 분석에 넣어 둔 업체. 상호·�
     Object.entries(map).forEach(([k, v]) => { $(k).value = (v !== undefined && v !== null) ? v : ''; });
     if (a.rel) $('rel').value = a.rel; if (a.style) $('style').value = a.style;
     try { localStorage.setItem('rpl-card-t', String(Date.now())); } catch (e) {}
-    const bits = [a.notes, a.k1, a.k2, a.k3].filter(Boolean).join(' / '); $('notes').value = bits.slice(0, 600);
+    const bits = [a.notes, a.k1, a.k2, a.k3].filter(Boolean).join(' / '); $('notes').value = bits.slice(0, 2000);
     pickBrief(a); save(); $('state').textContent = BRIEF ? '업체 분석의 숫자·진단·꺼낼 이슈 순서를 AI 대표님이 알고 나와요. 상황 칸에 상호·실명이 있으면 지워 주세요.' : '업체 분석의 업종·숫자·상황을 불러왔어요. 상황 칸에 상호·실명이 있으면 지워 주세요.';
   } catch (e) { $('state').textContent = '불러오지 못했어요.'; }
 };

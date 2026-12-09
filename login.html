@@ -1678,9 +1678,9 @@ function rpBrief(w){try{const L=w.eval('last');if(!L||!L.c)return null;const c=L
   const hot=IS.filter(i=>i.lv==='r').concat(IS.filter(i=>i.lv==='o'));
   const dx=(L.dx||[]).slice(0,3).map((k,i)=>`${i+1}. ${k.name}`).join(' / ');
   const rs=[...d.querySelectorAll('.rs:checked')].map(e=>clean((e.closest('label')||{}).textContent||'')).filter(Boolean);
-  const notes=clean(c.notes).replace(/\[AP에서 확인\][\s\S]*/,'').slice(0,200);
+  const notes=clean(c.notes).replace(/\[AP에서 확인\][\s\S]*/,'').slice(0,1200);   /* 12/9 단장: 업체 이야기(정성)가 200자에서 잘리던 것 → 1,200자 */
   const text=['회사: '+(facts||'정보 적음'),hot.length?'분석 결과:\n'+hot.slice(0,5).map(i=>`- ${i.name}: ${clean(i.line)}`).join('\n'):'',dx?'컨셉 순위: '+dx:'',
-    hot.length?'세무사가 꺼낼 이슈 순서: '+hot.slice(0,4).map(i=>i.name).join(' → '):'',rs.length?'대표가 할 법한 반론: '+rs.join(' / '):'',notes?'업체 이야기: '+notes:''].filter(Boolean).join('\n').slice(0,1500);
+    hot.length?'세무사가 꺼낼 이슈 순서: '+hot.slice(0,4).map(i=>i.name).join(' → '):'',rs.length?'대표가 할 법한 반론: '+rs.join(' / '):'',notes?'업체 이야기: '+notes:''].filter(Boolean).join('\n').slice(0,3500);
   return {co,t:Date.now(),text}}catch(e){return null}}
 function showPhase(kind){tpl('tpl-phase');const AP=kind==='ap',ST=STEPS[kind];document.title=(AP?'AP 단계':'PC 단계')+' · 4&7 NEXT 허브';
   $('#phH').textContent=AP?'2 · AP 단계 (첫 미팅)':'3 · PC 단계 (제안)';
@@ -2360,8 +2360,8 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
     const want=toolK==='pcRp'?'PC':toolK==='apRp'?'AP':'';if(!want||!/^rp-live$/.test(t.dataset.tool))return;let n=0;const iv=setInterval(()=>{if(++n>80){clearInterval(iv);return}
       try{const d=$1('#phTf').contentDocument,b=d&&d.querySelector(`button[data-v="${want}"]`);if(b&&d.getElementById('fromAp')){if(n<12)return;b.click();clearInterval(iv)}}catch(e){}},400)},true);
   try{const _rb=rpBrief;rpBrief=function(w){const B=_rb.apply(this,arguments);if(!B||toolK!=='pcRp')return B;const v=lsj('apin6:'+co(),{})||{};
-      const t=A6.filter(([k])=>v[k]&&k!=='plan').map(([k,l])=>'- '+l.replace(/\s/g,'')+': '+String(v[k]).replace(/\n+/g,' / ').slice(0,160)).join('\n');
-      B.text=('지금은 두 번째 미팅(PC, 제안)입니다. 첫 미팅(AP)에서 대표가 이미 한 말:\n'+(t||'- (적어 둔 답이 없음)')+'\n대표는 이 말을 기억하고 있고, 제안이 자기 말과 맞는지 따져 묻습니다.'+(v.plan?'\n설계사가 오늘 가져온 제안 방향(대표는 아직 모릅니다. 이 방향이 자기 말과 어긋나면 그 점을 짚으세요): '+String(v.plan).replace(/\n+/g,' / ').slice(0,240):'')+'\n\n'+B.text).slice(0,1800);return B}}catch(e){}
+      const t=A6.filter(([k])=>v[k]&&k!=='plan').map(([k,l])=>'- '+l.replace(/\s/g,'')+': '+String(v[k]).replace(/\n+/g,' / ').slice(0,400)).join('\n');   /* 12/9: 칸당 160자 → 400자 */
+      B.text=('지금은 두 번째 미팅(PC, 제안)입니다. 첫 미팅(AP)에서 대표가 이미 한 말:\n'+(t||'- (적어 둔 답이 없음)')+'\n대표는 이 말을 기억하고 있고, 제안이 자기 말과 맞는지 따져 묻습니다.'+(v.plan?'\n설계사가 오늘 가져온 제안 방향(대표는 아직 모릅니다. 이 방향이 자기 말과 어긋나면 그 점을 짚으세요): '+String(v.plan).replace(/\n+/g,' / ').slice(0,500):'')+'\n\n'+B.text).slice(0,6000);return B}}catch(e){}
   window.addEventListener('hashchange',micStop);
   /* ---------- 1-3) 홈 · 사용법: 메뉴와 같은 순서로 ---------- */
   const FLOW=[{t:'업체 분석',d:'자료 넣고 돌리기',img:'pick',h:'#go'},{t:'AP 단계',d:'첫 미팅 준비 · 기록',img:'script',h:'#ap'},{t:'PC 단계',d:'제안 준비 · 심사',img:'uw',h:'#pc'},{t:'청약 · 결과',d:'계약 · 보류 · 다시 미팅',img:'done',h:'#pc'}];

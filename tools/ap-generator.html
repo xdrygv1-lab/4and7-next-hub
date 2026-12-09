@@ -2615,7 +2615,7 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     box.innerHTML = '<h3>AI 분석 <span class="badge acc">숫자 + 업체 이야기를 함께 읽어요</span></h3>' +
       '<div class="muted">아래 규칙 진단은 숫자와 체크한 신호만 봅니다. AI 분석은 «업체 이야기»에 적은 대표 성향 · 가족 · 건강 · 특이사항까지 읽고 이 업체에 맞춰 씁니다.' + (hasNotes ? '' : ' <b>업체 이야기를 적으면 훨씬 맞아져요.</b>') + '</div>' +
       '<div class="muted">숫자와 업체 이야기가 AI(Claude)로 전달됩니다. 상호 · 대표 이름은 보내지 않습니다. 세무 처리는 세무사 검토 사항, 금액은 가입설계서 기준입니다.</div>' +
-      '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : 'AI로 분석하기 (15초쯤)') + '</button> <span class="muted aimsg">' + (stale ? '아래는 지난번 분석이에요. 입력을 바꿨으면 다시 분석해 주세요.' : '') + '</span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
+      '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : (hasNotes ? 'AI로 분석하기 (15초쯤)' : '이야기 없이 지금 분석하기')) + '</button> <span class="muted aimsg">' + (stale ? '아래는 지난번 분석이에요. 입력을 바꿨으면 다시 분석해 주세요.' : '') + '</span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
     host.insertBefore(box, host.firstChild);
     box.querySelector('.aibtn').onclick = async function(){ if (BUSY) return; var msg = box.querySelector('.aimsg'), btn = this;
       var ep = await aiEndpoint(); if (!ep) { msg.textContent = '사이트에서 열었을 때 쓸 수 있어요.'; return; }
@@ -2628,7 +2628,9 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
       if (!document.body.contains(box)) { try { draw(); } catch (e) {} } };   /* 분석하는 사이 입력이 바뀌어 칸이 새로 그려졌으면 그 입력으로 다시 */
     /* 자동 분석: 진단이 그려지고 2초 동안 더 바뀌지 않으면 시작. 예시 화면(?sample) · 사이트 밖 · 넣은 것이 거의 없을 때는 하지 않는다 */
     clearTimeout(AUTO);
-    if (!CACHE[k] && !FAILED[k] && !/[?&]sample=/.test(location.search) && (p.facts.sales || p.facts.profit || hasNotes)) {
+    /* 12/9 단장: 업체 이야기(정성)를 적기 전에 먼저 분석해 버리던 것 → 이야기를 적은 뒤에만 자동 분석. 이야기 없이 보려면 단추를 누른다 */
+    if (!hasNotes && !CACHE[k] && !BUSY) box.querySelector('.aimsg').innerHTML = '<b>«업체 이야기»를 적고 «반영하고 다시 돌리기»를 누르면</b> 그 내용까지 읽고 자동으로 분석해요. (이야기 없이 숫자만으로 보려면 왼쪽 단추)';
+    if (hasNotes && !CACHE[k] && !FAILED[k] && !/[?&]sample=/.test(location.search)) {
       if (!BUSY) box.querySelector('.aimsg').textContent = (stale ? '입력이 바뀌어 ' : '') + '곧 자동으로 분석해요…';
       AUTO = setTimeout(function(){ var b = document.querySelector('#t-dx .aian .aibtn'); if (b && !BUSY) b.click(); }, 2000); }
   }

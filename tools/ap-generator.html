@@ -2585,6 +2585,49 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
   needPdf = async function(){ var lib = await _need(); if (!wrap) wrap = Object.create(lib, { getDocument: { value: function(o){ return lib.getDocument(Object.assign({}, O, o)); } } }); return wrap; };
 })();
 </script>
+
+<script>
+/* 12/9 단장 «스캔본 글자 인식이 너무 오래 걸린다» — 정확도는 그대로 두고 속도만:
+   A) 글자 인식 도구를 파일마다 새로 켜지 않고 한 번 켜서 계속 쓴다 (2분 쉬면 끈다)
+   B) 여러 쪽을 동시에 인식한다 (컴퓨터 코어 수에 맞춰 2~4개)
+   그림 크기(가로 2,480) · 흑백 처리 · 10쪽 제한 · 결과 모양은 원래 ocrPdf 와 같다 */
+(function(){ if (typeof ocrPdf !== 'function' || typeof needPdf !== 'function' || typeof loadJs !== 'function') return;
+  var POOL = null, N = 0, idle = null;
+  async function pool(want, onp){
+    clearTimeout(idle);
+    if (!window.Tesseract) await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    if (!POOL) { POOL = Tesseract.createScheduler(); N = 0; }
+    var n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1, want));
+    if (N < n) { onp('글자 인식 도구 준비 중… (처음 한 번은 한국어 사전을 받느라 시간이 걸려요)');
+      var add = []; for (var i = N; i < n; i++) add.push(Tesseract.createWorker('kor+eng')); (await Promise.all(add)).forEach(function(w){ POOL.addWorker(w); }); N = n; }
+    return POOL;
+  }
+  function rest(){ clearTimeout(idle); idle = setTimeout(function(){ var p = POOL; POOL = null; N = 0; if (p) { try { p.terminate(); } catch (e) {} } }, 120000); }
+  ocrPdf = async function(buf, onp){
+    onp = onp || function(){};
+    var lib = await needPdf(), doc = await lib.getDocument({ data: buf }).promise, total = doc.numPages;
+    if (total > 10) throw new Error('스캔본이 ' + total + '쪽이라 글자 인식을 건너뛰었어요 (10쪽까지). 재무상태표·손익계산서 쪽만 따로 저장해 넣어 주세요');
+    var sch = await pool(total, onp), done = 0, jobs = [];
+    try {
+      for (var p = 1; p <= total; p++) {
+        var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
+        var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+        for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+        ctx.putImageData(im, 0, 0);
+        onp('글자 인식 중… ' + done + '/' + total + '쪽');
+        jobs.push(sch.addJob('recognize', cv).then(function(r){ done++; onp('글자 인식 중… ' + done + '/' + total + '쪽'); return r.data.text; }));
+      }
+      var texts = await Promise.all(jobs), rows = [];
+      texts.forEach(function(tx, k){ rows.push([PAGE + (k + 1)]); String(tx || '').split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
+      return rows;
+    } catch (e) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } throw e; }
+    finally { rest(); }
+  };
+})();
+</script>
 <style>
 .ex4{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line,#dde);border-radius:12px;display:grid;gap:6px}
 .ex4 b{font-size:14px}.ex4 .r{display:flex;flex-wrap:wrap;gap:6px}

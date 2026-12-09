@@ -968,6 +968,8 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <span class="glab">알고 있는 것 (누르면 켜짐)</span><div class="gsig" id="goSig"></div>
     <span class="glab">업체 이야기 <span class="small">숫자로 안 보이는 것: 대표 고민·회사 강점·가족·직원·최근 변화</span></span>
     <textarea id="go_notes" rows="3" placeholder="예) 대표 고민: 공장 이전 / 회사 강점: 대기업 납품 / 가족: 아들이 입사 2년차"></textarea>
+    <div class="brrow" style="margin:4px 0 0;align-items:center"><label class="btn" style="cursor:pointer">자료 올리기<input id="goStFile" type="file" multiple accept=".pdf,.txt,.md,.csv,.xlsx,.xls,.docx,.pptx" hidden></label><span class="small" id="goStMsg">회사 소개서·기사·미팅 메모·PPT·스크립트(PDF·워드·PPT·엑셀·글 파일)를 올리면 글을 읽어 위 칸에 붙여요. 파일은 밖으로 안 나가요.</span></div>
+    <div id="goResOut" class="small" hidden style="margin-top:8px;border:1px solid var(--line,#d5dbe5);border-radius:10px;padding:10px 12px;background:var(--panel);white-space:pre-wrap;max-height:260px;overflow:auto"></div>
     <div class="btnrow"><button class="btn p" id="goAgain" type="button">반영하고 다시 돌리기</button><button class="btn" id="goRes2" type="button">회사 정보 찾기 (인터넷)</button><button class="btn" id="goSave" type="button">저장</button><span class="small" id="goSv"></span><span class="small" id="goMsg2"></span></div></details>
     <details id="goEd"><summary class="go2sum"><b>숫자 고치기</b> <span class="small">상담용 · 세전이익 3년 · 순자산 · 부동산 시가 · 지분율 · 이익 증가율</span></summary>
     <p class="small" style="margin:6px 0">자료에서 읽은 숫자를 상담에 맞게 바꿔 다시 계산해요. 고친 칸은 보고서에 «상담용으로 고친 값»으로 표시되고, 언제든 자료 값으로 되돌릴 수 있어요.</p>
@@ -1235,6 +1237,18 @@ async function rpFileText(f){if(!/\.pdf$/i.test(f.name)&&f.type!=='application/p
   for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent(),L={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(L[y]=L[y]||[]).push(it)});
     Object.keys(L).map(Number).sort((a,b)=>b-a).forEach(y=>{const t=L[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();if(t)out.push(t)})}
   return out.join('\n')}
+/* 업체 이야기 자료: PDF·글은 rpFileText, 엑셀은 SheetJS, 워드·PPT는 압축을 풀어 글만 (파일은 밖으로 안 나감) */
+async function storyFileText(f){const n=f.name.toLowerCase();
+  if(/\.(xlsx|xls)$/.test(n)){if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return wb.SheetNames.map(sn=>XLSX.utils.sheet_to_csv(wb.Sheets[sn],{FS:' '}).split('\n').filter(l=>l.trim()).join('\n')).join('\n')}
+  if(/\.(docx|pptx)$/.test(n)){if(!window.JSZip)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const z=await JSZip.loadAsync(await f.arrayBuffer()),names=Object.keys(z.files).filter(p=>/^word\/document\.xml$|^ppt\/slides\/slide\d+\.xml$/.test(p)).sort((a,b)=>(+(a.match(/\d+/)||[0])[0])-(+(b.match(/\d+/)||[0])[0])),out=[];
+    for(const p of names){const x=await z.file(p).async('string');out.push((/^ppt/.test(p)?'[장 '+(p.match(/\d+/)||[''])[0]+'] ':'')+x.replace(/<\/(w:p|a:p)>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'"))}
+    return out.join('\n')}
+  return rpFileText(f)}
+/* 회사 정보 찾기 결과(보고서의 회사 공개 정보 칸)를 업체 분석 화면에도 보여 줌 */
+function showRes(open){const box=$('#goResOut');if(!box)return;const bi=((apEl('bizinfo')||{}).value||''),i=bi.indexOf('[인터넷 조사');if(i<0){box.hidden=true;return}
+  const src=(apEl('resSrc')||{}).innerHTML||'';box.innerHTML='<b>회사 정보 찾기 결과</b> <span class="small">(사실과 다르면 보고서 «회사 공개 정보» 칸에서 고쳐 주세요)</span>\n'+esc(bi.slice(i))+(src?'\n'+src:'');box.hidden=false;if(open){const d=$('#goS2d');if(d)d.open=true}}
 function alertMsg(t){const a=$('#brAct');if(a)a.innerHTML=`<p class="small" style="color:var(--warn,#b45309)">${esc(t||'하지 못했어요.')}</p>`}
 function bpInit(){const box=$('#bpBox');if(!box)return;const tok=()=>{try{return sessionStorage.getItem('hub-mg')||''}catch(e){return ''}};
   const go=x=>api({action:'adm',sub:'bossperm',mgr:tok(),token:tok(),...(x||{})}).then(j=>{if(!j||!j.ok){$('#bpMsg').textContent=(j&&j.error)||'';return j}['make','pw','del'].forEach(k=>{const c=box.querySelector(`[data-bp="${k}"]`);if(c)c.checked=!!j.perm[k]});return j});
@@ -1815,7 +1829,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   /* 2단계 칸: 제안 준비의 값으로 채우고, 바꾸면 제안 준비에 넣음 */
   const s2fill=()=>{const g=id=>{const e=apEl(id);return e?e.value:''};
     document.querySelectorAll('.gseg').forEach(s=>{const v=g(s.dataset.k);s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
-    $('#go_age').value=g('age');$('#go_birth').value=g('birth');$('#go_ageOut').textContent=(apEl('ageOut')||{}).textContent||'';$('#go_kids').value=g('kids');$('#go_notes').value=g('notes');
+    $('#go_age').value=g('age');$('#go_birth').value=g('birth');$('#go_ageOut').textContent=(apEl('ageOut')||{}).textContent||'';$('#go_kids').value=g('kids');$('#go_notes').value=g('notes');setTimeout(()=>showRes(false),300);
     $('#goSig').innerHTML=GO_SIG.map(id=>{const e=apEl(id);if(!e)return '';const lb=(e.closest('label')||{}).textContent||id;return `<button type="button" class="${e.checked?'on':''}" data-s="${id}">${esc(lb.trim().replace(/^"|"$/g,''))}</button>`}).join('')};
   document.querySelectorAll('.gseg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}));
   $('#goSig').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)b.classList.toggle('on')});
@@ -1898,8 +1912,17 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   $('#go_birth').addEventListener('input',()=>{if($('#go_birth').value.length===10)$('#go_birth').dispatchEvent(new Event('change'))});
   $('#go_birth').addEventListener('change',()=>{const bd=apEl('birth');if(!bd)return;bd.value=$('#go_birth').value;bd.dispatchEvent(new Event('input',{bubbles:true}));$('#go_age').value=(apEl('age')||{}).value||'';$('#go_ageOut').textContent=(apEl('ageOut')||{}).textContent||''});
   $('#goAgain').onclick=()=>{s2apply();showRD();setTimeout(saveNow,800);$('#goMsg2').textContent='반영했어요. 아래 결과가 바뀌었어요.';setTimeout(fit,300)};
-  $('#goRes2').onclick=()=>{const co=$('#goCo').value.trim()||((apEl('co')||{}).value||'').trim(),k=apEl('crmCo'),b=apEl('resBtn');if(!co){$('#goMsg2').textContent='상호명을 먼저 적어 주세요.';return}
-    if(k)k.value=co;if(b){b.click();$('#goMsg2').textContent='회사 정보를 찾는 중이에요 (1분쯤). 찾으면 보고서의 «회사 이야기»에 들어가요.'}};
+  /* 12/9 상권: 회사 정보 찾기(유료) 결과를 그 자리에서 보이게 + 업체 이야기에 자료 올리기 */
+  $('#goRes2').onclick=()=>{const co=$('#goCo').value.trim()||((apEl('co')||{}).value||'').trim(),k=apEl('crmCo'),b=apEl('resBtn'),rm=apEl('resMsg');if(!co){$('#goMsg2').textContent='상호명을 먼저 적어 주세요.';return}
+    if(k)k.value=co;if(!b)return;if(rm)rm.textContent='';b.click();$('#goMsg2').textContent='회사 정보를 찾는 중이에요 (1분쯤). 다 찾으면 바로 아래에 보여 드려요.';
+    let n=0;const t=setInterval(()=>{n++;const m=((apEl('resMsg')||{}).textContent||'');if(/찾는 중/.test(m)&&n<150)return;clearInterval(t);
+      if(/찾았어요/.test(m)){showRes(true);$('#goMsg2').textContent='회사 정보를 찾았어요. 아래 내용은 보고서·스크립트에도 들어갔어요.';s2apply();showRD();setTimeout(saveNow,800)}else $('#goMsg2').textContent=m||'회사 정보를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요.'},1000)};
+  $('#goStFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const ta=$('#go_notes'),msg2=$('#goStMsg');let ok=0;
+    for(const f of fs){msg2.textContent=`«${f.name}» 읽는 중…`;try{let t=(await storyFileText(f)).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+        if(!t){msg2.textContent=`«${f.name}»에서 글을 못 읽었어요 (스캔본이면 핵심만 직접 적어 주세요).`;continue}
+        if(t.length>4000)t=t.slice(0,4000)+' …(앞 4000자만)';ta.value=(ta.value?ta.value.trim()+'\n\n':'')+`[자료: ${f.name}]\n`+t;ok++}
+      catch(err){msg2.textContent=`«${f.name}»을 읽지 못했어요. PDF·워드·PPT·엑셀·글 파일만 돼요.`}}
+    if(ok){msg2.textContent=`자료 ${ok}개를 업체 이야기에 붙였어요. «반영하고 다시 돌리기»를 누르면 분석에 들어가요.`}};
   $('#goNew').onclick=async()=>{FILES=[];list();try{localStorage.removeItem('deal-cur')}catch(e){}$('#goCo').value='';msg.textContent='새 업체를 넣으세요.';$('#goS2').hidden=true;$('#goOut').hidden=true;$('#goFr').classList.remove('shown');
     LASTCO='';EDB=null;EDN=[];try{const w=frAp.contentWindow,d=await ready(frAp,'#fsFile');w.setExt&&w.setExt(null);w.__fsReset&&w.__fsReset();if(w.__blankCard)w.__blankCard();else{const r=d.getElementById('reset');if(r)r.click()}const c=apEl('co');if(c)c.value='';apRun()}catch(e){}
     try{const w=frCa.contentWindow,d=await ready(frCa,'#impFile');w.__impReset&&w.__impReset();if(w.__blank)w.__blank();else{const b=d.getElementById('btnClear');if(b)b.click()}}catch(e){}};

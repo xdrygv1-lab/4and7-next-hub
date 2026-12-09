@@ -1015,7 +1015,13 @@ function cleanName(s){s=String(s).replace(/[①-⑳]/g,'').trim().replace(/^[.,�
 const toNum=t=>{t=String(t).trim();if(!/\d/.test(t))return null;const neg=/^\(|^-|^△|^▲/.test(t);const v=parseFloat(t.replace(/[^\d.]/g,''));return isNaN(v)?null:(neg?-v:v)};
 function yearsIn(s){const m=[...String(s).matchAll(/(?<!\d)(20\d\d)(?!\d)/g)].map(x=>+x[1]);return [...new Set(m)]}
 /* 단위는 «(단위: 원)» 줄이 있으면 그 줄에서만 판단 (본문의 «3백만원» 같은 글에 속지 않게) */
-function unitOf(rows){const L=rows.map(r=>r.join(' ')),u=L.filter(l=>/단\s*위/.test(l)).join(' '),t=u||L.slice(0,400).join(' ');return /백\s*만\s*원/.test(t)?1e6:/천\s*원/.test(t)?1e3:1}
+/* 12/9 «천원 자료를 못 읽는다»: «(단위 :» 와 «천원)» 이 PDF에서 두 줄로 갈라져도 다음 줄까지 봄. 千원·1,000원·단위: 천·KRW thousand 도 천원.
+   단위 줄에 «원» 이 분명히 적혔는지(UNIT_WON)도 기억 → 아니면 금액 크기로 한 번 더 확인 */
+let UNIT_WON=false;
+function unitOf(rows){const L=rows.map(r=>r.join(' ')),u=[];L.forEach((l,i)=>{if(/단\s*위/.test(l))u.push(/단\s*위[^가-힣A-Za-z]*(?:[가-힣A-Za-z]|\d)/.test(l)?l:l+' '+(L[i+1]||''))});/* 단위 줄에 단위 글자가 있으면 그 줄만, 비었으면 다음 줄까지 */const t=u.length?u.join(' '):L.slice(0,400).join(' ');
+  UNIT_WON=u.length>0&&/단\s*위\s*[:：]?\s*\(?\s*원/.test(t);
+  if(/백\s*만\s*원|百\s*萬|(?<![\d,])1,?000,?000\s*원|million/i.test(t))return 1e6;
+  if(/천\s*원|千\s*원|(?<![\d,])1,?000\s*원|thousand|KRW\s*1,?000(?![\d,])|단\s*위\s*[:：]?\s*\(?\s*천(?!\s*만)/i.test(t))return 1e3;return 1}
 /* 한 줄에서 (과목, 숫자들) 묶음을 모두 꺼냄 → 좌우로 붙은 표(자산 | 부채)도 따로 읽음 */
 const SEG=/([^\d(△▲\-]*[가-힣][^\d△▲\-]*?)((?:\s+|^)(?:[(△▲\-]?\d[\d,]*(?:\.\d+)?\)?(?:\s+|$))+)/g;
 /* 쉼표 없이 소수점이 있는 값(위하고·PDF의 비율 100.00·63.7)은 금액이 아니라 버림 */
@@ -1025,7 +1031,7 @@ function segments(line){const out=[];for(const m of (' '+line+' ').matchAll(SEG)
 function mergeLabelRows(rows){const out=[];for(let i=0;i<rows.length;i++){const t=rows[i].map(String).join(' ').trim(),nx=rows[i+1]?rows[i+1].map(String).join(' ').trim():'';
     if(!t.startsWith(PAGE)&&!/[가-힣]/.test(t.replace(/원/g,''))&&/\d{1,3},\d{3}/.test(t)&&/^[가-힣][가-힣()·\s]{1,19}$/.test(nx)){out.push([nx+' '+t]);i++}else out.push(rows[i])}return out}
 function parseRows(rows,fallbackYear,stdYear){rows=mergeLabelRows(rows);
-  const sel=$('impUnit').value, unit=sel==='auto'?unitOf(rows):+sel, k=unit/1e6;
+  const sel=$('impUnit').value;let unit=sel==='auto'?unitOf(rows):+sel;const k=unit/1e6;
   /* 표준재무제표는 당해 1년뿐 → 연도 머리글을 찾지 않고 그 해로 고정 */
   let cols=stdYear?[stdYear]:null,seenCur=false,baseMax=0,proj=false,prevL='';const out={},found=new Set();const NOWY=new Date().getFullYear()+1;
   const put=(key,sum,y,v)=>{const o=out[y]=out[y]||{};if(sum)o[key]=(o[key]||0)+v;else if(o[key]==null)o[key]=v};
@@ -1061,7 +1067,11 @@ function parseRows(rows,fallbackYear,stdYear){rows=mergeLabelRows(rows);
     if(o.cash==null&&o.cash2!=null)o.cash=o.cash2;if(o.stfin!=null)o.cash=(o.cash||0)+o.stfin;delete o.cash2;delete o.stfin});
   /* 값이 모두 0인 해(설립 첫해 재무제표의 «전기» 칸)는 만들지 않음 */
   Object.keys(out).forEach(y=>{if(!Object.values(out[y]).some(v=>v))delete out[y]});
-  return{byYear:out,unit,found}}
+  /* 단위를 «원»으로 읽었는데 단위 줄에 원이 적혀 있지 않고, 최근 해 매출·자산·자본·부채가 모두 1억 원 미만이면 천원 자료로 보고 1000배 (화면에 알림) */
+  let guess=false;
+  if(sel==='auto'&&unit===1&&!UNIT_WON){const ys=Object.keys(out).map(Number);if(ys.length){const o=out[Math.max(...ys)],big=Math.max(...['sales','assets','eq','debt'].map(x=>Math.abs(o[x]||0)));
+    if(big>0&&big<100){Object.values(out).forEach(oo=>Object.keys(oo).forEach(x=>{if(typeof oo[x]==='number')oo[x]*=1000}));unit=1000;guess=true}}}
+  return{byYear:out,unit,found,guess}}
 function applyImport(byYear,notes){
   const yrs=Object.keys(byYear).map(Number).filter(y=>Object.keys(byYear[y]).length).sort().slice(-3);
   if(!yrs.length){$('impMsg').innerHTML=notes.join('<br>')+'<br><span class="bad">재무제표 항목을 찾지 못했어요.</span>';return}
@@ -1118,7 +1128,7 @@ async function importFiles(files){
       const r=parseRows(fr,di.fy||fy,sy);const ys=Object.keys(r.byYear);
       mergeYears(all,pri,r.byYear,sy||di.fy||Math.max(...ys.map(Number)),diffs);
       const parts=[];if(di.kind)parts.push(di.kind);if(di.sh)parts.push(`주주 ${di.sh.length}명`);
-      if(ys.length)parts.push(`${ys.join('·')}년 재무 ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',1000000:'백만원'})[r.unit]}${fr.std?' (표준재무제표, 당해 1년)':''}`);
+      if(ys.length)parts.push(`${ys.join('·')}년 재무 ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',1000000:'백만원'})[r.unit]}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${fr.std?' (표준재무제표, 당해 1년)':''}`);
       notes.push(`${esc(f.name)}: ${parts.length?parts.join(' · '):'<span class="bad">읽을 항목을 찾지 못했어요</span>'}`)}
     catch(err){notes.push(`${esc(f.name)}: <span class="bad">${esc(err.message||err)}</span>`)}}
   if(diffs.length)notes.push(`<span class="bad">같은 해 숫자가 파일마다 달라요 (백만원): ${[...new Set(diffs)].slice(0,4).join(', ')}.</span> 그 해가 «당기»인 파일 값을 썼어요. 최종 신고본이 맞는지 확인하세요.`);
@@ -1169,7 +1179,7 @@ $('impPasteBtn').onclick=()=>{const t=$('impText').value;if(!t.trim()){$('impMsg
   if($('co').value===SAMPLE.co){fill(BLANK);$('co').value=''}
   /* 홈택스 표준재무제표 글자는 «과목·코드·금액» 묶음으로 풀고 당해 1년만 */
   const std=/표\s*준\s*(재\s*무\s*상\s*태|대\s*차|손\s*익)/.test(t),sy=std?(Math.max(0,...[...t.matchAll(/(20\d\d)\s*년\s*12\s*월\s*31\s*일/g)].map(m=>+m[1]))||num('lastYear')||2025):null;
-  const r=parseRows(std?stdSplit(txtRows(t)):txtRows(t),num('lastYear')||2025,sy);applyImport(r.byYear,[`붙여넣기: ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',1000000:'백만원'})[r.unit]}${std?' (표준재무제표, 당해 1년)':''}`])};
+  const r=parseRows(std?stdSplit(txtRows(t)):txtRows(t),num('lastYear')||2025,sy);applyImport(r.byYear,[`붙여넣기: ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',1000000:'백만원'})[r.unit]}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${std?' (표준재무제표, 당해 1년)':''}`])};
 
 /* ===== 입력 채우기·저장 ===== */
 function fill(d){
@@ -1256,6 +1266,49 @@ fill(saved||SAMPLE);
   var V = '3.11.174', O = { cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + V + '/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + V + '/standard_fonts/' };
   var _need = needPdf, wrap = null;
   needPdf = async function(){ var lib = await _need(); if (!wrap) wrap = Object.create(lib, { getDocument: { value: function(o){ return lib.getDocument(Object.assign({}, O, o)); } } }); return wrap; };
+})();
+</script>
+
+<script>
+/* 12/9 단장 «스캔본 글자 인식이 너무 오래 걸린다» — 정확도는 그대로 두고 속도만:
+   A) 글자 인식 도구를 파일마다 새로 켜지 않고 한 번 켜서 계속 쓴다 (2분 쉬면 끈다)
+   B) 여러 쪽을 동시에 인식한다 (컴퓨터 코어 수에 맞춰 2~4개)
+   그림 크기(가로 2,480) · 흑백 처리 · 10쪽 제한 · 결과 모양은 원래 ocrPdf 와 같다 */
+(function(){ if (typeof ocrPdf !== 'function' || typeof needPdf !== 'function' || typeof loadJs !== 'function') return;
+  var POOL = null, N = 0, idle = null;
+  async function pool(want, onp){
+    clearTimeout(idle);
+    if (!window.Tesseract) await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    if (!POOL) { POOL = Tesseract.createScheduler(); N = 0; }
+    var n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1, want));
+    if (N < n) { onp('글자 인식 도구 준비 중… (처음 한 번은 한국어 사전을 받느라 시간이 걸려요)');
+      var add = []; for (var i = N; i < n; i++) add.push(Tesseract.createWorker('kor+eng')); (await Promise.all(add)).forEach(function(w){ POOL.addWorker(w); }); N = n; }
+    return POOL;
+  }
+  function rest(){ clearTimeout(idle); idle = setTimeout(function(){ var p = POOL; POOL = null; N = 0; if (p) { try { p.terminate(); } catch (e) {} } }, 120000); }
+  ocrPdf = async function(buf, onp){
+    onp = onp || function(){};
+    var lib = await needPdf(), doc = await lib.getDocument({ data: buf }).promise, total = doc.numPages;
+    if (total > 10) throw new Error('스캔본이 ' + total + '쪽이라 글자 인식을 건너뛰었어요 (10쪽까지). 재무상태표·손익계산서 쪽만 따로 저장해 넣어 주세요');
+    var sch = await pool(total, onp), done = 0, jobs = [];
+    try {
+      for (var p = 1; p <= total; p++) {
+        var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
+        var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+        for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+        ctx.putImageData(im, 0, 0);
+        onp('글자 인식 중… ' + done + '/' + total + '쪽');
+        jobs.push(sch.addJob('recognize', cv).then(function(r){ done++; onp('글자 인식 중… ' + done + '/' + total + '쪽'); return r.data.text; }));
+      }
+      var texts = await Promise.all(jobs), rows = [];
+      texts.forEach(function(tx, k){ rows.push([PAGE + (k + 1)]); String(tx || '').split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
+      return rows;
+    } catch (e) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } throw e; }
+    finally { rest(); }
+  };
 })();
 </script>
 <style>

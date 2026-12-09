@@ -462,7 +462,23 @@ async function gmSay(text, done, onStart){
   for (const q of reqs) { const r = await q; if (my !== gen) return; if (!pl.add(r)) break; }
   pl.end();
 }
-function hush(){ gen++; GS.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); GS.srcs = []; try { speechSynthesis.cancel(); } catch (e) {} try { nowAudio && nowAudio.pause(); } catch (e) {} nowAudio = null; }
+/* 12/9 단장 «대답이 늦어 현실감이 떨어진다»: 스페이스바를 떼면 대표가 대답을 떠올리며 내는 짧은 «음…» 소리를 먼저 튼다 (같은 대표 목소리로 미리 만들어 둔 것).
+   실제 대답은 그 뒤 2~3초에 이어진다. 아주 짧게 말했을 때(1.5초 미만)는 틀지 않는다 */
+const HUM = { bufs: [], src: null, i: 0 };
+function fillLoad(){
+  HUM.bufs = []; if (!c.actx || !isPT() || isLive()) return;
+  const base = /rp-live\.html/.test(location.pathname) ? 'rp-live/img/fill/' : 'img/fill/', ag = Number($('age').value) || 55;
+  const slot = ($('cast').value.charAt(0) === 'f' ? 'f' : 'm') + (ag < 40 ? '30' : '50');
+  ['um'].forEach(k => fetch(base + slot + '_' + k + '.wav').then(x => x.ok ? x.arrayBuffer() : null).then(ab => ab ? c.actx.decodeAudioData(ab) : null).then(b => { if (b) HUM.bufs.push(b); }).catch(() => {}));
+}
+function fillPlay(dur){
+  if (!HUM.bufs.length || !c.actx || dur < 1.5) return;
+  try { const a = c.actx, s = a.createBufferSource(), g = a.createGain(); s.buffer = HUM.bufs[HUM.i++ % HUM.bufs.length]; g.gain.value = 0.7 + Math.random() * 0.15; s.playbackRate.value = 0.96 + Math.random() * 0.08;   /* 매번 똑같이 들리지 않게 크기·빠르기를 조금씩 다르게 */
+    s.connect(g); g.connect(a.destination); if (c.mix) { try { g.connect(c.mix); } catch (e) {} }
+    s.start(a.currentTime + 0.25 + Math.random() * 0.2); HUM.src = s; s.onended = () => { if (HUM.src === s) HUM.src = null; }; } catch (e) {}
+}
+function fillStop(){ try { HUM.src && HUM.src.stop(); } catch (e) {} HUM.src = null; }
+function hush(){ fillStop(); gen++; GS.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); GS.srcs = []; try { speechSynthesis.cancel(); } catch (e) {} try { nowAudio && nowAudio.pause(); } catch (e) {} nowAudio = null; }
 
 /* ---------- 대화 엔진 ---------- */
 const c = { on: false, s: 'idle', rec: null, base: '', text: '', silT: null, fillT: null, t0: 0, tick: null, turnStart: 0, stream: null, mr: null, chunks: [], url: '', actx: null, an: null, raf: 0, ear: false, cap: false, id: 0 };
@@ -606,7 +622,7 @@ async function pttSend(mr){
   const my = c.id, dur = (Date.now() - P.t) / 1000, b = new Blob(P.chunks, { type: mr.mimeType || 'audio/webm' });
   if (!c.on || my !== c.id) return;
   if (dur < 0.6 || b.size < 1500) return cstate('listen', '너무 짧았어요. 버튼을 누르고 다시 말씀해 주세요.');
-  cstate('think', '받아쓰는 중…'); c.tUp = performance.now();
+  cstate('think', '받아쓰는 중…'); c.tUp = performance.now(); fillPlay(dur);
   const mime = (b.type || 'audio/webm').split(';')[0];
   let r; try {
     if (EP.charAt(0) === '/') r = await fetch(EP + '/stt', { method: 'POST', headers: { 'Content-Type': mime }, body: b }).then(x => x.json());
@@ -798,7 +814,7 @@ async function start(){
     c.actx = c.actx || new (window.AudioContext || window.webkitAudioContext)(); if (c.actx.state === 'suspended') await c.actx.resume();
     c.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     c.an = c.actx.createAnalyser(); c.an.fftSize = 512; c.actx.createMediaStreamSource(c.stream).connect(c.an);
-    c.mix = null; if (isLive() || isPT()) { c.mix = c.actx.createMediaStreamDestination(); c.actx.createMediaStreamSource(c.stream).connect(c.mix); }   /* 실시간 대화형은 내 목소리와 대표 목소리를 함께 녹음 */
+    c.mix = null; if (isLive() || isPT()) { c.mix = c.actx.createMediaStreamDestination(); c.actx.createMediaStreamSource(c.stream).connect(c.mix); } fillLoad();   /* 실시간 대화형은 내 목소리와 대표 목소리를 함께 녹음 */
     if ($('cRec').checked && window.MediaRecorder) { c.mr = new MediaRecorder(c.mix ? c.mix.stream : c.stream); c.mr.ondataavailable = e => { if (e.data.size) c.chunks.push(e.data); }; }
   } catch (e) { c.stream = null; c.an = null; c.mr = null; }   /* 마이크 녹음이 안 돼도 대화는 계속 */
   for (const n of [3, 2, 1]) { if (!c.on) return; const el = $('cNum'); el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); await new Promise(r => setTimeout(r, 950)); }

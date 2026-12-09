@@ -2583,6 +2583,13 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
 (function(){ if (typeof renderDx !== 'function' || typeof aiEndpoint !== 'function') return;
   var CACHE = {}, BUSY = false, AUTO = null, FAILED = {};   /* 12/9 단장: 단추를 누르지 않아도 진단이 나오면 자동으로 분석한다 (같은 입력은 한 번만, 실패한 입력은 다시 두드리지 않음) */
   function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  var REDO = 0;
+  function tags(text){   /* 끝의 <순위>…</순위> <미룸>…</미룸> 을 떼어 내고 컨셉 이름을 목록과 맞춘다 */
+    var names = CONCEPTS.map(function(k){ return k.name; }), fix = function(x){ x = String(x).trim(); if (!x) return ''; if (names.indexOf(x) >= 0) return x;
+      var y = names.filter(function(n){ return n.replace(/\s/g, '').indexOf(x.replace(/\s/g, '').replace(/\(.*$/, '')) === 0; }); return y.length === 1 ? y[0] : ''; };
+    var get = function(tag){ var m = String(text).match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')); return m ? m[1].split('|').map(fix).filter(Boolean) : []; };
+    var rank = get('순위').filter(function(x, i, a){ return a.indexOf(x) === i; }).slice(0, 3), defer = get('미룸').filter(function(x){ return rank.indexOf(x) < 0; });
+    return { rank: rank, defer: defer, text: String(text).replace(/<(순위|미룸)>[\s\S]*?<\/(순위|미룸)>/g, '').replace(/\n{3,}/g, '\n\n').trim() }; }
   function md(s){   /* 제목(##) · 목록(- / 1.) · 굵게(**) 만 */
     var out = [], list = '';
     var close = function(){ if (list) { out.push('</' + list + '>'); list = ''; } };
@@ -2607,10 +2614,10 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     return { action: 'analyze', pass: (typeof TP === 'function' ? TP() : ''),
       facts: { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel, style: c.style },
       flags: flags.slice(0, 25), rs: rs.slice(0, 8), notes: notes.slice(0, 6000),
-      rule: { dx: (L.dx || []).slice(0, 6).map(function(k){ return { name: k.name, why: (k.sig || []).map(function(x){ return strip(x[1]); }).join(' · ').slice(0, 160) }; }),
+      rule: { dx: ((typeof diagnose === 'function' && diagnose.__base) || L.dx || []).slice(0, 6).map(function(k){ return { name: k.name, why: (k.sig || []).map(function(x){ return strip(x[1]); }).join(' · ').slice(0, 160) }; }),
         issues: IS.filter(function(i){ return i.lv === 'r' || i.lv === 'o'; }).slice(0, 8).map(function(i){ return { name: i.name, line: strip(i.line) }; }), hint: hint.map(strip).slice(0, 10) },
       concepts: CONCEPTS.map(function(k){ return k.name; }) }; }
-  function keyOf(p){ var s = JSON.stringify([p.facts, p.flags, p.notes, p.rule.dx.map(function(x){ return x.name; })]), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + h; }
+  function keyOf(p){ var s = JSON.stringify([p.facts, p.flags, p.notes]),   /* 순위는 넣지 않는다 — AI 분석에 맞춰 순위가 바뀌어도 같은 입력으로 본다 */ h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + h; }
   function draw(){ var host = document.getElementById('t-dx'); if (!host || !last || !last.c) return; var old = host.querySelector('.aian'); if (old) old.remove();
     var p; try { p = payload(); } catch (e) { return; } var k = keyOf(p), hit = CACHE[k], hasNotes = p.notes.trim().length >= 10;
     var old2 = null; if (!hit) { try { old2 = JSON.parse(localStorage.getItem('ai-an:' + String(last.c.co || '').trim()) || 'null'); } catch (e) {} if (old2 && old2.text) { hit = old2.text; if (old2.k === k) CACHE[k] = hit; } }
@@ -2619,21 +2626,30 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     box.innerHTML = '<h3>AI 분석 <span class="badge acc">숫자 + 업체 이야기를 함께 읽어요</span></h3>' +
       '<div class="muted">아래 규칙 진단은 숫자와 체크한 신호만 봅니다. AI 분석은 «업체 이야기»에 적은 대표 성향 · 가족 · 건강 · 특이사항까지 읽고 이 업체에 맞춰 씁니다.' + (hasNotes ? '' : ' <b>업체 이야기를 적으면 훨씬 맞아져요.</b>') + '</div>' +
       '<div class="muted">숫자와 업체 이야기가 AI(Claude)로 전달됩니다. 상호 · 대표 이름은 보내지 않습니다. 세무 처리는 세무사 검토 사항, 금액은 가입설계서 기준입니다.</div>' +
+      (REDO ? '<div class="muted" style="color:#1f7a4d"><b>AI 분석에 맞춰 아래 진단 순위 · 스크립트 · 제안을 다시 만들었어요.</b></div>' : '') +
       '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : (hasNotes ? 'AI로 분석하기 (15초쯤)' : '이야기 없이 지금 분석하기')) + '</button> <span class="muted aimsg">' + (stale ? '아래는 지난번 분석이에요. 입력을 바꿨으면 다시 분석해 주세요.' : '') + '</span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
     host.insertBefore(box, host.firstChild);
+    /* 12/9 단장: «반영하고 다시 돌리기»와 «다시 분석하기»가 겹친다 → 분석이 있으면 단추를 숨긴다. 다시 분석은 업체 이야기를 고치고 «반영하고 다시 돌리기»로.
+       단추는 이야기가 없을 때(«이야기 없이 지금 분석하기»)와 실패했을 때(«다시 시도»)만 보인다 */
+    if (hit || (hasNotes && !FAILED[k])) box.querySelector('.aibtn').style.display = 'none';
+    if (FAILED[k]) box.querySelector('.aibtn').textContent = '다시 시도';
     box.querySelector('.aibtn').onclick = async function(){ if (BUSY) return; var msg = box.querySelector('.aimsg'), btn = this;
       var ep = await aiEndpoint(); if (!ep) { msg.textContent = '사이트에서 열었을 때 쓸 수 있어요.'; return; }
-      BUSY = true; btn.disabled = true; msg.textContent = '분석하는 중… (15초쯤)';
+      delete FAILED[k]; BUSY = true; btn.disabled = true; msg.textContent = '분석하는 중… (15초쯤)';
       try { var r = await fetch(ep, { method: 'POST', body: JSON.stringify(p) }).then(function(x){ return x.json(); });
-        if (!r || !r.ok) { FAILED[k] = 1; msg.textContent = (r && r.error) || 'AI 분석을 하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
-        else { CACHE[k] = r.text; window.__aiAnalysis = { k: k, text: r.text, t: Date.now() }; try { localStorage.setItem('ai-an:' + String(last.c.co || '').trim(), JSON.stringify({ k: k, t: Date.now(), text: r.text })); } catch (e) {} try { if (window.__aiSpread) window.__aiSpread(); } catch (e) {} msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.textContent = '다시 분석하기'; }
-      } catch (e) { FAILED[k] = 1; msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+        if (!r || !r.ok) { FAILED[k] = 1; btn.style.display = ''; btn.textContent = '다시 시도'; msg.textContent = (r && r.error) || 'AI 분석을 하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+        else { var tg = tags(r.text); r.text = tg.text; CACHE[k] = r.text; window.__aiAnalysis = { k: k, text: r.text, t: Date.now() };
+          try { localStorage.setItem('ai-an:' + String(last.c.co || '').trim(), JSON.stringify({ k: k, t: Date.now(), text: r.text, rank: tg.rank, defer: tg.defer, sig: (window.__aiSig ? window.__aiSig(last.c) : '') })); } catch (e) {}
+          /* 규칙 진단 순위가 AI 분석과 어긋나면(1순위가 다르거나 미룬 컨셉이 위에 있으면) AI 순위에 맞춰 진단 · 스크립트 · 제안을 다시 만든다 */
+          try { var top3 = (last.dx || []).slice(0, 3).map(function(x){ return x.name; });
+            if (tg.rank.length && typeof run === 'function' && (top3[0] !== tg.rank[0] || tg.defer.some(function(n){ return top3.indexOf(n) >= 0; }))) { REDO = 1; run(); } } catch (e) {} try { if (window.__aiSpread) window.__aiSpread(); } catch (e) {} msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.style.display = 'none'; }
+      } catch (e) { FAILED[k] = 1; btn.style.display = ''; btn.textContent = '다시 시도'; msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
       BUSY = false; btn.disabled = false;
       if (!document.body.contains(box)) { try { draw(); } catch (e) {} } };   /* 분석하는 사이 입력이 바뀌어 칸이 새로 그려졌으면 그 입력으로 다시 */
     /* 자동 분석: 진단이 그려지고 2초 동안 더 바뀌지 않으면 시작. 예시 화면(?sample) · 사이트 밖 · 넣은 것이 거의 없을 때는 하지 않는다 */
     clearTimeout(AUTO);
     /* 12/9 단장: 업체 이야기(정성)를 적기 전에 먼저 분석해 버리던 것 → 이야기를 적은 뒤에만 자동 분석. 이야기 없이 보려면 단추를 누른다 */
-    if (!hasNotes && !CACHE[k] && !BUSY) box.querySelector('.aimsg').innerHTML = '<b>«업체 이야기»를 적고 «반영하고 다시 돌리기»를 누르면</b> 그 내용까지 읽고 자동으로 분석해요. (이야기 없이 숫자만으로 보려면 왼쪽 단추)';
+    if (!hasNotes && !CACHE[k] && !BUSY) box.querySelector('.aimsg').innerHTML = '<b>«업체 이야기»를 적고 «분석하기»를 누르면</b> 그 내용까지 읽고 AI가 자동으로 분석해요. (이야기 없이 숫자만으로 보려면 왼쪽 단추)';
     if (hasNotes && !CACHE[k] && !FAILED[k] && !/[?&]sample=/.test(location.search)) {
       if (!BUSY) box.querySelector('.aimsg').textContent = (stale ? '입력이 바뀌어 ' : '') + '곧 자동으로 분석해요…';
       AUTO = setTimeout(function(){ var b = document.querySelector('#t-dx .aian .aibtn'); if (b && !BUSY) b.click(); }, 2000); }
@@ -2670,6 +2686,27 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
   if (typeof renderPC === 'function') { var _pc = renderPC; renderPC = function(){ var r = _pc.apply(this, arguments); try { pc(); } catch (e) {} return r; }; }
   window.__aiSpread = function(){ try { ap(); } catch (e) {} try { pc(); } catch (e) {} };
   try { window.__aiSpread(); } catch (e) {}
+})();
+</script>
+
+<script>
+/* 12/9 단장 «AI 분석은 법인전환 안 한다는데 아래 진단 1순위는 법인전환 — 상충된다»:
+   AI 분석이 끝에 붙여 준 순위(<순위>)와 미룰 컨셉(<미룸>)을 기억해 두고, 같은 입력이면 규칙 진단의 순위를 그에 맞춘다.
+   AI 1~3순위가 맨 위, 미룬 컨셉은 맨 아래. 스크립트 · PC · 상품 힌트는 이 순위(1순위 컨셉)로 만들어진다. */
+(function(){ if (typeof diagnose !== 'function' || typeof CONCEPTS === 'undefined') return;
+  window.__aiSig = function(c){ var s = JSON.stringify([c.notes, c.k1, c.k2, c.k3, c.obs, c.goal, c.sales, c.profit, c.age, c.form, c.kids, c.heir, c.ind]), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 's' + h; };
+  var _d = diagnose;
+  diagnose = function(c){ var base = _d.apply(this, arguments); diagnose.__base = base;
+    try { var o = JSON.parse(localStorage.getItem('ai-an:' + String((c && c.co) || '').trim()) || 'null');
+      if (!o || !o.rank || !o.rank.length || o.sig !== window.__aiSig(c)) return base;
+      var by = {}; base.forEach(function(k){ by[k.name] = k; });
+      var out = [], used = {}, defer = {}, topSc = base[0] ? base[0].sc : 5; (o.defer || []).forEach(function(n){ defer[n] = 1; });
+      o.rank.forEach(function(nm, i){ var k = by[nm]; if (!k) { var def = CONCEPTS.filter(function(x){ return x.name === nm; })[0]; if (!def) return; k = Object.assign({}, def, { sig: [], sc: 0 }); }
+        out.push(Object.assign({}, k, { sig: [[0, '<b>AI 분석 ' + (i + 1) + '순위</b> · 숫자와 업체 이야기를 함께 읽고 정했어요']].concat(k.sig || []), sc: Math.max(k.sc, topSc) + (o.rank.length - i), ai: i + 1 })); used[nm] = 1; });
+      base.forEach(function(k){ if (!used[k.name] && !defer[k.name]) out.push(k); });
+      base.forEach(function(k){ if (!used[k.name] && defer[k.name]) out.push(Object.assign({}, k, { sig: [[0, '<span class="badge warn">AI 분석: 뒤로 미룸</span> 업체 이야기와 맞지 않아 순위를 내렸어요']].concat(k.sig || []), sc: 0, aiDefer: true })); });
+      return out.length ? out : base;
+    } catch (e) { return base; } };
 })();
 </script>
 <style>
@@ -2753,28 +2790,40 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     return POOL;
   }
   function rest(){ clearTimeout(idle); idle = setTimeout(function(){ var p = POOL; POOL = null; N = 0; if (p) { try { p.terminate(); } catch (e) {} } }, 120000); }
+  /* 12/9 단장 «8/9쪽에서 멈췄다»: 한 쪽이 오래 걸리면 전체가 멈춘 것처럼 보이고, 90초를 넘기면 그 파일을 통째로 버렸다.
+     → ① 쪽마다 40초까지만 기다리고 넘어간다 ② 전체 70초가 되면 그때까지 읽은 쪽만으로 끝낸다(통째로 버리지 않음)
+       ③ 그림을 한꺼번에 다 그려 두지 않고 인식할 차례에 그린다(메모리) ④ 두 도구가 같이 돌므로 동시 인식 수를 코어의 절반까지로 */
   ocrPdf = async function(buf, onp){
     onp = onp || function(){};
     var lib = await needPdf(), doc = await lib.getDocument({ data: buf }).promise, total = doc.numPages;
     if (total > 10) throw new Error('스캔본이 ' + total + '쪽이라 글자 인식을 건너뛰었어요 (10쪽까지). 재무상태표·손익계산서 쪽만 따로 저장해 넣어 주세요');
-    var sch = await pool(total, onp), done = 0, jobs = [];
-    try {
-      for (var p = 1; p <= total; p++) {
-        var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
-        var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-        var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
-        for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
-        ctx.putImageData(im, 0, 0);
-        onp('글자 인식 중… ' + done + '/' + total + '쪽');
-        jobs.push(sch.addJob('recognize', cv).then(function(r){ done++; onp('글자 인식 중… ' + done + '/' + total + '쪽'); return r.data.text; }));
-      }
-      var texts = await Promise.all(jobs), rows = [];
-      texts.forEach(function(tx, k){ rows.push([PAGE + (k + 1)]); String(tx || '').split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
-      return rows;
-    } catch (e) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } throw e; }
-    finally { rest(); }
+    var t0 = Date.now(), BUDGET = 70000, PAGE_MAX = 40000;
+    var want = Math.max(1, Math.min(3, Math.floor(((navigator.hardwareConcurrency || 4) - 1) / 2), total));
+    var sch = await pool(want, onp), texts = new Array(total), done = 0, next = 1, skipped = [], stuck = false;
+    var draw = async function(p){
+      var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
+      var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+      for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+      ctx.putImageData(im, 0, 0); return cv; };
+    var say = function(){ onp('글자 인식 중… ' + done + '/' + total + '쪽' + (skipped.length ? ' (' + skipped.length + '쪽은 오래 걸려 건너뜀)' : '')); };
+    var runner = async function(){
+      while (next <= total) { var p = next++;
+        if (Date.now() - t0 > BUDGET) { skipped.push(p); continue; }
+        try { var cv = await draw(p), left = Math.max(3000, Math.min(PAGE_MAX, BUDGET - (Date.now() - t0)));
+          var r = await Promise.race([sch.addJob('recognize', cv), new Promise(function(_, no){ setTimeout(function(){ no(new Error('slow')); }, left); })]);
+          texts[p - 1] = r.data.text; cv.width = cv.height = 0; }
+        catch (e) { skipped.push(p); stuck = true; }
+        done++; say(); } };
+    try { say(); var rs = []; for (var k = 0; k < N; k++) rs.push(runner()); await Promise.all(rs); }
+    finally { if (stuck) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } } else rest(); }
+    var rows = [], got = 0;
+    texts.forEach(function(tx, k){ if (tx == null) return; got++; rows.push([PAGE + (k + 1)]); String(tx).split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
+    if (!got) throw new Error('글자 인식이 오래 걸려 건너뛰었어요. 글자가 있는 PDF나 엑셀로 넣어 주세요');
+    if (skipped.length) { try { console.warn('[ocr] 건너뛴 쪽', skipped.sort(function(a, b){ return a - b; })); } catch (e) {} }
+    return rows;
   };
 })();
 </script>

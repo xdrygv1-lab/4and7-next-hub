@@ -1309,28 +1309,40 @@ fill(saved||SAMPLE);
     return POOL;
   }
   function rest(){ clearTimeout(idle); idle = setTimeout(function(){ var p = POOL; POOL = null; N = 0; if (p) { try { p.terminate(); } catch (e) {} } }, 120000); }
+  /* 12/9 단장 «8/9쪽에서 멈췄다»: 한 쪽이 오래 걸리면 전체가 멈춘 것처럼 보이고, 90초를 넘기면 그 파일을 통째로 버렸다.
+     → ① 쪽마다 40초까지만 기다리고 넘어간다 ② 전체 70초가 되면 그때까지 읽은 쪽만으로 끝낸다(통째로 버리지 않음)
+       ③ 그림을 한꺼번에 다 그려 두지 않고 인식할 차례에 그린다(메모리) ④ 두 도구가 같이 돌므로 동시 인식 수를 코어의 절반까지로 */
   ocrPdf = async function(buf, onp){
     onp = onp || function(){};
     var lib = await needPdf(), doc = await lib.getDocument({ data: buf }).promise, total = doc.numPages;
     if (total > 10) throw new Error('스캔본이 ' + total + '쪽이라 글자 인식을 건너뛰었어요 (10쪽까지). 재무상태표·손익계산서 쪽만 따로 저장해 넣어 주세요');
-    var sch = await pool(total, onp), done = 0, jobs = [];
-    try {
-      for (var p = 1; p <= total; p++) {
-        var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
-        var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-        var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
-        for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
-        ctx.putImageData(im, 0, 0);
-        onp('글자 인식 중… ' + done + '/' + total + '쪽');
-        jobs.push(sch.addJob('recognize', cv).then(function(r){ done++; onp('글자 인식 중… ' + done + '/' + total + '쪽'); return r.data.text; }));
-      }
-      var texts = await Promise.all(jobs), rows = [];
-      texts.forEach(function(tx, k){ rows.push([PAGE + (k + 1)]); String(tx || '').split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
-      return rows;
-    } catch (e) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } throw e; }
-    finally { rest(); }
+    var t0 = Date.now(), BUDGET = 70000, PAGE_MAX = 40000;
+    var want = Math.max(1, Math.min(3, Math.floor(((navigator.hardwareConcurrency || 4) - 1) / 2), total));
+    var sch = await pool(want, onp), texts = new Array(total), done = 0, next = 1, skipped = [], stuck = false;
+    var draw = async function(p){
+      var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
+      var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+      for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+      ctx.putImageData(im, 0, 0); return cv; };
+    var say = function(){ onp('글자 인식 중… ' + done + '/' + total + '쪽' + (skipped.length ? ' (' + skipped.length + '쪽은 오래 걸려 건너뜀)' : '')); };
+    var runner = async function(){
+      while (next <= total) { var p = next++;
+        if (Date.now() - t0 > BUDGET) { skipped.push(p); continue; }
+        try { var cv = await draw(p), left = Math.max(3000, Math.min(PAGE_MAX, BUDGET - (Date.now() - t0)));
+          var r = await Promise.race([sch.addJob('recognize', cv), new Promise(function(_, no){ setTimeout(function(){ no(new Error('slow')); }, left); })]);
+          texts[p - 1] = r.data.text; cv.width = cv.height = 0; }
+        catch (e) { skipped.push(p); stuck = true; }
+        done++; say(); } };
+    try { say(); var rs = []; for (var k = 0; k < N; k++) rs.push(runner()); await Promise.all(rs); }
+    finally { if (stuck) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } } else rest(); }
+    var rows = [], got = 0;
+    texts.forEach(function(tx, k){ if (tx == null) return; got++; rows.push([PAGE + (k + 1)]); String(tx).split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
+    if (!got) throw new Error('글자 인식이 오래 걸려 건너뛰었어요. 글자가 있는 PDF나 엑셀로 넣어 주세요');
+    if (skipped.length) { try { console.warn('[ocr] 건너뛴 쪽', skipped.sort(function(a, b){ return a - b; })); } catch (e) {} }
+    return rows;
   };
 })();
 </script>

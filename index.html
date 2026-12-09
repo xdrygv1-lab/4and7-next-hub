@@ -664,7 +664,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
   <h1>사용법</h1>
   <p class="lede">업체 자료(<b>세무조정계산서 PDF</b>) 하나만 넣으면 아래 네 가지가 다 됩니다.</p>
   <div class="use4">
-    <a href="#go"><i>1 · 자료 넣고 돌리기</i><b>업체 분석</b><span>재무제표·법인세·소득세 신고서 PDF·엑셀을 넣고 «돌리기». 보고서와 제안 준비가 같이 나와요.</span></a>
+    <a href="#go"><i>1 · 자료 넣고 돌리기</i><b>업체 분석</b><span>재무제표·법인세·소득세 신고서 PDF·엑셀을 넣고, 아는 것을 고른 뒤 «분석하기». 보고서와 제안 준비가 같이 나와요.</span></a>
     <a href="#go"><i>2 · 아는 것만 고르기</i><b>더 맞게 고르기</b><span>관계·대표 나이·알고 있는 것만 누르고 «다시 돌리기». 안 골라도 돼요.</span></a>
     <a href="#tool-rplive"><i>3 · 연습</i><b>롤플레이</b><span>AI 대표님과 말로 미팅 연습. 끝나면 고칠 점이 나와요. 노트북 크롬에서 이어폰 끼고.</span></a>
     <a href="#tool-uw"><i>4 · 금액</i><b>재정심사</b><span>원수사별로 가입할 수 있는 금액. 업체 분석에서 «재정심사 한도 확인»을 누르면 숫자가 넘어가요.</span></a>
@@ -952,11 +952,11 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
       <div class="btnrow" style="margin:8px 0 0"><label class="btn p">파일 고르기<input type="file" id="goFile" multiple hidden accept=".pdf,.xlsx,.xls,.csv,.txt,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><label class="btn">폴더 고르기<input type="file" id="goDir" webkitdirectory multiple hidden></label><span class="small">또는 여기로 끌어다 놓기</span></div>
       <div id="goList" class="golist"></div>
     </div>
-    <div class="brrow"><input id="goCo" placeholder="상호명 (선택)" style="flex:1;min-width:160px"><button class="btn p" id="goRun" type="button">돌리기</button><button class="btn" id="goNew" type="button">새 업체</button></div>
+    <div class="brrow"><input id="goCo" placeholder="상호명 (선택)" style="flex:1;min-width:160px"><button class="btn p" id="goRun" type="button" hidden>돌리기</button><button class="btn" id="goNew" type="button">새 업체</button></div>
     <p class="small" id="goMsg"></p>
   </div></div>
-  <div class="gostep" id="goS2" hidden><span class="gn">2</span><div class="gob">
-    <details id="goS2d"><summary class="go2sum"><b>더 맞게 고르기</b> <span class="small">사업 형태·관계·나이·알고 있는 것 · 아는 것만, 안 골라도 돼요</span></summary>
+  <div class="gostep" id="goS2"><span class="gn">2</span><div class="gob">
+    <details id="goS2d" open><summary class="go2sum"><b>더 맞게 고르기</b> <span class="small">사업 형태·관계·나이·알고 있는 것 · 업체 이야기 · 아는 것만 적고 아래 «분석하기»를 누르세요</span></summary>
     <div class="go2">
       <div><span class="glab">업종</span><div class="gseg" data-k="ind"><button type="button" data-v="제조">제조</button><button type="button" data-v="건설">건설</button><button type="button" data-v="도소매">도소매</button><button type="button" data-v="음식숙박">음식·숙박</button><button type="button" data-v="서비스">서비스</button><button type="button" data-v="병의원">병의원</button><button type="button" data-v="전문직">전문직</button><button type="button" data-v="부동산임대">부동산임대</button><button type="button" data-v="IT연구">IT·연구</button><button type="button" data-v="기타">기타</button></div></div>
       <div><span class="glab">사업 형태</span><div class="gseg" data-k="form_"><button type="button" data-v="개인">개인사업자</button><button type="button" data-v="법인">법인</button></div></div>
@@ -969,7 +969,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <textarea id="go_notes" rows="3" placeholder="예) 대표 고민: 공장 이전 / 회사 강점: 대기업 납품 / 가족: 아들이 입사 2년차"></textarea>
     <div class="brrow" style="margin:4px 0 0;align-items:center"><label class="btn" style="cursor:pointer">자료 올리기<input id="goStFile" type="file" multiple accept=".pdf,.txt,.md,.csv,.xlsx,.xls,.docx,.pptx" hidden></label><span class="small" id="goStMsg">회사 소개서·기사·미팅 메모·PPT·스크립트(PDF·워드·PPT·엑셀·글 파일)를 올리면 글을 읽어 위 칸에 붙여요. 파일은 밖으로 안 나가요.</span></div>
     <div id="goResOut" class="small" hidden style="margin-top:8px;border:1px solid var(--line,#d5dbe5);border-radius:10px;padding:10px 12px;background:var(--panel);white-space:pre-wrap;max-height:260px;overflow:auto"></div>
-    <div class="btnrow"><button class="btn p" id="goAgain" type="button">반영하고 다시 돌리기</button><button class="btn" id="goRes2" type="button">회사 정보 찾기 (인터넷)</button><button class="btn" id="goSave" type="button">저장</button><span class="small" id="goSv"></span><span class="small" id="goMsg2"></span></div></details>
+    <div class="btnrow"><button class="btn p" id="goAgain" type="button">분석하기</button><button class="btn" id="goRes2" type="button">회사 정보 찾기 (인터넷)</button><button class="btn" id="goSave" type="button">저장</button><span class="small" id="goSv"></span><span class="small" id="goMsg2"></span></div></details>
     <details id="goEd"><summary class="go2sum"><b>숫자 고치기</b> <span class="small">상담용 · 세전이익 3년 · 순자산 · 부동산 시가 · 지분율 · 이익 증가율</span></summary>
     <p class="small" style="margin:6px 0">자료에서 읽은 숫자를 상담에 맞게 바꿔 다시 계산해요. 고친 칸은 보고서에 «상담용으로 고친 값»으로 표시되고, 언제든 자료 값으로 되돌릴 수 있어요.</p>
     <div class="goedb" id="goEdBox"></div>
@@ -1808,7 +1808,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   const list=()=>{$('#goList').innerHTML=FILES.map((f,i)=>`<span class="gchip">${esc(f.name)}<button type="button" data-i="${i}" aria-label="빼기">×</button></span>`).join('')};
   $('#goList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){FILES.splice(+b.dataset.i,1);list()}});
   const add=fl=>{const a=[...fl].filter(f=>OK.test(f.name)&&!FILES.some(g=>g.name===f.name&&g.size===f.size)),bad=[...fl].filter(f=>!OK.test(f.name));FILES=FILES.concat(a);list();
-    msg.textContent=bad.length?`${bad.map(f=>f.name).join(', ')}: PDF·엑셀·사진(jpg·png)만 읽어요. 한글(hwp)은 PDF로 저장해서 넣어 주세요.`:(FILES.length?`${FILES.length}개 넣었어요. «돌리기»를 누르세요.`:'')};
+    msg.textContent=bad.length?`${bad.map(f=>f.name).join(', ')}: PDF·엑셀·사진(jpg·png)만 읽어요. 한글(hwp)은 PDF로 저장해서 넣어 주세요.`:(FILES.length?`${FILES.length}개 넣었어요. 아래 «더 맞게 고르기»를 적고 «분석하기»를 누르세요.`:'')};
   $('#goFile').onchange=e=>{add(e.target.files);e.target.value=''};
   /* 12/9 단장 «폴더째 넣기»: 폴더를 고르거나 끌어다 놓으면 하위 폴더까지 읽을 수 있는 파일(PDF · 엑셀 · 사진 · 글)만 골라 넣는다.
      숨김 파일 · 임시 파일(~$ · .DS_Store)은 뺀다. 재무제표 · 신고서 · 등기부 · 주주명부처럼 이름으로 알 수 있는 것부터, 30개까지 */
@@ -1817,7 +1817,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
     const rank=f=>{const i=FPRI.findIndex(r=>r.test(f.name));return i<0?FPRI.length:i};ok.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,'ko'));
     const take=ok.slice(0,30),over=ok.length-take.length;add(take);
     if(!ok.length){msg.textContent='이 폴더에 읽을 수 있는 파일(PDF · 엑셀 · 사진)이 없어요.';return}
-    msg.textContent=`폴더에서 ${take.length}개를 넣었어요.`+(skip?` 읽을 수 없는 파일 ${skip}개는 뺐어요.`:'')+(over?` 파일이 많아 ${over}개는 넣지 않았어요(30개까지).`:'')+' «돌리기»를 누르세요.'};
+    msg.textContent=`폴더에서 ${take.length}개를 넣었어요.`+(skip?` 읽을 수 없는 파일 ${skip}개는 뺐어요.`:'')+(over?` 파일이 많아 ${over}개는 넣지 않았어요(30개까지).`:'')+' 아래 «분석하기»를 누르세요.'};
   $('#goDir').onchange=e=>{addFolder(e.target.files);e.target.value=''};
   const walk=async ent=>{if(!ent)return[];if(ent.isFile)return[await new Promise(r=>ent.file(r,()=>r(null)))].filter(Boolean);
     if(!ent.isDirectory)return[];const rd=ent.createReader(),out=[];for(;;){const part=await new Promise(r=>rd.readEntries(r,()=>r([])));if(!part.length)break;for(const x of part)out.push(...await walk(x))}return out};
@@ -1875,7 +1875,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
       if(gs)ex.push(`상호를 보고 «${gs}»로 넣었어요. 다르면 «더 맞게 고르기»에서 바꿔 주세요.`);
       if(((apEl('ind')||{}).value||'기타')==='기타')ex.push('업종을 못 읽었어요. «더 맞게 고르기»에서 업종을 골라 주세요.');
       if(ex.length)$('#goS2d').open=true;
-      msg.innerHTML=`<b>${esc(nm||'업체')}</b> 1차 결과가 나왔어요. 아래 컨셉 진단을 보세요. «더 맞게 고르기»를 펼쳐 아는 것만 고르면 더 맞게 바뀌어요.`+ex.map(x=>`<br>· ${esc(x)}`).join('')}
+      msg.innerHTML=`<b>${esc(nm||'업체')}</b> 자료를 읽었어요. 아래 컨셉 진단을 보세요. «더 맞게 고르기»를 고치고 «분석하기»를 다시 누르면 결과가 바뀌어요.`+ex.map(x=>`<br>· ${esc(x)}`).join('')}
     catch(e){msg.textContent='돌리지 못했어요: '+(e.message||e)}
     clearInterval(prog);busy=false;$('#goRun').disabled=false};
   /* ---- 저장: 아이디로 들어왔으면 서버(어느 기기에서든 이어서), 아니면 이 브라우저 ---- */
@@ -1913,7 +1913,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
       if(data.ap)w.write(data.ap);Object.entries(data.f3||{}).forEach(([k,v])=>{const e=d.getElementById(k);if(e)e.value=v});const fa=d.getElementById('fs3Apply');if(fa&&Object.keys(data.f3||{}).length)fa.click();
       const cw=frCa.contentWindow;cw.__impReset&&cw.__impReset();if(data.ca&&cw.fill){cw.fill(data.ca);try{cw.render&&cw.render()}catch(e){}}
       FILES=[];list();$('#goCo').value=co;LASTCO=co;apRun();try{const x=d.querySelector('.tab[data-t="dx"]');if(x)x.click()}catch(e){}showRD();s2fill();
-      $('#goS2').hidden=false;$('#goOut').hidden=false;$('#goFr').classList.add('shown');setTimeout(fit,300);EDB=data.edBase||edRead();EDN=data.ed||[];edDraw();msg.innerHTML=`<b>${esc(co)}</b> · 저장된 시점부터 이어서 엽니다. 바꾼 뒤 «반영하고 다시 돌리기»를 누르면 다시 저장돼요.`}
+      $('#goS2').hidden=false;$('#goOut').hidden=false;$('#goFr').classList.add('shown');setTimeout(fit,300);EDB=data.edBase||edRead();EDN=data.ed||[];edDraw();msg.innerHTML=`<b>${esc(co)}</b> · 저장된 시점부터 이어서 엽니다. 바꾼 뒤 «분석하기»를 누르면 다시 저장돼요.`}
     catch(e){msg.textContent='불러오지 못했어요: '+(e.message||e)}};
   $('#goSaved').addEventListener('click',e=>{const l=e.target.closest('[data-ld]'),x=e.target.closest('[data-dl]');if(l)restore(l.dataset.ld);
     if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지우기?';return}const co=x.dataset.dl;DEAL._L=null;DEAL._G={};
@@ -1929,7 +1929,23 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   $('#goRun').onclick=()=>run().then(()=>{if(!$('#goS2').hidden)setTimeout(saveNow,1500)});
   $('#go_birth').addEventListener('input',()=>{if($('#go_birth').value.length===10)$('#go_birth').dispatchEvent(new Event('change'))});
   $('#go_birth').addEventListener('change',()=>{const bd=apEl('birth');if(!bd)return;bd.value=$('#go_birth').value;bd.dispatchEvent(new Event('input',{bubbles:true}));$('#go_age').value=(apEl('age')||{}).value||'';$('#go_ageOut').textContent=(apEl('ageOut')||{}).textContent||''});
-  $('#goAgain').onclick=()=>{s2apply();showRD();setTimeout(saveNow,800);$('#goMsg2').textContent='반영했어요. 아래 결과가 바뀌었어요.';setTimeout(fit,300)};
+  /* 12/9 단장 «자료 넣기 · 더 맞게 고르기를 처음부터 둘 다 두고, 한 번에 분석하기»:
+     «분석하기» 하나로 ① 새로 넣은 자료가 있으면 읽고 ② 2번 칸에 적은 것(업종 · 관계 · 나이 · 신호 · 업체 이야기)을 반영해 진단한다.
+     자료를 읽으면 2번 칸이 자료 값으로 다시 채워지므로, 누르기 전에 내가 적은 것을 기억해 두었다가 그 위에 덮어쓴다(내가 적은 것이 우선). */
+  const s2snap=()=>({seg:[...document.querySelectorAll('.gseg')].map(x=>[x.dataset.k,(x.querySelector('button.on')||{dataset:{}}).dataset.v||'']),
+    age:$('#go_age').value,birth:$('#go_birth').value,kids:$('#go_kids').value,notes:$('#go_notes').value,sig:[...document.querySelectorAll('#goSig [data-s].on')].map(b=>b.dataset.s)});
+  const s2restore=sn=>{document.querySelectorAll('.gseg').forEach(x=>{const v=(sn.seg.find(a=>a[0]===x.dataset.k)||[])[1];if(v)x.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
+    if(sn.birth)$('#go_birth').value=sn.birth;if(sn.age)$('#go_age').value=sn.age;if(sn.kids!=='')$('#go_kids').value=sn.kids;if(sn.notes.trim())$('#go_notes').value=sn.notes;
+    document.querySelectorAll('#goSig [data-s]').forEach(b=>{if(sn.sig.includes(b.dataset.s))b.classList.add('on')})};
+  $('#goAgain').onclick=async()=>{if(busy)return;const sn=s2snap(),fresh=FILES.some(f=>!RUNF.has(f))||$('#goOut').hidden,m2=$('#goMsg2');
+    if(fresh){const co=$('#goCo').value.trim();if(!FILES.length&&!co){m2.textContent='위에 자료 파일을 넣거나 상호명을 적어 주세요.';return}
+      $('#goAgain').disabled=true;m2.textContent='분석하는 중… 자료를 읽고 있어요.';try{await run()}finally{$('#goAgain').disabled=false}
+      if($('#goOut').hidden){m2.textContent='';return}   /* 읽지 못했으면 위 안내를 그대로 둠 */
+      s2restore(sn)}
+    s2apply();showRD();setTimeout(saveNow,800);m2.textContent=fresh?'분석했어요. 아래 결과를 보세요.':'반영했어요. 아래 결과가 바뀌었어요.';setTimeout(fit,300)};
+  /* 처음 열었을 때도 2번 칸의 «알고 있는 것» 단추가 보이게 (이어서 여는 업체가 없을 때만 빈 카드로 채움) */
+  (async()=>{try{await ready(frAp,'#fsFile');if(!$('#goOut').hidden||$('#goSig').children.length)return;let cur='';try{cur=localStorage.getItem('deal-cur')||''}catch(e){}
+    if(!cur){try{frAp.contentWindow.__blankCard&&frAp.contentWindow.__blankCard()}catch(e){}}s2fill()}catch(e){}})();
   /* 12/9 상권: 회사 정보 찾기(유료) 결과를 그 자리에서 보이게 + 업체 이야기에 자료 올리기 */
   $('#goRes2').onclick=()=>{const co=$('#goCo').value.trim()||((apEl('co')||{}).value||'').trim(),k=apEl('crmCo'),b=apEl('resBtn'),rm=apEl('resMsg');if(!co){$('#goMsg2').textContent='상호명을 먼저 적어 주세요.';return}
     if(k)k.value=co;if(!b)return;if(rm)rm.textContent='';b.click();$('#goMsg2').textContent='회사 정보를 찾는 중이에요 (1분쯤). 다 찾으면 바로 아래에 보여 드려요.';
@@ -1940,10 +1956,11 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
         if(!t){msg2.textContent=`«${f.name}»에서 글을 못 읽었어요 (스캔본이면 핵심만 직접 적어 주세요).`;continue}
         if(t.length>4000)t=t.slice(0,4000)+' …(앞 4000자만)';ta.value=(ta.value?ta.value.trim()+'\n\n':'')+`[자료: ${f.name}]\n`+t;ok++}
       catch(err){msg2.textContent=`«${f.name}»을 읽지 못했어요. PDF·워드·PPT·엑셀·글 파일만 돼요.`}}
-    if(ok){msg2.textContent=`자료 ${ok}개를 업체 이야기에 붙였어요. «반영하고 다시 돌리기»를 누르면 분석에 들어가요.`}};
-  $('#goNew').onclick=async()=>{FILES=[];list();try{localStorage.removeItem('deal-cur')}catch(e){}$('#goCo').value='';msg.textContent='새 업체를 넣으세요.';$('#goS2').hidden=true;$('#goOut').hidden=true;$('#goFr').classList.remove('shown');
+    if(ok){msg2.textContent=`자료 ${ok}개를 업체 이야기에 붙였어요. «분석하기»를 누르면 분석에 들어가요.`}};
+  $('#goNew').onclick=async()=>{FILES=[];list();try{localStorage.removeItem('deal-cur')}catch(e){}$('#goCo').value='';msg.textContent='새 업체를 넣으세요.';$('#goOut').hidden=true;$('#goMsg2').textContent='';$('#goFr').classList.remove('shown');
     LASTCO='';EDB=null;EDN=[];try{const w=frAp.contentWindow,d=await ready(frAp,'#fsFile');w.setExt&&w.setExt(null);w.__fsReset&&w.__fsReset();if(w.__blankCard)w.__blankCard();else{const r=d.getElementById('reset');if(r)r.click()}const c=apEl('co');if(c)c.value='';apRun()}catch(e){}
-    try{const w=frCa.contentWindow,d=await ready(frCa,'#impFile');w.__impReset&&w.__impReset();if(w.__blank)w.__blank();else{const b=d.getElementById('btnClear');if(b)b.click()}}catch(e){}};
+    try{const w=frCa.contentWindow,d=await ready(frCa,'#impFile');w.__impReset&&w.__impReset();if(w.__blank)w.__blank();else{const b=d.getElementById('btnClear');if(b)b.click()}}catch(e){}
+    try{s2fill()}catch(e){}};   /* 12/9: 새 업체를 눌러도 2번 칸은 비워서 그대로 보여 줌 */
 }
 document.addEventListener('input',e=>{const el=e.target;if(!el||!el.hasAttribute||!el.hasAttribute('data-ymd'))return;const d=el.value.replace(/\D/g,'').slice(0,8),v=d.slice(0,4)+(d.length>4?'-'+d.slice(4,6):'')+(d.length>6?'-'+d.slice(6,8):'');if(el.value!==v)el.value=v},true);   /* 날짜 칸: 1965-08-12 */
 /* ---------- 관리자 홈 (11/23) ---------- */
@@ -2391,7 +2408,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
       <div class="hscont">${o?`<a class="btn p" href="${FLOW[at].h}">이어서 하기: ${E(o.co)} · ${E(FLOW[at].t)} →</a><a class="btn" href="#deals">업체 현황판</a>`:'<a class="btn p" href="#go">첫 업체 넣고 시작하기 →</a>'}</div>`;
     box.onclick=e=>{const b=e.target.closest('[data-href]');if(b)location.hash=b.dataset.href}}
   function manualFix(){const u=$1('#main .use4');if(!u||u.dataset.hs)return;u.dataset.hs=1;const le=u.previousElementSibling;if(le&&le.classList.contains('lede'))le.innerHTML='업체 하나를 <b>업체 분석 → AP 단계 → PC 단계</b> 순서로 가져갑니다. 왼쪽 메뉴의 1 · 2 · 3번과 같은 순서예요.';
-    u.innerHTML=`<a href="#go"><i>1 · 업체 분석</i><b>자료 넣고 돌리기</b><span>재무제표·신고서 PDF·엑셀을 넣고 «돌리기». 컨셉 진단과 보고서가 나오고, 상호명을 적으면 저장돼요.</span></a>
+    u.innerHTML=`<a href="#go"><i>1 · 업체 분석</i><b>자료 넣고 돌리기</b><span>재무제표·신고서 PDF·엑셀을 넣고, 아는 것과 업체 이야기를 적은 뒤 «분석하기». 컨셉 진단과 보고서가 나오고, 상호명을 적으면 저장돼요.</span></a>
       <a href="#ap"><i>2 · AP 단계 (첫 미팅)</i><b>준비 → 미팅 → 기록</b><span>저장한 업체를 불러와 스크립트를 보고 롤플레이로 연습해요. 미팅 뒤에는 대표님 답을 적고 재정심사를 미리 봅니다.</span></a>
       <a href="#pc"><i>3 · PC 단계 (제안)</i><b>제안 준비 → 심사 → 결과</b><span>AP에서 들은 답으로 PC 스크립트와 제안자료를 만들고, 연습 · 금액 심사를 거쳐 청약 결과를 남겨요.</span></a>
       <a href="#rptrain"><i>언제든</i><b>RP 연습</b><span>실제 업체 없이 무작위 업체나 내가 설계한 업체로 롤플레이만 연습해요. 노트북 크롬에서 이어폰을 끼고 하세요.</span></a>`}

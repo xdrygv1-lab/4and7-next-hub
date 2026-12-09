@@ -605,14 +605,14 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     try{localStorage.setItem(K,t);sessionStorage.setItem('g47s','1');localStorage.setItem('g47keep',document.getElementById('g47k').checked?'1':'0')}catch(e){}g.style.display='none';try{location.reload()}catch(e){}})});
 })();</script>
 
-<div class="skinbar" id="skinbar" role="group" aria-label="디자인 시안">디자인 골라 보기:
+<div class="skinbar" id="skinbar" style="display:none" role="group" aria-label="디자인 시안">디자인 골라 보기:
  <button type="button" data-k="">A 지금</button><button type="button" data-k="b">B 네이비·골드</button><button type="button" data-k="c">C 크림·테라코타</button><button type="button" data-k="d">D 화이트·블루</button><button type="button" data-k="e">E 세이지 그린</button>
 </div>
 <script>
 (function(){
   var r=document.documentElement,k='';
   try{k=localStorage.getItem('hub-skin')||''}catch(e){}  /* 12/9 단장님 시안 G 를 처음부터 (끝에서 켜지면 옛 화면이 먼저 보임) */
-  try{if(!localStorage.getItem('hub-skin-g1'))k='g'}catch(e){}
+  k='g';   /* 12/9 상권 «디자인 골라보기 없애라»: 단장님 시안 G 하나로 */
   function set(v){
     if(v){r.setAttribute('data-skin',v);r.setAttribute('data-theme','light')}else{r.removeAttribute('data-skin');r.removeAttribute('data-theme')}
     document.querySelectorAll('#skinbar button').forEach(function(b){b.classList.toggle('on',b.dataset.k===v)});

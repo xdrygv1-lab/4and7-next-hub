@@ -1247,6 +1247,17 @@ fill(saved||SAMPLE);
   const esc2=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   upd();setInterval(upd,1200)})();
 </script>
+
+<script>
+/* 12/9 단장 «PDF를 스크린샷(글자 인식)이 아니라 PDF 그대로 읽게»:
+   세무 프로그램·등기소 PDF는 한글 글자표(CMap)를 PDF 밖에서 찾아 쓰는 글꼴이 많다. 글자표 위치를 알려 주지 않으면 글자가 0자로 읽혀
+   스캔본으로 잘못 보고 느린 글자 인식(쪽당 5~15초)으로 넘어갔다 → 글자표·기본 글꼴 위치를 알려 준다 (시험: 0자 → 전부 읽힘, 0.25초) */
+(function(){ if (typeof needPdf !== 'function') return;
+  var V = '3.11.174', O = { cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + V + '/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + V + '/standard_fonts/' };
+  var _need = needPdf, wrap = null;
+  needPdf = async function(){ var lib = await _need(); if (!wrap) wrap = Object.create(lib, { getDocument: { value: function(o){ return lib.getDocument(Object.assign({}, O, o)); } } }); return wrap; };
+})();
+</script>
 <style>
 .ex4{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line,#dde);border-radius:12px;display:grid;gap:6px}
 .ex4 b{font-size:14px}.ex4 .r{display:flex;flex-wrap:wrap;gap:6px}

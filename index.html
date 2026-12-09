@@ -759,10 +759,10 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 <template id="tpl-branch">
   <h1>우리 지점원 관리</h1>
   <p class="lede">지점원 전체가 카드로 보이고 이름을 누르면 그 사람의 <b>보험 MBTI</b>와 <b>업체 분석</b>, <b>업체별로 어디까지 갔는지</b>(업체 분석 · AP · PC · 결과)가 보여요. 위 칸에 이름과 휴대폰 뒤 4자리만 넣으면 아이디가 바로 만들어져요.</p>
-  <div class="card brlog" id="brPwRow"><div class="brrow"><select id="brSel"><option value="">지점 고르기</option></select><input id="brPass" type="password" placeholder="지점장 비밀번호" autocomplete="off"><button class="btn p" id="brOpen">열기</button></div><p class="small" id="brMsg"></p></div>
+  <div class="card brlog" id="brPwRow" style="display:none"><div class="brrow"><select id="brSel"><option value="">지점 고르기</option></select><input id="brPass" type="password" placeholder="지점장 비밀번호" autocomplete="off"><button class="btn p" id="brOpen">열기</button></div><p class="small" id="brMsg"></p></div>
   <div id="brMem"></div>
   <div id="brOut"></div>
-  <details class="card adm brlog" style="margin-top:18px"><summary><b>지점 만들기 · 비밀번호 바꾸기 (운영진)</b></summary>
+  <details class="card adm brlog" style="display:none"><summary><b>지점 만들기 · 비밀번호 바꾸기 (운영진)</b></summary>
     <p class="small">4&amp;7 운영진이 같이 관리합니다. 맨 앞 칸에 <b>운영진 비밀번호</b>(지점장 보기 공통 비밀번호)를 넣고, 지점 이름과 그 지점장 비밀번호(4~30자)를 정하세요. 같은 이름으로 다시 넣으면 비밀번호만 바뀝니다. 넣은 비밀번호는 저장하지 않아요.</p>
     <div class="brrow"><input id="adTok" type="password" placeholder="운영진 비밀번호 (또는 관리자 키)" autocomplete="off"><input id="adName" placeholder="지점 이름 (예: 광주지점)"><input id="adPass" type="password" placeholder="지점장 비밀번호" autocomplete="off"><button class="btn" id="adAdd">만들기·바꾸기</button><button class="btn" id="adDel">이 지점 빼기</button></div>
     <div class="brrow"><input id="adMgr" type="password" placeholder="새 운영진 비밀번호 (관리자 키로만)" autocomplete="off"><button class="btn" id="adMgrSet">운영진 비밀번호 정하기</button></div><p class="small" id="adMsg"></p></details>

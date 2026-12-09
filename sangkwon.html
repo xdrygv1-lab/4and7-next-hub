@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noai,noimageai">
+<title>상권 개인</title>
+<style>
+@font-face{font-family:Pretendard;src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:100 900}
+:root{--bg:#f4f6fb;--card:#fff;--fg:#14203a;--mut:#5d6a85;--line:#dde3ef;--nav:#0f1f3d;--acc:#2f6bff;--acc2:#e8efff;--a:#0e7a55;--b:#b4520a}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1426;--card:#121d35;--fg:#e6ecf8;--mut:#93a1bf;--line:#24324f;--nav:#08101f;--acc:#6e9bff;--acc2:#1b2b52;--a:#4fd1a1;--b:#f0a35e;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{background:var(--nav);color:#fff;padding:18px max(16px,env(safe-area-inset-left))}
+header h1{margin:0;font-size:20px;letter-spacing:-.01em}header p{margin:2px 0 0;color:#b8c4dd;font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left));background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav a{padding:6px 12px;border-radius:8px;color:var(--mut);text-decoration:none;font-weight:600;font-size:14px}nav a.on{background:var(--acc2);color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px;min-width:0}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:16px 0 6px}.mut{color:var(--mut);font-size:13px}
+ul{padding-left:18px;margin:6px 0}li{margin:3px 0}
+.who{display:inline-block;font-size:12px;font-weight:700;padding:0 7px;border-radius:6px;margin-right:4px}.who.a{background:#e3f6ee;color:var(--a)}.who.b{background:#fdeedf;color:var(--b)}
+@media (prefers-color-scheme:dark){.who.a{background:#123a2d}.who.b{background:#3d2a14}}
+.lock{max-width:380px;margin:60px auto}.lock input{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);margin:10px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:9px;padding:10px 16px;background:var(--acc);color:#fff;cursor:pointer}button.s{background:var(--acc2);color:var(--acc);padding:6px 12px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+.sk{display:grid;grid-template-columns:260px 1fr;gap:14px}@media (max-width:760px){.sk{grid-template-columns:1fr}}
+.list{max-height:70vh;overflow:auto}.list button{display:block;width:100%;text-align:left;background:none;color:var(--fg);font-weight:500;padding:7px 9px;border-radius:7px}
+.list button.on{background:var(--acc2);color:var(--acc);font-weight:700}.list b{font-size:11px;color:var(--b);margin-left:4px}
+.md{overflow-wrap:anywhere}.md pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;font-size:13px}.md code{font-size:13px}
+.md table{border-collapse:collapse;display:block;overflow-x:auto}.md td,.md th{border:1px solid var(--line);padding:4px 8px;font-size:13px}
+textarea{width:100%;min-height:120px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg)}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;margin-top:10px;font-size:14px}
+input.q{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:8px}
+iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.grid a{display:block;padding:14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--fg);background:var(--card)}.grid a span{display:block;color:var(--mut);font-size:13px}
+</style></head><body>
+<header><h1>상권 개인</h1><p id="hd">비밀번호로 엽니다 · 내용은 잠겨 있어 비밀번호 없이는 읽을 수 없어요</p></header>
+<div id="lockv" class="lock card"><h2>상권 개인</h2><p class="mut">상권 비밀번호를 넣어 주세요.</p>
+<form id="lf"><input id="pw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호"><button>열기</button></form><p id="lm" class="mut"></p></div>
+<nav id="nv" hidden><a href="#now">오늘 바뀐 것</a><a href="#todo">남은 일</a><a href="#skills">내 스킬</a><a href="#style">내 스타일</a><a href="#learn">보험슈퍼맨·학습</a><a href="#admin">관리자</a><a href="#tools">허브 도구</a></nav>
+<main id="mv" hidden></main>
+<script>
+const EP='https://script.google.com/macros/s/AKfycbyIF7r-0sSli3iIURIsnNQRefQU1lBbLo0iGA7lcraRYIlM-atbwNc-skKfC9dgU3nM2Q/exec';
+const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let D=null,cur=null;
+function md(t){t=String(t||'').replace(/^---[\s\S]*?\n---\n/,'');const L=t.split('\n');let o='',inC=false,inL=false,tb=[];
+ const il=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+ const flushT=()=>{if(tb.length){o+='<table>'+tb.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r)).map(r=>'<tr>'+r.replace(/^\||\|$/g,'').split('|').map(c=>'<td>'+il(c.trim())+'</td>').join('')+'</tr>').join('')+'</table>';tb=[]}};
+ for(const l of L){if(/^```/.test(l)){flushT();if(inL){o+='</ul>';inL=false}o+=inC?'</pre>':'<pre>';inC=!inC;continue}if(inC){o+=esc(l)+'\n';continue}
+  if(/^\s*\|/.test(l)){tb.push(l.trim());continue}flushT();
+  let m;if(m=/^(#{1,4})\s+(.*)/.exec(l)){if(inL){o+='</ul>';inL=false}const n=Math.min(4,m[1].length+1);o+=`<h${n}>${il(m[2])}</h${n}>`}
+  else if(m=/^\s*(?:[-*]|\d+\.)\s+(.*)/.exec(l)){if(!inL){o+='<ul>';inL=true}o+='<li>'+il(m[1])+'</li>'}
+  else if(!l.trim()){if(inL){o+='</ul>';inL=false}}else{if(inL){o+='</ul>';inL=false}o+='<p>'+il(l)+'</p>'}}
+ flushT();if(inL)o+='</ul>';if(inC)o+='</pre>';return o}
+async function openDat(pw){const r=await fetch('sangkwon.dat?t='+Date.now());if(!r.ok)throw new Error('잠긴 묶음을 못 불러왔어요');const f=await r.json();
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(f.salt),iterations:f.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(f.iv)},key,b64(f.ct));
+ const txt=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw').value;if(!pw)return;$('#lm').textContent='여는 중…';
+ try{D=await openDat(pw);$('#pw').value='';$('#lockv').hidden=true;$('#nv').hidden=false;$('#mv').hidden=false;$('#hd').textContent='묶음 '+D.at+' 기준 · 한 시간마다 새로 잠가 올림';go()}
+ catch(err){$('#lm').textContent=err.name==='OperationError'?'비밀번호가 맞지 않아요.':(err.message||'열지 못했어요.')}});
+const V={
+ now:()=>'<div class="card"><h2>상권 · 단장님 업데이트</h2><p class="mut">공동 원본 기록과 사이트 이야기에서 · 최근 3주</p>'+D.days.map(([d,rows])=>'<h3>'+esc(d)+'</h3><ul>'+rows.map(([t,w,s])=>'<li><span class="who '+(w==='단장님'?'b':'a')+'">'+esc(w)+'</span> '+(t?esc(t)+' ':'')+esc(s)+'</li>').join('')+'</ul>').join('')+'</div>',
+ todo:()=>'<div class="card"><h2>남은 일</h2><p class="mut">검수 목록의 4&amp;7 줄</p><ul>'+D.todo.map(([a,b,c,m])=>'<li><b>'+esc(a)+'</b> '+esc(b)+'<br><span class="mut">끝날 '+esc(c)+' · '+esc(m)+'</span></li>').join('')+'</ul></div>',
+ skills:()=>`<div class="sk"><div class="card"><input class="q" id="sq" placeholder="스킬 찾기"><div class="list" id="sl"></div></div><div class="card md" id="sd"></div></div>`,
+ style:()=>'<div class="card md"><h2>내 스타일</h2><p class="mut">모든 방 공통 지침 · 스킬을 실행할 때 이 스타일이 같이 들어가요</p>'+md(D.style)+'</div>',
+ learn:()=>D.learn.map(x=>'<div class="card md"><p class="mut">'+esc(x.name)+'</p>'+md(x.text)+'</div>').join('')||'<div class="card">학습 자료가 없어요.</div>',
+ admin:()=>'<div class="card"><h2>관리자 화면</h2><p class="mut">허브 관리자 화면 그대로 · 관리자 키를 넣으면 관리 메뉴가 열려요</p></div><iframe src="index.html?admin#manage" title="관리자"></iframe>',
+ tools:()=>'<div class="grid">'+[['index.html','실제 허브','지점원이 보는 첫 화면'],['index.html?admin#manage','관리자','관리 메뉴'],['login.html','아이디 로그인','개인 아이디 전용 입구'],['tools/calc-hub.html','상담 계산기','보험나이 · 증여 · 상속 · 연금 · 달러'],['index.html#calcs','계산기 모음','허브 계산기 전체']].map(([h,a,b])=>`<a href="${h}" target="_blank" rel="noopener"><b>${a}</b><span>${b}</span></a>`).join('')+'</div>'};
+function go(){if(!D)return;const h=(location.hash||'#now').slice(1),k=V[h]?h:'now';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));$('#mv').innerHTML=V[k]();if(k==='skills')skInit()}
+addEventListener('hashchange',go);
+function skInit(){const draw=q=>{$('#sl').innerHTML=D.skills.filter(s=>!q||(s.name+s.desc).toLowerCase().includes(q)).map(s=>`<button data-n="${esc(s.name)}" class="${cur===s.name?'on':''}">${esc(s.name)}${s.my?'<b>4&amp;7</b>':''}</button>`).join('')};
+ draw('');$('#sq').addEventListener('input',e=>draw(e.target.value.trim().toLowerCase()));
+ $('#sl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.n;draw($('#sq').value.trim().toLowerCase());show()});
+ if(!cur)cur=(D.skills.find(s=>s.my)||D.skills[0]).name;draw('');show()}
+function show(){const s=D.skills.find(x=>x.name===cur);if(!s)return;
+ $('#sd').innerHTML=`<h2>${esc(s.name)}</h2><p class="mut">${esc(s.desc)}</p>
+ <div class="card" style="background:var(--bg)"><b>이 스킬로 실행해 보기</b><p class="mut">내 스타일과 이 스킬 지침을 같이 넣어 Claude 가 답해요. 파일 읽기·프로그램 실행 단계는 «PC 클로드에서 할 일»로 따로 적어 줘요. 주민번호 같은 개인정보는 넣지 마세요.</p>
+ <textarea id="si" placeholder="예: OO정밀 개인사업자 매출 12억 대표 50세 AP 스크립트 만들어 줘"></textarea><p><button id="sr">실행</button> <span class="mut" id="sm"></span></p><div class="out" id="so" hidden></div></div>
+ ${s.refs.length?'<p class="mut">딸린 파일 '+s.refs.length+'개: '+s.refs.map(esc).join(' · ')+'</p>':''}<div>${md(s.body)}</div>`;
+ $('#sr').onclick=async()=>{const input=$('#si').value.trim();if(!input){$('#sm').textContent='시킬 내용을 적어 주세요.';return}
+  $('#sr').disabled=true;$('#sm').textContent='Claude 가 쓰는 중… 30초쯤 걸려요';$('#so').hidden=true;
+  try{const r=await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'skrun',runkey:D.runkey,skill:s.body,style:D.style,input})});const j=await r.json();
+   if(j.ok){$('#so').textContent=j.text;$('#so').hidden=false;$('#sm').textContent='끝'}else $('#sm').textContent=j.error||'실패했어요.'}
+  catch(e){$('#sm').textContent='서버에 연결하지 못했어요.'}finally{$('#sr').disabled=false}}}
+</script></body></html>

@@ -2599,10 +2599,14 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     var hint = []; try { hint = productHint(c, L.top) || []; } catch (e) {}
     var flags = []; try { document.querySelectorAll('input[id^=f_]:checked').forEach(function(e){ flags.push(strip((e.closest('label') || {}).textContent || '')); }); } catch (e) {}
     var rs = []; try { document.querySelectorAll('.rs:checked').forEach(function(e){ rs.push(strip((e.closest('label') || {}).textContent || '')); }); } catch (e) {}
-    var notes = [clean(c.notes), c.k1, c.k2, c.k3, c.obs ? '관찰: ' + c.obs : '', c.goal ? '대표 목표: ' + c.goal : ''].filter(Boolean).map(clean).join('\n');
+    /* 12/9 상권 «올린 자료도 보내되 가림 처리»: 서버가 개인정보를 보면 거절하므로 주민번호·사업자번호·전화·메일을 먼저 지우고,
+       회사 정보 찾기(인터넷 공개 정보)도 함께 보냄 */
+    var mask = function(s){ return String(s || '').replace(/\d{6}\s*-\s*[1-8][\d*]{6}/g, '[주민번호 지움]').replace(/\d{3}\s*-\s*\d{2}\s*-\s*\d{5}/g, '[사업자번호 지움]')
+      .replace(/01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g, '[전화 지움]').replace(/\b0(?:2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[전화 지움]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[메일 지움]'); };
+    var notes = [clean(c.notes), c.k1, c.k2, c.k3, c.obs ? '관찰: ' + c.obs : '', c.goal ? '대표 목표: ' + c.goal : '', c.bizinfo ? '[인터넷 공개 정보]\n' + String(c.bizinfo).slice(0, 1500) : ''].filter(Boolean).map(clean).map(mask).join('\n');
     return { action: 'analyze', pass: (typeof TP === 'function' ? TP() : ''),
       facts: { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel, style: c.style },
-      flags: flags.slice(0, 25), rs: rs.slice(0, 8), notes: notes.slice(0, 4000),
+      flags: flags.slice(0, 25), rs: rs.slice(0, 8), notes: notes.slice(0, 6000),
       rule: { dx: (L.dx || []).slice(0, 6).map(function(k){ return { name: k.name, why: (k.sig || []).map(function(x){ return strip(x[1]); }).join(' · ').slice(0, 160) }; }),
         issues: IS.filter(function(i){ return i.lv === 'r' || i.lv === 'o'; }).slice(0, 8).map(function(i){ return { name: i.name, line: strip(i.line) }; }), hint: hint.map(strip).slice(0, 10) },
       concepts: CONCEPTS.map(function(k){ return k.name; }) }; }

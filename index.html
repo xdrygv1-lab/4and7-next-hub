@@ -1245,9 +1245,11 @@ async function storyFileText(f){const n=f.name.toLowerCase();
     for(const p of names){const x=await z.file(p).async('string');out.push((/^ppt/.test(p)?'[장 '+(p.match(/\d+/)||[''])[0]+'] ':'')+x.replace(/<\/(w:p|a:p)>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'"))}
     return out.join('\n')}
   return rpFileText(f)}
+/* showGo 밖에서도 컨셉 진단 칸을 읽게 (apEl 은 showGo 안에만 있음) */
+const apE=id=>{try{return document.getElementById('frAp').contentDocument.getElementById(id)}catch(e){return null}};
 /* 회사 정보 찾기 결과(보고서의 회사 공개 정보 칸)를 업체 분석 화면에도 보여 줌 */
-function showRes(open){const box=$('#goResOut');if(!box)return;const bi=((apEl('bizinfo')||{}).value||''),i=bi.indexOf('[인터넷 조사');if(i<0){box.hidden=true;return}
-  const src=(apEl('resSrc')||{}).innerHTML||'';box.innerHTML='<b>회사 정보 찾기 결과</b> <span class="small">(사실과 다르면 보고서 «회사 공개 정보» 칸에서 고쳐 주세요)</span>\n'+esc(bi.slice(i))+(src?'\n'+src:'');box.hidden=false;if(open){const d=$('#goS2d');if(d)d.open=true}}
+function showRes(open){const box=$('#goResOut');if(!box)return;const bi=((apE('bizinfo')||{}).value||''),i=bi.indexOf('[인터넷 조사');if(i<0){box.hidden=true;return}
+  const src=(apE('resSrc')||{}).innerHTML||'';box.innerHTML='<b>회사 정보 찾기 결과</b> <span class="small">(사실과 다르면 보고서 «회사 공개 정보» 칸에서 고쳐 주세요)</span>\n'+esc(bi.slice(i))+(src?'\n'+src:'');box.hidden=false;if(open){const d=$('#goS2d');if(d)d.open=true}}
 function alertMsg(t){const a=$('#brAct');if(a)a.innerHTML=`<p class="small" style="color:var(--warn,#b45309)">${esc(t||'하지 못했어요.')}</p>`}
 function bpInit(){const box=$('#bpBox');if(!box)return;const tok=()=>{try{return sessionStorage.getItem('hub-mg')||''}catch(e){return ''}};
   const go=x=>api({action:'adm',sub:'bossperm',mgr:tok(),token:tok(),...(x||{})}).then(j=>{if(!j||!j.ok){$('#bpMsg').textContent=(j&&j.error)||'';return j}['make','pw','del'].forEach(k=>{const c=box.querySelector(`[data-bp="${k}"]`);if(c)c.checked=!!j.perm[k]});return j});

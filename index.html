@@ -949,7 +949,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <div id="goDrop" class="godrop">
       <b>자료 넣기</b>
       <span class="small">재무제표 · 법인세 신고서(세무조정계산서) · 종합소득세 신고서 · 법인등기부 · 주주명부 · 감사보고서 · 사업자등록증 · 급여대장 · 계정별원장. PDF·엑셀·사진(jpg), 여러 개 한꺼번에</span>
-      <div class="btnrow" style="margin:8px 0 0"><label class="btn p">파일 고르기<input type="file" id="goFile" multiple hidden accept=".pdf,.xlsx,.xls,.csv,.txt,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><span class="small">또는 여기로 끌어다 놓기</span></div>
+      <div class="btnrow" style="margin:8px 0 0"><label class="btn p">파일 고르기<input type="file" id="goFile" multiple hidden accept=".pdf,.xlsx,.xls,.csv,.txt,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><label class="btn">폴더 고르기<input type="file" id="goDir" webkitdirectory multiple hidden></label><span class="small">또는 여기로 끌어다 놓기</span></div>
       <div id="goList" class="golist"></div>
     </div>
     <div class="brrow"><input id="goCo" placeholder="상호명 (선택)" style="flex:1;min-width:160px"><button class="btn p" id="goRun" type="button">돌리기</button><button class="btn" id="goNew" type="button">새 업체</button></div>
@@ -1802,7 +1802,18 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   const add=fl=>{const a=[...fl].filter(f=>OK.test(f.name)&&!FILES.some(g=>g.name===f.name&&g.size===f.size)),bad=[...fl].filter(f=>!OK.test(f.name));FILES=FILES.concat(a);list();
     msg.textContent=bad.length?`${bad.map(f=>f.name).join(', ')}: PDF·엑셀·사진(jpg·png)만 읽어요. 한글(hwp)은 PDF로 저장해서 넣어 주세요.`:(FILES.length?`${FILES.length}개 넣었어요. «돌리기»를 누르세요.`:'')};
   $('#goFile').onchange=e=>{add(e.target.files);e.target.value=''};
-  const z=$('#goDrop');['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add('over')}));['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('over')}));z.addEventListener('drop',e=>add(e.dataTransfer.files));
+  /* 12/9 단장 «폴더째 넣기»: 폴더를 고르거나 끌어다 놓으면 하위 폴더까지 읽을 수 있는 파일(PDF · 엑셀 · 사진 · 글)만 골라 넣는다.
+     숨김 파일 · 임시 파일(~$ · .DS_Store)은 뺀다. 재무제표 · 신고서 · 등기부 · 주주명부처럼 이름으로 알 수 있는 것부터, 30개까지 */
+  const FPRI=[/재무|결산|표준재무/,/세무조정|법인세|종합소득|신고/,/등기/,/주주|주식/,/감사/,/사업자/,/급여|원천/,/원장/];
+  const addFolder=fl=>{const all=[...fl].filter(f=>!/^(\.|~\$)/.test(f.name)),ok=all.filter(f=>OK.test(f.name)),skip=all.length-ok.length;
+    const rank=f=>{const i=FPRI.findIndex(r=>r.test(f.name));return i<0?FPRI.length:i};ok.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,'ko'));
+    const take=ok.slice(0,30),over=ok.length-take.length;add(take);
+    if(!ok.length){msg.textContent='이 폴더에 읽을 수 있는 파일(PDF · 엑셀 · 사진)이 없어요.';return}
+    msg.textContent=`폴더에서 ${take.length}개를 넣었어요.`+(skip?` 읽을 수 없는 파일 ${skip}개는 뺐어요.`:'')+(over?` 파일이 많아 ${over}개는 넣지 않았어요(30개까지).`:'')+' «돌리기»를 누르세요.'};
+  $('#goDir').onchange=e=>{addFolder(e.target.files);e.target.value=''};
+  const walk=async ent=>{if(!ent)return[];if(ent.isFile)return[await new Promise(r=>ent.file(r,()=>r(null)))].filter(Boolean);
+    if(!ent.isDirectory)return[];const rd=ent.createReader(),out=[];for(;;){const part=await new Promise(r=>rd.readEntries(r,()=>r([])));if(!part.length)break;for(const x of part)out.push(...await walk(x))}return out};
+  const z=$('#goDrop');['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add('over')}));['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('over')}));z.addEventListener('drop',async e=>{const its=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);if(its.some(x=>x.isDirectory)){const fl=[];for(const x of its)fl.push(...await walk(x));addFolder(fl)}else add(e.dataTransfer.files)});
   const feed=async(fr,sel,files)=>{const d=await ready(fr,sel),w=fr.contentWindow,inp=d.querySelector(sel);const dt=new w.DataTransfer();for(const f of files)dt.items.add(new w.File([new w.Uint8Array(await f.arrayBuffer())],f.name,{type:f.type,lastModified:f.lastModified}));inp.files=dt.files;
     inp.dispatchEvent(new w.Event('change',{bubbles:true}));const t0=Date.now();await sleep(300);while(inp.value!==''&&Date.now()-t0<240000)await sleep(400)};
   const apEl=id=>{try{return frAp.contentDocument.getElementById(id)}catch(e){return null}};

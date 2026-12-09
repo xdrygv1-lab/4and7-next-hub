@@ -2734,6 +2734,57 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
   };
 })();
 </script>
+
+<script>
+/* 12/9 단장 «서류마다 단위(원 · 천원 · 백만원)가 다르다»:
+   [컨셉 진단 도구] 단위 줄에서 억원 · 백만원 · 만원 · 천원 · 원을 모두 알아본다. 한 파일 안에서 쪽마다 단위가 바뀌면 나눠 읽어 합친다.
+     단위 줄이 없는데 매출 · 자산이 모두 3천만 원도 안 되게 읽히면 천원(또는 백만원) 단위로 보고 맞춘다(«추정»으로 알림).
+     읽은 단위를 파일마다 보여 준다. [분석 보고서 도구]는 이미 자동 판단 + 단위 고르기가 있어 억원 · 만원만 더 알아보게 한다. */
+(function(){
+  var U = [[/억\s*원/, 1e8, '억원'], [/백\s*만\s*원|百\s*萬|million/i, 1e6, '백만원'], [/십\s*만\s*원/, 1e5, '십만원'], [/만\s*원/, 1e4, '만원'], [/천\s*원|千\s*원|thousand/i, 1e3, '천원']];
+  var LAB = { 1: '원', 1e3: '천원', 1e4: '만원', 1e5: '십만원', 1e6: '백만원', 1e8: '억원' };
+  function unitOfLine(l){ for (var i = 0; i < U.length; i++) if (U[i][0].test(l)) return U[i][1]; return /원/.test(l) ? 1 : 0; }   /* 0 = 단위 글자가 없음 */
+  /* ---- 컨셉 진단 도구 ---- */
+  if (typeof unitFrom === 'function' && typeof parseRows === 'function' && typeof PAGE !== 'undefined') {
+    var LOG = [];
+    unitFrom = function(lines){ var u = lines.filter(function(l){ return /단\s*위/.test(l); }).join(' '); return unitOfLine(u) || 1; };
+    var _pr = parseRows;
+    parseRows = function(rows){
+      var segs = [], cur = { a: 0, u: null }, lastPage = 0;
+      for (var i = 0; i < rows.length; i++) { var t = rows[i].map(String).join(' ');
+        if (String(rows[i][0]).indexOf(PAGE) === 0) lastPage = i;
+        if (!/단\s*위/.test(t)) continue; var u = unitOfLine(t); if (!u) continue;
+        if (cur.u === null) cur.u = u;
+        else if (u !== cur.u) { var cut = lastPage > cur.a ? lastPage : i; segs.push({ a: cur.a, b: cut, u: cur.u }); cur = { a: cut, u: u }; } }
+      segs.push({ a: cur.a, b: rows.length, u: cur.u });
+      var res, self = this;
+      if (segs.length === 1) res = _pr.call(self, rows);
+      else { res = { cur: {}, prev: {}, corp: false };
+        segs.forEach(function(sg){ var r = _pr.call(self, rows.slice(sg.a, sg.b)); ['cur', 'prev'].forEach(function(w){ Object.keys(r[w] || {}).forEach(function(k){ if (res[w][k] == null) res[w][k] = r[w][k]; }); }); res.corp = res.corp || r.corp; }); }
+      var info = { name: window.__curFs || '', unit: segs.length > 1 ? segs.map(function(sg){ return LAB[sg.u] || '원'; }).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(' + ') : (LAB[segs[0].u] || ''), guessed: false, n: Object.keys(res.cur || {}).length };
+      if (segs.length === 1 && segs[0].u === null) { var c = res.cur || {}, big = Math.max(Math.abs(c.sales || 0), Math.abs(c.assets || 0), Math.abs(c.equity || 0));
+        if (big > 0 && big < 0.3 && (c.sales != null) && (c.assets != null || c.equity != null)) { var k = big * 1e3 >= 0.3 ? 1e3 : 1e6;
+          ['cur', 'prev'].forEach(function(w){ Object.keys(res[w] || {}).forEach(function(x){ if (typeof res[w][x] === 'number') res[w][x] *= k; }); });
+          info.unit = LAB[k]; info.guessed = true; }
+        else info.unit = '원 (단위 표시 없음)'; }
+      if (info.n) LOG.push(info);
+      return res; };
+    try { var _ab = File.prototype.arrayBuffer; File.prototype.arrayBuffer = function(){ window.__curFs = this.name; return _ab.apply(this, arguments); }; } catch (e) {}
+    if (typeof readFs === 'function') { var _rf = readFs; readFs = async function(files){ LOG = []; var r = await _rf.apply(this, arguments);
+      try { var m = document.getElementById('fsFileMsg'); if (m && LOG.length) { var esc2 = function(s){ return String(s).replace(/[&<>"]/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+          var d = document.createElement('div'); d.className = 'muted'; d.style.marginTop = '6px';
+          d.innerHTML = '<b>읽은 단위</b> · ' + LOG.map(function(x){ return esc2(x.name || '파일') + ': ' + (x.guessed ? '<span style="color:#c0392b">' + esc2(x.unit) + ' (추정 — 단위 표시가 없어 금액 크기로 맞췄어요. 원본과 맞춰 보세요)</span>' : esc2(x.unit)); }).join(' / ');
+          m.appendChild(d); } } catch (e) {}
+      return r; }; }
+    window.__fsUnitLog = function(){ return LOG.slice(); };
+  }
+  /* ---- 분석 보고서 도구 ---- */
+  if (typeof unitOf === 'function') { var _uo = unitOf; unitOf = function(rows){ var base = _uo.apply(this, arguments);
+    try { var L = rows.map(function(r){ return r.join(' '); }).filter(function(l){ return /단\s*위/.test(l); }).join(' ');
+      if (/억\s*원/.test(L)) return 1e8; if (/만\s*원/.test(L) && !/백\s*만\s*원|천\s*만\s*원/.test(L)) return 1e4; } catch (e) {}
+    return base; }; }
+})();
+</script>
 <style>
 .ex4{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line,#dde);border-radius:12px;display:grid;gap:6px}
 .ex4 b{font-size:14px}.ex4 .r{display:flex;flex-wrap:wrap;gap:6px}

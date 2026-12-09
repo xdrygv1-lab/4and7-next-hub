@@ -12,7 +12,16 @@
 <body>
 <!-- 4&7 NEXT 입구 (build_site.py가 모든 페이지 body 맨 앞에 넣음. ../config.json = config.json 경로)
      11/23: 개인 아이디 추가. 브라우저에는 «아이디:비밀번호» 를 team_pass 로 기억 (팀 공용 비밀번호는 아이디 없이) -->
-<div id="g47" style="position:fixed;inset:0;z-index:2147483000;background:#0a0b0d;display:grid;place-items:center;font-family:Pretendard,'Malgun Gothic',system-ui,sans-serif">
+<style id="g47-skin">/* 12/9 상권 «단장님 디자인으로»: 입구도 시안 G 블루 글래스(정성우 11/27) */
+#g47{background:radial-gradient(900px 620px at 60% 4%,#3158de 0%,rgba(49,88,222,0) 62%),radial-gradient(900px 720px at -6% -8%,#071458 0%,rgba(7,20,88,0) 66%),radial-gradient(1100px 720px at 94% 106%,#c3cffc 0%,rgba(195,207,252,0) 62%),linear-gradient(135deg,#0a1352 0%,#1a3ab4 46%,#7d98ee 100%)!important;font-family:"DM Sans","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif!important;letter-spacing:-.012em}
+#g47 form{background:linear-gradient(180deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.62) 100%)!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:24px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 48px rgba(8,18,70,.35)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#g47 form>div:first-child{color:#131A3A!important;font-weight:700!important;font-size:22px!important;letter-spacing:-.03em}
+#g47 form>div:nth-child(2),#g47 label,#g47 form>div:last-child{color:#434C77!important}
+#g47 input[type=text],#g47 input[type=password]{background:rgba(255,255,255,.78)!important;border:1px solid rgba(40,60,140,.16)!important;color:#131A3A}
+#g47 input:focus{outline:2px solid #2456DC;outline-offset:0;border-color:#2456DC!important}
+#g47 button{background:#2456DC!important;box-shadow:0 6px 16px rgba(36,86,220,.35)}
+#g47m,#g47cm{color:#c93552!important}
+</style><div id="g47" style="position:fixed;inset:0;z-index:2147483000;background:#0a0b0d;display:grid;place-items:center;font-family:Pretendard,'Malgun Gothic',system-ui,sans-serif">
   <form id="g47f" style="background:#fff;border:0;border-radius:24px;padding:28px 26px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.06)">
     <div style="font-weight:800;font-size:20px;color:#0a0b0d">4&amp;7 NEXT</div>
     <div style="color:#5f6b66;font-size:14px;margin:6px 0 16px;line-height:1.5">아이디는 이름 뒤에 휴대폰 뒤 4자리를 붙여요. 처음 비밀번호는 0000이고 들어오면 바로 새로 정해요.</div>

@@ -639,35 +639,28 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 </div>
 
 <template id="tpl-home">
-  <section class="nx-hero">
-    <div class="eyebrow" data-a="up">4&amp;7 NEXT 허브</div>
-    <h1 data-a="up" data-d="1">업체 하나를 골라 <em>미팅 준비</em>부터<br>연습, 재정심사, 청약까지.</h1>
-    <p class="lede" data-a="up" data-d="2">업체 자료를 넣으면 분석 보고서와 첫 미팅 멘트가 나오고, AI 대표님과 롤플레이로 연습하고, 원수사별 재정심사 한도까지 봅니다.</p>
-    <div class="btnrow" data-a="up" data-d="2"><a class="btn p" href="#manual">사용법 보기 (1분)</a><a class="btn ghost" href="#go">바로 업체 넣기</a></div>
+  <!-- 12/9 단장: 첫 화면 — 레퍼런스(전면 사진 + 큰 제목 + 가는 타원 선 + 유리 카드)대로 새로 짬 -->
+  <section class="h9">
+    <div class="h9-hero">
+      <svg class="h9-ring" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="560" cy="300" rx="330" ry="205" transform="rotate(-14 560 300)"/></svg>
+      <div class="h9-copy">
+        <p class="h9-en">One Client, All the Way</p>
+        <h1>등록한 업체가<br><em>계약</em>이 되기까지.</h1>
+        <p class="h9-feat">업체 분석 · 첫 미팅 스크립트 · AI 롤플레이<br>재정심사 · 청약 점검</p>
+        <div class="h9-btns"><a class="btn p" href="#go">바로 업체 넣기</a><a class="h9-link" href="#manual">사용법 보기 (1분) →</a></div>
+      </div>
+      <div class="h9-steps">
+        <b class="h9-ct" id="h9Ct">한 업체, 네 걸음</b>
+        <ol class="h9-flow" id="h9Flow">
+          <li><a href="#go"><span class="h9-no">01</span><b>업체 분석</b></a></li>
+          <li><a href="#ap"><span class="h9-no">02</span><b>AP 단계</b></a></li>
+          <li><a href="#pc"><span class="h9-no">03</span><b>PC 단계</b></a></li>
+          <li><a href="#pc"><span class="h9-no">04</span><b>청약 · 결과</b></a></li>
+        </ol>
+        <div class="h9-cont" id="h9Cont" hidden></div>
+      </div>
+    </div>
   </section>
-
-  <a class="mbti1" href="#tool-mbti"><span class="k">먼저 나부터</span><b>보험 MBTI · 52문항 9분</b><span>나는 어떤 영업 체질일까? 결과로 나에게 맞는 업체 규모, 잘 맞는 컨셉, 먼저 연습할 AP 단계를 추천받아요. 끝나면 «팀 기록에 저장»을 눌러 지점장과 함께 봅니다.</span><em>시작하기 →</em></a>
-  <h2>나는 지금…</h2>
-  <div class="who3" id="who3">
-    <button type="button" data-w="new"><b>처음이에요</b><span>무엇부터 봐야 할지 모르겠어요</span></button>
-    <button type="button" data-w="low"><b>계약이 잘 안 나와요</b><span>미팅은 하는데 다음 약속이 안 잡혀요</span></button>
-    <button type="button" data-w="top"><b>계약이 잘 나와요</b><span>더 큰 계약, 더 많은 소개로 가고 싶어요</span></button>
-  </div>
-  <div class="path" id="whoPath"></div>
-
-  <div class="quote" id="quote"></div>
-
-  <div class="nx-route" aria-label="영업 흐름">
-    <a href="#tool-mbti"><b>⓪ 나 알기</b><span>보험 MBTI</span></a>
-    <a href="#go"><b>① 업체 분석</b><span>자료 넣고 돌리기</span></a>
-    <a href="#go"><b>② 첫 미팅 멘트</b><span>15단계 스크립트</span></a>
-    <a href="#tool-rplive"><b>③ 연습</b><span>AI 대표님과 말로</span></a>
-    <a class="key" href="#tool-uw"><b>④ 재정심사</b><span>원수사별 한도</span></a>
-    <a class="key" href="#tool-check"><b>⑤ 청약</b><span>빠짐없이 점검</span></a>
-  </div>
-
-  <div class="cta"><div><b>내 녹음·스크립트·PPT, 검토받아 보세요</b><br><span>올리면 15단계 채점표 기준으로 잘한 점과 고칠 한 문장을 돌려 드려요.</span></div><a class="btn p" href="#review">검토받기</a></div>
-  <p class="small"><a href="#manual">사용법</a> · <a href="#data">무엇을 넣나</a></p>
 </template>
 
 
@@ -938,7 +931,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 </template>
 
 <template id="tpl-deals">
-  <div class="bdhead"><div><h1>업체 현황판</h1><p class="lede" style="margin:0">업체마다 세일즈 프로세스 어디까지 왔는지 한눈에 봐요. 카드를 누르면 그 단계로 이어서 갑니다. 처음부터 다시 돌리고 싶은 업체는 «지우기»를 두 번 누르세요.</p></div><a class="btn p" href="#go">+ 새 업체 분석</a></div>
+  <div class="bdhead"><div><h1>업체 현황판</h1><p class="lede" style="margin:0">업체마다 세일즈 프로세스 어디까지 왔는지 한눈에 봐요. 카드를 누르면 그 단계로 이어서 갑니다. 처음부터 다시 돌리고 싶은 업체는 «지우기»를 두 번 누르세요.</p></div><a class="btn p" href="#go" id="bdNew" hidden>+ 새 업체 분석</a></div>
   <div class="bdstat" id="bdStat"></div>
   <div class="bdfilt" id="bdFilt" role="tablist" aria-label="단계로 거르기"></div>
   <div class="bdgrid" id="dlMine"></div>
@@ -1762,8 +1755,9 @@ function showDeals(){tpl('tpl-deals');document.title='업체 현황판 · 4&7 NE
       <div class="bdf"><span class="small">${esc(ago(x.t)||String(x.t).slice(5,16))}</span>${team?`<button class="btn sm" type="button" data-see>단계 · 한마디</button>`:`<span class="bdact"><button class="btn sm bddel" type="button" data-del aria-label="${esc(x.co)} 지우기">지우기</button><a class="btn sm p" href="${href}" data-cont>${lab} →</a></span>`}</div></article>`};
   let MINE=[],F=-1;
   const drawMine=()=>{const L=F<0?MINE:MINE.filter(x=>phOf(x.stage)===F);
-    $('#dlMine').innerHTML=L.map(x=>card(x,false)).join('')||(MINE.length?'<p class="small">이 단계에 있는 업체가 없어요.</p>':`<div class="bdempty"><b>아직 업체가 없어요</b><p class="small">재무제표·신고서를 넣고 돌리면 첫 카드가 생겨요.</p><a class="btn p" href="#go">1 · 업체 분석 시작</a></div>`)};
-  DEAL.list().then(L=>{MINE=L;const n=i=>L.filter(x=>phOf(x.stage)===i).length,won=L.filter(x=>resOf(x.stage)==='계약').length;
+    $('#dlMine').innerHTML=L.map(x=>card(x,false)).join('')||(MINE.length?'<p class="small">이 단계에 있는 업체가 없어요.</p>':`<div class="bdempty"><b>아직 업체가 없어요</b><p class="small">재무제표·신고서를 넣고 돌리면 첫 카드가 생겨요.</p><a class="btn p" href="#go">+ 새 업체 분석</a></div>`)};
+  DEAL.list().then(L=>{MINE=L;{const nb=$('#bdNew');if(nb)nb.hidden=!L.length}   /* 12/9 단장: 업체가 없으면 위 단추는 숨기고 빈 칸의 단추 하나만 */
+    const n=i=>L.filter(x=>phOf(x.stage)===i).length,won=L.filter(x=>resOf(x.stage)==='계약').length;
     $('#bdStat').innerHTML=[[L.length,'전체 업체',''],[n(0),'업체 분석','ph0'],[n(1),'AP 단계','ph1'],[n(2),'PC 단계','ph2'],[won,'계약','won']].map(([v,k,c])=>`<div class="${c}"><b>${v}</b><span>${k}</span></div>`).join('');
     $('#bdFilt').innerHTML=[['-1','전체'],['0','업체 분석'],['1','AP'],['2','PC'],['3','결과']].map(([v,k])=>`<button type="button" role="tab" data-f="${v}" class="${+v===F?'on':''}">${k}</button>`).join('');
     drawMine();$('#bdNote').textContent=DEAL.byId()?'':'지금은 이 브라우저에만 저장돼요. 아이디로 들어오면 어느 기기에서든 이어서 하고, 지점장이 단계를 볼 수 있어요.'});
@@ -2048,7 +2042,12 @@ const QUOTES=[['10 선거절처리','"다들 그렇지 않냐 하실 수 있습�
 function homeMbti(){let s=null;try{s=JSON.parse(store.get('hub-mbti')||'null')}catch(e){}const el=document.querySelector('.mbti1');if(!el||!s||!s.code)return;
   const pl=(s.plan||[]).slice(0,4),d=s.done||{},n=pl.filter((_,i)=>d[i]).length;
   el.outerHTML=`<div class="mbti1"><span class="k">내 보험 MBTI · ${esc(s.code)} ${esc(s.nick||'')}</span><b>이번 주 할 일 ${n}/${pl.length}</b><ol style="margin:4px 0 0;padding-left:1.2em">${pl.map((p,i)=>`<li${d[i]?' style="text-decoration:line-through;opacity:.6"':''}>${esc(p[0])} <span class="small">${esc(p[1])}</span>${p[2]?` <a href="#${p[2]}">열기</a>`:''}</li>`).join('')}</ol><span><a href="#tool-mbti">결과 다시 보기·다시 검사</a></span></div>`}
-function homeInit(){homeMbti();
+function h9Init(){const fl=$('#h9Flow');if(!fl)return;
+  DEAL.list().then(L=>{const o=(L||[])[0];if(!o)return;const st=String(o.stage||''),at=/결과/.test(st)?3:/PC/.test(st)?2:/AP/.test(st)||/분석 끝/.test(st)?1:0;
+    fl.querySelectorAll('li').forEach((li,i)=>{li.classList.toggle('done',i<at);li.classList.toggle('now',i===at)});
+    const hr=['#go','#ap','#pc','#pc'][at],c=$('#h9Cont');$('#h9Ct').textContent=o.co;
+    c.innerHTML=`<a class="btn p" href="${hr}">이어서 하기 →</a><a class="h9-link" href="#deals">업체 현황판</a>`;c.hidden=false}).catch(()=>{})}
+function homeInit(){homeMbti();h9Init();if(!$('#who3'))return;   /* 12/9 단장: 첫 화면 새 디자인 — 옛 «나는 지금 · 오늘의 한마디»는 없음 */
   const pick=w=>{store.set('hub-who',w);document.querySelectorAll('#who3 button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));const P=WHO[w];
     $('#whoPath').innerHTML=`<b>${P.t}</b><ol>${P.s.map(([href,t,s])=>`<li><a href="${href}">${t}</a> <span class="small">${s}</span></li>`).join('')}</ol>`;$('#whoPath').hidden=false};
   document.querySelectorAll('#who3 button').forEach(b=>b.onclick=()=>pick(b.dataset.w));
@@ -2352,7 +2351,7 @@ fbInit();document.addEventListener('click',e=>{if(e.target.closest('[data-fb]')&
     const box=document.createElement('section');box.className='hshome';box.id='hsHome';const hero=$1('#main .nx-hero');(hero||r).after(box);
     let L=[];try{L=await DEAL.list()}catch(e){}const o=L[0],at=o?flowAt(String(o.stage||'')):0;
     box.innerHTML=`<h2>한 업체를 이 순서로 가져가요</h2><div class="hsgw">${hsGraph(FLOW.map(f=>({t:f.t,d:f.d,img:f.img,a:`data-href="${f.h}"`})),at,o?`<b>${E(o.co)}</b> 지금 ${E(FLOW[at].t)}`:'<b>세일즈 흐름</b> 4걸음',null)}</div>
-      <div class="hscont">${o?`<a class="btn p" href="${FLOW[at].h}">이어서 하기: ${E(o.co)} · ${E(FLOW[at].t)} →</a><a class="btn" href="#deals">업체 현황판</a>`:'<a class="btn p" href="#go">첫 업체 넣고 시작하기 →</a>'}<span class="small">연습만 하려면 <a href="#rptrain">RP 연습</a> · 나부터 알아보려면 <a href="#tool-mbti">보험 MBTI</a></span></div>`;
+      <div class="hscont">${o?`<a class="btn p" href="${FLOW[at].h}">이어서 하기: ${E(o.co)} · ${E(FLOW[at].t)} →</a><a class="btn" href="#deals">업체 현황판</a>`:'<a class="btn p" href="#go">첫 업체 넣고 시작하기 →</a>'}</div>`;
     box.onclick=e=>{const b=e.target.closest('[data-href]');if(b)location.hash=b.dataset.href}}
   function manualFix(){const u=$1('#main .use4');if(!u||u.dataset.hs)return;u.dataset.hs=1;const le=u.previousElementSibling;if(le&&le.classList.contains('lede'))le.innerHTML='업체 하나를 <b>업체 분석 → AP 단계 → PC 단계</b> 순서로 가져갑니다. 왼쪽 메뉴의 1 · 2 · 3번과 같은 순서예요.';
     u.innerHTML=`<a href="#go"><i>1 · 업체 분석</i><b>자료 넣고 돌리기</b><span>재무제표·신고서 PDF·엑셀을 넣고 «돌리기». 컨셉 진단과 보고서가 나오고, 상호명을 적으면 저장돼요.</span></a>
@@ -2693,6 +2692,53 @@ iframe.g-full{position:fixed!important;left:0!important;top:0!important;width:10
  new MutationObserver(all).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['data-skin']});setInterval(all,250);all()})();
 </script>
 <!-- ===== /디자인 시안 G ===== -->
+<!-- 12/9 정성우 단장 직접 수정: 첫 화면 새 디자인 · 업체 분석 칸 맞춤 · 롤플레이 전체 화면 -->
+<style id="fix-1209">/* 12/9 단장: 첫 화면 새 디자인 (레퍼런스: 전면 사진 · 큰 제목 · 가는 타원 선 · 유리 카드) */
+.h9{display:block}
+#main:has(.h9){padding:0!important;overflow:hidden}
+#view:has(.h9){max-width:none!important;margin:0!important}
+@media(max-width:820px){.h9{padding-bottom:120px}}
+.h9-hero{position:relative;overflow:hidden;border-radius:0;min-height:calc(100vh - 96px);min-height:calc(100dvh - 96px);display:flex;align-items:center;padding:clamp(28px,6vw,96px);color:#fff;background:#070c22 url("img/home/hero.jpg?v=8") center/cover no-repeat}
+.h9-hero::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 60% at 100% 100%,rgba(8,16,60,.45) 0%,rgba(8,16,60,0) 75%)}
+.h9-ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.h9-ring ellipse{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1;vector-effect:non-scaling-stroke}
+.h9-copy{position:relative;max-width:min(680px,62%)}
+.h9-en{margin:0 0 18px;font-family:'DM Sans',system-ui,sans-serif;font-style:italic;font-weight:400;font-size:clamp(15px,1.5vw,19px);color:rgba(255,255,255,.86)}
+.h9-hero h1,:root[data-skin] .h9-hero h1{margin:0;font-weight:500;font-size:clamp(38px,6.2vw,88px);line-height:1.08;letter-spacing:-.035em;color:#fff!important;word-break:keep-all}
+.h9-hero h1 em{font-style:normal;color:#fff}
+.h9-feat{margin:clamp(22px,3.4vw,44px) 0 0;font-size:clamp(15px,1.45vw,19px);line-height:1.5;color:rgba(255,255,255,.84);word-break:keep-all}
+.h9-btns{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-top:30px}
+.h9-btns .btn{padding:14px 26px;font-size:15px}
+.h9-hero a.h9-link,:root[data-skin] .h9-hero a.h9-link{color:#fff!important;font-size:15px;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.5);padding-bottom:2px}
+.h9-link:hover{border-color:#fff}
+.h9-steps{position:absolute;right:clamp(22px,4.5vw,84px);bottom:clamp(22px,4.5vw,72px);width:min(300px,30%);color:#fff}
+.h9-hero .h9-steps :is(b,span,a),:root[data-skin] .h9-hero .h9-steps :is(b,span,a){color:#fff!important;text-shadow:0 1px 14px rgba(6,10,30,.55)}
+.h9-hero .h9-steps .h9-no,:root[data-skin] .h9-hero .h9-steps .h9-no{color:rgba(255,255,255,.7)!important}
+.h9-hero .h9-steps .h9-ct,:root[data-skin] .h9-hero .h9-steps .h9-ct{color:rgba(255,255,255,.82)!important}
+.h9-hero .h9-flow li.done b{color:rgba(255,255,255,.6)!important}
+.h9-flow{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.h9-hero .h9-flow a,:root[data-skin] .h9-hero .h9-flow a{color:#fff!important}
+.h9-flow a{display:flex;align-items:baseline;gap:12px;padding:7px 0;text-decoration:none;color:#0c1436;border-top:1px solid rgba(255,255,255,.32)}
+.h9-flow li:first-child a{border-top:0}
+.h9-flow a:hover b{text-decoration:underline}
+.h9-no{font-family:'DM Sans',system-ui,sans-serif;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.65);min-width:20px}
+.h9-flow b{font-size:clamp(16px,1.5vw,20px);font-weight:600;color:#fff}
+.h9-flow li.done b{color:rgba(255,255,255,.55)}
+.h9-flow li.now a::after{content:"지금";margin-left:auto;font-size:11.5px;font-weight:700;color:#fff;background:#2456DC;border-radius:999px;padding:2px 9px}
+.h9-cont{display:flex;gap:14px;align-items:center;margin-top:14px}
+.h9-cont .btn{padding:9px 16px;font-size:14px}
+.h9-hero .h9-cont a.h9-link,:root[data-skin] .h9-hero .h9-cont a.h9-link{color:#fff!important;border-color:rgba(255,255,255,.5);font-size:13.5px}
+@media(max-width:820px){.h9-hero{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:22px;min-height:calc(100dvh - 120px);background-position:70% center}.h9-hero::before{background:linear-gradient(180deg,rgba(6,10,30,.25) 0%,rgba(6,10,30,.7) 60%,rgba(6,10,30,.85) 100%)}.h9-copy{max-width:none}.h9-steps{position:relative;right:auto;bottom:auto;width:100%;color:#fff}.h9-hero .h9-flow a,:root[data-skin] .h9-hero .h9-flow a,.h9-flow b,.h9-ct{color:#fff!important}.h9-no{color:rgba(255,255,255,.6)}.h9-flow a{border-top-color:rgba(255,255,255,.3)}.h9-ring{display:none}}
+/* 12/9 단장: 롤플레이 대화창이 화면 전체를 덮게 — main 의 contain 이 고정 위치를 가두던 것 풀기, 통화 중엔 «내 이름» 상자 숨김 */
+html.g-fullmode main,html.g-fullmode #main{contain:none!important}
+html.g-fullmode #nameTag{display:none!important}
+/* 12/9 단장: 업체 분석 화면 칸 맞추기 — 저장한 업체 · 결과 막대 · 컨셉 진단을 아래 «자료 넣기» 칸의 왼쪽 선에 맞춤 */
+#goSaved,#goOut,#goFr{margin-left:40px}
+:root[data-skin="g"] #goSaved,:root[data-skin="g"] #goOut,:root[data-skin="g"] #goFr{margin-left:42px}
+.gonav{padding:10px 14px;border:1px solid var(--line);border-radius:16px}
+:root[data-skin="g"] .gonav{border:1px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 6px 18px rgba(22,48,154,.08)}
+@media(max-width:640px){#goSaved,#goOut,#goFr,:root[data-skin="g"] #goSaved,:root[data-skin="g"] #goOut,:root[data-skin="g"] #goFr{margin-left:0}}
+</style>
 
 <script>/* 11/30 유상연 «RP 연습 화면에도 PDF 넣기»: RP 연습 1 · 업체 정하기 아래에 대본 칸(선택). 저장한 RP 대본을 고르거나 PDF를 넣으면
    «이 업체로 연습 시작» 때 그 대본이 실전 롤플레이 «상황» 칸에 통째로 들어감. 단장님 블록은 그대로 두고 칸 하나와 연결 두 줄만 덧붙임.

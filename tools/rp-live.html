@@ -406,24 +406,55 @@ const ttsMode = () => (PRESETS.find(x => x.id === $('preset').value) || {}).tts 
 /* Gemini 목소리 (단장 12/1, 허브판): 허브 서버는 흘려보내기가 안 되어 대표 말을 «첫 문장»과 «나머지»로 나눠 동시에 만들고 첫 문장부터 튼다 */
 const GS = { srcs: [] };
 function gmSplit(t){ const m = String(t).match(/^[\s\S]*?[.!?…]+["”']?(?=\s|$)/); if (!m) return [t]; const a = m[0].trim(), b = String(t).slice(m[0].length).trim(); return (a.length < 4 || b.length < 2) ? [t] : [a, b]; }
-function pcmBuf(a, b64, rate){ const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
-  const ab = a.createBuffer(1, Math.max(1, n), rate || 24000); ab.copyToChannel(f, 0); return ab; }
-function gmPlayer(my, text, done, onStart){   /* 받은 소리 조각을 차례로 이어 튼다. 하나도 못 받으면 브라우저 목소리로라도 */
-  const a = c.actx; let t = 0, started = false, dead = false;
+/* 12/9 단장 «치지직·두 목소리 겹침» — 소리 틀기 다시 짬 (GMP-START)
+   ① 조각이 홀수 바이트로 끊기면 다음 조각부터 소리가 밀림 → 남은 1바이트를 다음 조각에 붙인다
+   ② 24kHz 조각을 하나씩 브라우저에 맡기면 조각마다 이음매에 «틱»이 생김 → 직접 기기 속도(48kHz 등)로 이어서 바꾼다(앞 조각 끝을 기억)
+   ③ 받는 즉시 틀면 인터넷이 잠깐 느릴 때 소리가 끊김 → 0.3초 모아 두고 시작, 모자라면 다시 모아서 이어 간다(끊긴 자리는 살짝 페이드)
+   ④ 새 대표 말이 시작되면 앞 소리를 모두 멈춘다 (두 말이 겹치지 않게) */
+function gmStopAll(){ GS.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); GS.srcs = []; }
+function gmPlayer(my, text, done, onStart){
+  gmStopAll();
+  const a = c.actx, SR = a.sampleRate, PRE = 0.3, RE = 0.2, FADE = Math.round(SR * 0.004);
+  let carry = '', pos = 0, prev = 0, q = [], qn = 0, playing = false, started = false, dead = false, ended = false, tf = 0, gap = true, lastEnd = 0;
+  const toF = bin => { const n = bin.length >> 1, f = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; } return f; };
+  const rs = (x, inRate) => { const r = inRate / SR, out = []; let p = pos; const n = x.length; const at = i => i < 0 ? prev : x[i];
+    while (p <= n - 1) { const i = Math.floor(p), fr = p - i; out.push(at(i) + (at(i + 1 < n ? i + 1 : i) - at(i)) * fr); p += r; }
+    pos = p - n; prev = n ? x[n - 1] : prev; return Float32Array.from(out); };
+  let hold = new Float32Array(0);                       /* 늘 끝 4ms를 쥐고 있다가, 소리가 바닥나기 직전에 살짝 줄이며 내보낸다(뚝 끊기는 «틱» 방지) */
+  const out = (f) => { const ab = a.createBuffer(1, f.length, SR); ab.copyToChannel(f, 0);
+    const s = a.createBufferSource(); s.buffer = ab; s.connect(a.destination); if (c.mix) { try { s.connect(c.mix); } catch (e) {} }
+    s.start(tf / SR); tf += f.length; lastEnd = tf / SR; GS.srcs.push(s); };
+  const pump = () => {
+    if (my !== gen) return;
+    const now = a.currentTime;
+    if (playing && !qn && !ended && tf / SR < now + 0.12) {                         /* 곧 바닥남 → 쥐고 있던 끝을 줄이며 내보내고 다시 모으기 */
+      if (hold.length && tf / SR > now + 0.005) { for (let i = 0; i < hold.length; i++) hold[i] *= 1 - (i + 1) / hold.length; out(hold); }
+      hold = new Float32Array(0); playing = false; gap = true; return; }
+    if (!qn && !(ended && hold.length)) return;
+    if (!playing) { if (qn < SR * (started ? RE : PRE) && !ended) return; playing = true; tf = Math.ceil((now + 0.05) * SR);
+      if (!started) { started = true; onStart && onStart(); } }
+    let f = new Float32Array(hold.length + qn), o = hold.length; f.set(hold, 0); for (const x of q) { f.set(x, o); o += x.length; } q = []; qn = 0;
+    if (gap) { for (let i = 0; i < Math.min(FADE, f.length); i++) f[i] *= i / FADE; gap = false; }
+    if (ended) { for (let i = 0; i < Math.min(FADE, f.length); i++) f[f.length - 1 - i] *= i / FADE; hold = new Float32Array(0); }
+    else { const k = Math.min(FADE, f.length); hold = f.slice(f.length - k); f = f.slice(0, f.length - k); }
+    if (f.length) out(f);
+  };
+  const tick = setInterval(() => { if (my !== gen || (ended && !qn && !hold.length)) return clearInterval(tick); pump(); }, 50);
   return {
     add(r){ if (my !== gen || dead) return false; if (!r || !r.ok) { dead = true; return false; }
       for (const b64 of [r.pcm].concat(r.more || [])) {
-        const s = a.createBufferSource(); s.buffer = pcmBuf(a, b64, r.rate); s.connect(a.destination); if (c.mix) { try { s.connect(c.mix); } catch (e) {} }
-        if (!started) { started = true; t = a.currentTime + 0.05; onStart && onStart(); }
-        if (t < a.currentTime + 0.02) t = a.currentTime + 0.02;
-        s.start(t); t += s.buffer.duration; GS.srcs.push(s);
+        if (!b64) continue;
+        let bin = carry + atob(b64); if (bin.length & 1) { carry = bin.slice(-1); bin = bin.slice(0, -1); } else carry = '';
+        if (bin.length < 2) continue;
+        const y = rs(toF(bin), r.rate || 24000); if (y.length) { q.push(y); qn += y.length; }
       }
-      return true; },
-    end(){ if (my !== gen) return; if (!started) return say(text, done);
-      setTimeout(() => { if (my !== gen) return; gen++; GS.srcs = []; done && done(); }, Math.max(0, (t - a.currentTime) * 1000) + 150); }
+      pump(); return true; },
+    end(){ if (my !== gen) return; ended = true; pump(); clearInterval(tick);
+      if (!started) return say(text, done);
+      setTimeout(() => { if (my !== gen) return; gen++; GS.srcs = []; done && done(); }, Math.max(0, (lastEnd - a.currentTime) * 1000) + 150); }
   };
 }
+/* (GMP-END) */
 async function gmSay(text, done, onStart){
   const my = ++gen; if (!c.actx) return say(text, done);
   const pl = gmPlayer(my, text, done, onStart);

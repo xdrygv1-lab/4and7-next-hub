@@ -2509,13 +2509,19 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     $a('#out .step').forEach(s=>{if(![...s.querySelectorAll('.tab')].some(b=>!b.classList.contains('sec')))s.classList.add('allsec')});
     const steps=$1('#out .steps');const bt=document.createElement('button');bt.type='button';bt.className='moreTabs';
     const lab=()=>bt.textContent=out.classList.contains('more')?'도구 접기':'도구 더 보기 · 채점 · 금지어 검사 · 제안 금액 · 최종 점검 · AI 자동작성';lab();
-    bt.onclick=()=>{out.classList.toggle('more');lab()};steps.after(bt)}
+    bt.onclick=()=>{out.classList.toggle('more');lab()};/* 12/9 단장: «도구 더 보기» 단추 숨김 */}
   // 4) 허브 «따라하기»에서 예시로 열기
   const q=new URLSearchParams(location.search);
   if(q.get('sample')==='1'){const b=$1('#sample');if(b)setTimeout(()=>b.click(),300)}
   if(q.get('sample')==='3'){const b=$1('#sample3');if(b)setTimeout(()=>b.click(),300)}
 })();
 </script>
+
+<style id="fix-1209">/* 12/9 단장: 스크립트 단계 — 제목은 늘 위, 멘트 말풍선은 아래 */
+.step:has(>.sh){display:block!important}
+.step>.sh{margin:0 0 6px}
+.step>.say{display:block;margin:0 0 6px}
+</style>
 <style>
 /* 11/22 처음 쓰는 사람용: 맨 위 «이 세 가지만» 상자 (업체 분석 → 제안 준비 · 업체 분석 보고서 공통) */
 .qs{border:1px solid var(--acc,#2f5bd3);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--acc-soft,var(--tint,#eef3ff));display:grid;gap:10px;color:inherit}

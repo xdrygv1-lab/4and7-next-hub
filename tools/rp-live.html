@@ -567,7 +567,7 @@ function pttUp(){ if (isLive()) return livePttUp(); const mr = P.mr; if (!mr) re
 /* 12/1 목소리 중계 서버: 받아쓰기 → 대표 답 → 목소리를 한 줄씩 흘려받아, 첫 소리 조각이 오면 바로 튼다. 성공하면 true */
 async function relayTurn(b64, mime, my, dur){
   const R = c.relay; let res;
-  try { res = await fetch(R.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sig: R.sig, exp: R.exp, slot: R.slot, system: R.system, history: wire(), b64, mime, stage, age: $('age').value, ind: $('ind').value }) }); }
+  try { res = await fetch(R.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sig: R.sig, exp: R.exp, slot: R.slot, system: R.system, history: wire(), b64, mime, stage, age: $('age').value, ind: $('ind').value, fast: 1 }) }); }   /* 12/9 fast: 대표 첫 문장부터 목소리 */
   catch (e) { return false; }
   if (!res.ok || !res.body) { if (res.status === 403) c.relay = null; return false; }
   let pl = null, h = null, heard = '', got = false, pcm = false; const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
@@ -585,10 +585,13 @@ async function relayTurn(b64, mime, my, dur){
       else if (m.t === 'empty') { cstate('listen', '잘 안 들렸어요. 버튼을 누르고 다시 말씀해 주세요.'); return true; }
       else if (m.t === 'err' && !h) { console.warn('[rp] 중계 실패, 예전 방식으로', m.error); c.relay = null; try { rd.cancel(); } catch (e) {} return false; }   /* 중계가 안 되면 허브 서버로 */
       else if (m.t === 'err') { cstate('listen', (m.error || '답을 받지 못했어요.') + ' 버튼을 누르고 다시 말씀해 주세요.'); return true; }
-      else if (m.t === 'text') {
-        hist.push({ role: 'user', text: heard, at: (c.turnStart - c.t0) / 1000, dur });
-        h = { role: 'assistant', text: m.text, at: (Date.now() - c.t0) / 1000 }; hist.push(h); const said = m.text;
-        pl = gmPlayer(++gen, said, done, () => { if (!c.on || my !== c.id) return; h.lat = Math.round(performance.now() - c.tUp); console.log('[rp] 중계 · 버튼 뗀 뒤 첫 소리', h.lat, 'ms'); cstate('speak'); caption('대표님', said); });
+      else if (m.t === 'text1' || m.t === 'text') {   /* 12/9: text1 = 대표 첫 문장(목소리를 먼저 시작), text = 전체 */
+        if (h) { h.text = m.text; if (c.s === 'speak') caption('대표님', h.text); }
+        else {
+          hist.push({ role: 'user', text: heard, at: (c.turnStart - c.t0) / 1000, dur });
+          h = { role: 'assistant', text: m.text, at: (Date.now() - c.t0) / 1000 }; hist.push(h); const hh = h;
+          pl = gmPlayer(++gen, m.text, done, () => { if (!c.on || my !== c.id) return; hh.lat = Math.round(performance.now() - c.tUp); console.log('[rp] 중계 · 버튼 뗀 뒤 첫 소리', hh.lat, 'ms'); cstate('speak'); caption('대표님', hh.text); });
+        }
       }
       else if (m.t === 'pcm' && pl) { pcm = true; pl.add({ ok: true, pcm: m.b64, rate: 24000 }); }
       else if (m.t === 'end') { console.log('[rp] 중계 서버 안 시간', m.ms);

@@ -458,7 +458,7 @@ function gmPlayer(my, text, done, onStart){
 async function gmSay(text, done, onStart){
   const my = ++gen; if (!c.actx) return say(text, done);
   const pl = gmPlayer(my, text, done, onStart);
-  const reqs = gmSplit(text).map(p => post({ sub: 'say', text: p, case: { age: $('age').value, ind: $('ind').value } }).catch(() => null));
+  const reqs = [text].map(p => post({ sub: 'say', text: p, case: { age: $('age').value, ind: $('ind').value } }).catch(() => null));
   for (const q of reqs) { const r = await q; if (my !== gen) return; if (!pl.add(r)) break; }
   pl.end();
 }

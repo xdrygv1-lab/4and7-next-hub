@@ -1668,6 +1668,12 @@ function apinGuess(D){D=D||{};let R=D.ar;if(!R){try{const co=((D.ap||{}).co||'')
   const ff=Object.entries(R.ff||{}).filter(([,v])=>v&&(v.on||v.say)).map(([k,v])=>`${FFNAME[k]||k}: ${v.say||'받음'}`);
   return {said:said.join('\n'),ff:ff.join('\n'),rec:'',react:[R.react,R.good&&('효과 있던 말: '+R.good),R.bad&&('안 통한 말: '+R.bad)].filter(Boolean).join(' / ')}}
 /* 롤플레이 AI 대표가 알고 나올 업체 요약 (11/25 유상연 의견): 숫자·진단·꺼낼 이슈 순서·예상 반론. 상호·대표 이름은 뺌 */
+/* 12/9 단장 «AI 분석을 롤플레이에도»: 컨셉 진단의 AI 분석(ai-an:상호)에서 대표의 속마음(고민)과 할 법한 반론만 꺼내 AI 대표에게 준다.
+   세무사 쪽 작전(첫 미팅 흐름 · 질문 · 제안 메모)은 주지 않는다 — 대표가 알 리 없는 내용 */
+function aiCeo(co){try{const o=JSON.parse(localStorage.getItem('ai-an:'+String(co||'').trim())||'null');if(!o||!o.text)return '';
+  const sec=t=>{const m=String(o.text).match(new RegExp('(?:^|\\n)#{1,4}\\s*'+t+'[^\\n]*\\n([\\s\\S]*?)(?=\\n#{1,4}\\s|$)'));return m?m[1].replace(/\*\*/g,'').trim():''};
+  const a=sec('이 대표의 진짜 고민').slice(0,900),b=sec('예상 반론과 대응').split('\n').map(l=>l.replace(/→[\s\S]*$/,'').trim()).filter(Boolean).join('\n').slice(0,500);
+  return (a?'대표의 속마음(세무사가 잘 물으면 조금씩 드러낸다. 먼저 줄줄 말하지 않는다):\n'+a:'')+(b?'\n대표가 할 법한 반론:\n'+b:'')}catch(e){return ''}}
 function rpBrief(w){try{const L=w.eval('last');if(!L||!L.c)return null;const c=L.c,d=w.document,co=String(c.co||'').trim(),nm=String(c.name||'').trim();
   const clean=s=>{s=String(s||'');[[co,'회사'],[nm,'대표님']].forEach(([x,y])=>{if(x&&x.length>1)s=s.split(x).join(y)});return s.replace(/\s+/g,' ').trim()};
   const n=(v,u)=>v===null||v===undefined||v===''?'':v+u;
@@ -1679,7 +1685,7 @@ function rpBrief(w){try{const L=w.eval('last');if(!L||!L.c)return null;const c=L
   const rs=[...d.querySelectorAll('.rs:checked')].map(e=>clean((e.closest('label')||{}).textContent||'')).filter(Boolean);
   const notes=clean(c.notes).replace(/\[AP에서 확인\][\s\S]*/,'').slice(0,1200);   /* 12/9 단장: 업체 이야기(정성)가 200자에서 잘리던 것 → 1,200자 */
   const text=['회사: '+(facts||'정보 적음'),hot.length?'분석 결과:\n'+hot.slice(0,5).map(i=>`- ${i.name}: ${clean(i.line)}`).join('\n'):'',dx?'컨셉 순위: '+dx:'',
-    hot.length?'세무사가 꺼낼 이슈 순서: '+hot.slice(0,4).map(i=>i.name).join(' → '):'',rs.length?'대표가 할 법한 반론: '+rs.join(' / '):'',notes?'업체 이야기: '+notes:''].filter(Boolean).join('\n').slice(0,3500);
+    hot.length?'세무사가 꺼낼 이슈 순서: '+hot.slice(0,4).map(i=>i.name).join(' → '):'',rs.length?'대표가 할 법한 반론: '+rs.join(' / '):'',notes?'업체 이야기: '+notes:'',aiCeo(co)].filter(Boolean).join('\n').slice(0,5000);
   return {co,t:Date.now(),text}}catch(e){return null}}
 function showPhase(kind){tpl('tpl-phase');const AP=kind==='ap',ST=STEPS[kind];document.title=(AP?'AP 단계':'PC 단계')+' · 4&7 NEXT 허브';
   $('#phH').textContent=AP?'2 · AP 단계 (첫 미팅)':'3 · PC 단계 (제안)';

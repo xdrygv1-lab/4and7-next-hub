@@ -2609,23 +2609,55 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
   function keyOf(p){ var s = JSON.stringify([p.facts, p.flags, p.notes, p.rule.dx.map(function(x){ return x.name; })]), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + h; }
   function draw(){ var host = document.getElementById('t-dx'); if (!host || !last || !last.c) return; var old = host.querySelector('.aian'); if (old) old.remove();
     var p; try { p = payload(); } catch (e) { return; } var k = keyOf(p), hit = CACHE[k], hasNotes = p.notes.trim().length >= 10;
+    var old2 = null; if (!hit) { try { old2 = JSON.parse(localStorage.getItem('ai-an:' + String(last.c.co || '').trim()) || 'null'); } catch (e) {} if (old2 && old2.text) { hit = old2.text; if (old2.k === k) CACHE[k] = hit; } }
+    var stale = !!(old2 && old2.text && old2.k !== k);
     var box = document.createElement('div'); box.className = 'aian';
     box.innerHTML = '<h3>AI 분석 <span class="badge acc">숫자 + 업체 이야기를 함께 읽어요</span></h3>' +
       '<div class="muted">아래 규칙 진단은 숫자와 체크한 신호만 봅니다. AI 분석은 «업체 이야기»에 적은 대표 성향 · 가족 · 건강 · 특이사항까지 읽고 이 업체에 맞춰 씁니다.' + (hasNotes ? '' : ' <b>업체 이야기를 적으면 훨씬 맞아져요.</b>') + '</div>' +
       '<div class="muted">숫자와 업체 이야기가 AI(Claude)로 전달됩니다. 상호 · 대표 이름은 보내지 않습니다. 세무 처리는 세무사 검토 사항, 금액은 가입설계서 기준입니다.</div>' +
-      '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : 'AI로 분석하기 (15초쯤)') + '</button> <span class="muted aimsg"></span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
+      '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : 'AI로 분석하기 (15초쯤)') + '</button> <span class="muted aimsg">' + (stale ? '아래는 지난번 분석이에요. 입력을 바꿨으면 다시 분석해 주세요.' : '') + '</span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
     host.insertBefore(box, host.firstChild);
     box.querySelector('.aibtn').onclick = async function(){ if (BUSY) return; var msg = box.querySelector('.aimsg'), btn = this;
       var ep = await aiEndpoint(); if (!ep) { msg.textContent = '사이트에서 열었을 때 쓸 수 있어요.'; return; }
       BUSY = true; btn.disabled = true; msg.textContent = '분석하는 중… (15초쯤)';
       try { var r = await fetch(ep, { method: 'POST', body: JSON.stringify(p) }).then(function(x){ return x.json(); });
         if (!r || !r.ok) { msg.textContent = (r && r.error) || 'AI 분석을 하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
-        else { CACHE[k] = r.text; window.__aiAnalysis = { k: k, text: r.text, t: Date.now() }; msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.textContent = '다시 분석하기'; }
+        else { CACHE[k] = r.text; window.__aiAnalysis = { k: k, text: r.text, t: Date.now() }; try { localStorage.setItem('ai-an:' + String(last.c.co || '').trim(), JSON.stringify({ k: k, t: Date.now(), text: r.text })); } catch (e) {} try { if (window.__aiSpread) window.__aiSpread(); } catch (e) {} msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.textContent = '다시 분석하기'; }
       } catch (e) { msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
       BUSY = false; btn.disabled = false; };
   }
   var _rd = renderDx; renderDx = function(){ var r = _rd.apply(this, arguments); try { draw(); } catch (e) {} return r; };
   try { if (typeof last !== 'undefined' && last && last.c) draw(); } catch (e) {}
+})();
+</script>
+
+<script>
+/* 12/9 단장 «AI 분석을 토대로 AP · PC가 나오게»: 컨셉 진단에서 받은 AI 분석을 업체별로 기억해 두고(ai-an:상호),
+   AP 스크립트 탭 맨 위에는 «이 대표의 진짜 고민 · 첫 미팅 흐름 · 예상 반론 · 조심할 점»을,
+   PC 탭 맨 위에는 «컨셉 순위 · 제안 단계 메모 · 예상 반론»을 보여 준다. 새로 AI를 부르지 않는다(비용 없음).
+   롤플레이 대표 세팅에는 허브(index)의 rpBrief 가 같은 기억에서 «고민 · 반론»을 꺼내 붙인다. */
+(function(){ if (typeof renderSc !== 'function' && typeof renderPC !== 'function') return;
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  function md(s){ var out = [], list = ''; var close = function(){ if (list) { out.push('</' + list + '>'); list = ''; } };
+    String(s).split(/\n/).forEach(function(l){ var x = esc(l).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'), m;
+      if ((m = x.match(/^\s*[-·•]\s+(.*)$/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); }
+      else if ((m = x.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + m[1] + '</li>'); }
+      else if (!x.trim()) close(); else { close(); out.push('<p>' + x + '</p>'); } });
+    close(); return out.join(''); }
+  function sec(text, title){ var re = new RegExp('(?:^|\\n)#{1,4}\\s*' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^\\n]*\\n([\\s\\S]*?)(?=\\n#{1,4}\\s|$)'), m = String(text).match(re); return m ? m[1].trim() : ''; }
+  function saved(){ try { var o = JSON.parse(localStorage.getItem('ai-an:' + String((last && last.c && last.c.co) || '').trim()) || 'null'); return o && o.text ? o : null; } catch (e) { return null; } }
+  function box(hostId, cls, title, parts){ var host = document.getElementById(hostId); if (!host || !last || !last.c) return; var old = host.querySelector('.' + cls); if (old) old.remove();
+    var a = saved(), el = document.createElement('div'); el.className = 'aian ' + cls;
+    if (!a) el.innerHTML = '<h3>' + title + '</h3><div class="muted">«컨셉 진단» 탭 맨 위의 <b>AI로 분석하기</b>를 누르면, 이 업체의 숫자와 업체 이야기에 맞춘 내용이 여기에 나와요.</div>';
+    else { var body = parts.map(function(t){ var c = sec(a.text, t); return c ? '<h4>' + esc(t) + '</h4>' + md(c) : ''; }).join('');
+      el.innerHTML = '<h3>' + title + ' <span class="badge acc">AI 분석 반영</span></h3><div class="muted">컨셉 진단의 AI 분석에서 가져왔어요 (' + new Date(a.t).toLocaleDateString('ko-KR') + '). 아래 표준 내용과 함께 보세요.</div><div class="aiout">' + (body || md(a.text)) + '</div>'; }
+    host.insertBefore(el, host.firstChild); }
+  function ap(){ box('t-sc', 'aian-ap', '이 대표에게 맞춘 첫 미팅', ['이 대표의 진짜 고민', '첫 미팅 흐름', '예상 반론과 대응', '조심할 점 · 더 확인할 것']); }
+  function pc(){ box('t-pc', 'aian-pc', '이 대표에게 맞춘 제안 준비', ['컨셉 순위', '제안 단계(PC) 메모', '예상 반론과 대응']); }
+  if (typeof renderSc === 'function') { var _sc = renderSc; renderSc = function(){ var r = _sc.apply(this, arguments); try { ap(); } catch (e) {} return r; }; }
+  if (typeof renderPC === 'function') { var _pc = renderPC; renderPC = function(){ var r = _pc.apply(this, arguments); try { pc(); } catch (e) {} return r; }; }
+  window.__aiSpread = function(){ try { ap(); } catch (e) {} try { pc(); } catch (e) {} };
+  try { window.__aiSpread(); } catch (e) {}
 })();
 </script>
 <style>

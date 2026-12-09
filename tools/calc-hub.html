@@ -171,6 +171,46 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 <label>해지 뒤 굴릴 수익률 (%)<input type="number" id="k_r" value="4" step="0.1"></label><label>비교 나이의 해지환급금 (만원, 설계서)<input type="number" id="k_cv" value="9500"></label></div>
 <div class="out" id="k_o"></div><div class="note">건강이 나빠졌으면 같은 보장을 다시 못 듭니다. 숫자보다 그 점을 먼저 확인하세요.</div></section>
 
+<section class="calc" id="sil" data-g="보장" data-t="실손 전환">
+<h2>실손보험 · 지금 것 유지 vs 새 세대로 전환</h2><p class="sub">보험료 차이와 내가 1년에 쓰는 병원비를 같이 넣어, 1년에 얼마가 남는지 비교합니다. 자기부담률과 보험료는 고객 증권·새 상품 안내문 숫자를 넣으세요.</p>
+<div class="grid"><label>지금 월 보험료 (원)<input type="number" id="si_p1" value="45000"></label><label>지금 자기부담률 (%)<input type="number" id="si_r1" value="10"></label>
+<label>전환 월 보험료 (원)<input type="number" id="si_p2" value="18000"></label><label>전환 자기부담률 (%)<input type="number" id="si_r2" value="30"></label>
+<label>1년 급여 병원비 (원)<input type="number" id="si_a" value="600000"></label><label>1년 비급여 병원비 (원)<input type="number" id="si_b" value="400000"></label>
+<label>전환 비급여 보장 비율 (%, 특약 빼면 0)<input type="number" id="si_bn" value="70"></label><label>비교 기간 (년)<input type="number" id="si_y" value="10"></label></div>
+<div class="out" id="si_o"></div><div class="note">갱신 때 보험료가 오르는 폭은 넣지 않았습니다. 병이 있으면 전환 뒤 되돌아갈 수 없으니 그 점을 먼저 확인하세요.</div></section>
+
+<section class="calc" id="car" data-g="보장" data-t="자동차 합의금">
+<h2>자동차 사고 합의금 어림</h2><p class="sub">자동차보험 표준약관 기준 부상 위자료 + 휴업손해 + 향후치료비를 더하고 내 과실만큼 뺍니다. 실제 합의는 보험사 산정서와 진단서로 확인합니다.</p>
+<div class="grid"><label>부상 급수<select id="c_g"></select></label><label>하루 소득 (원)<input type="number" id="c_i" value="150000"></label>
+<label>쉰 날 (일)<input type="number" id="c_d" value="14"></label><label>향후치료비 (원)<input type="number" id="c_f" value="800000"></label>
+<label>그 밖의 손해 (원, 교통비 등)<input type="number" id="c_e" value="0"></label><label>내 과실 (%)<input type="number" id="c_p" value="0"></label></div>
+<div class="out" id="c_o"></div><div class="note">위자료 표는 표준약관 별표 금액을 넣어 두었습니다. 약관이 바뀌면 숫자가 달라지니 보험사 산정서와 꼭 맞춰 보세요. 휴업손해는 실제 줄어든 소득의 85%입니다.</div></section>
+
+<section class="calc" id="dent" data-g="보장" data-t="치아보험 손익">
+<h2>치아보험 · 낸 돈 vs 받을 돈</h2><p class="sub">면책·감액 기간 안에 치료하면 덜 받습니다. 치료 시점과 개수를 넣어 손익을 봅니다.</p>
+<div class="grid"><label>월 보험료 (원)<input type="number" id="t_m" value="30000"></label><label>납입 (년)<input type="number" id="t_n" value="10"></label>
+<label>임플란트 1개 보장 (원)<input type="number" id="t_i" value="1000000"></label><label>임플란트 개수<input type="number" id="t_ic" value="2"></label>
+<label>크라운 1개 보장 (원)<input type="number" id="t_c" value="200000"></label><label>크라운 개수<input type="number" id="t_cc" value="2"></label>
+<label>치료 시점 (가입 후 개월)<input type="number" id="t_w" value="18"></label><label>감액 기간 (개월, 50% 지급)<input type="number" id="t_h" value="12"></label>
+<label>면책 기간 (개월, 지급 없음)<input type="number" id="t_z" value="3"></label></div>
+<div class="out" id="t_o"></div><div class="note">면책·감액 기간과 보장 금액은 상품마다 다릅니다. 가입설계서 숫자를 넣으세요. 이미 빠진 치아는 보장하지 않는 상품이 많습니다.</div></section>
+
+<section class="calc" id="care" data-g="보장" data-t="간병 · 치매 비용">
+<h2>간병 · 치매 비용 어림</h2><p class="sub">간병인을 쓸 때와 요양시설·재가 요양을 쓸 때 한 달·전체 비용과, 보험 일당으로 채우는 몫을 봅니다.</p>
+<div class="grid"><label>방법<select id="cr_t"><option value="h">병원 간병인</option><option value="f">요양시설 (장기요양 등급)</option><option value="r">재가 요양 (장기요양 등급)</option></select></label>
+<label>간병인 하루 비용 (원)<input type="number" id="cr_d" value="150000"></label><label>시설·재가 한 달 총비용 (원)<input type="number" id="cr_m" value="2500000"></label>
+<label>그중 비급여 (식비 등, 원)<input type="number" id="cr_n" value="600000"></label><label>기간 (개월)<input type="number" id="cr_p" value="24"></label>
+<label>보험 간병 일당 (원)<input type="number" id="cr_i" value="100000"></label><label>치매 진단비 (원)<input type="number" id="cr_dx" value="20000000"></label></div>
+<div class="out" id="cr_o"></div><div class="note">장기요양 본인부담은 시설 20%, 재가 15%로 계산했습니다(감경 대상은 더 적음). 실제 금액은 등급·기관마다 다릅니다.</div></section>
+
+<section class="calc" id="kid" data-g="보장" data-t="어린이보험 시기">
+<h2>어린이보험 · 언제 가입하고 언제까지</h2><p class="sub">만기와 납입기간에 따라 총 보험료가 얼마인지, 30세 만기 뒤 성인보험으로 갈아탈 때와 비교합니다.</p>
+<div class="grid"><label>아이 나이<input type="number" id="kd_a" value="3"></label><label>30세 만기 월 보험료 (원)<input type="number" id="kd_p1" value="35000"></label>
+<label>100세 만기 월 보험료 (원)<input type="number" id="kd_p2" value="62000"></label><label>100세 만기 납입 (년)<input type="number" id="kd_n2" value="20"></label>
+<label>30세에 성인보험 월 보험료 (원)<input type="number" id="kd_p3" value="90000"></label><label>성인보험 납입 (년)<input type="number" id="kd_n3" value="20"></label></div>
+<div class="out" id="kd_o"></div><div class="note">30세에 아픈 데가 있으면 성인보험 가입이 어렵거나 비싸집니다. 숫자만으로 정하지 말고 그 점을 같이 말씀하세요.</div></section>
+
+
 <section class="calc" id="usd" data-g="달러" data-t="달러 계산기">
 <h2>달러 상품 vs 원화 저축 · 같은 잣대로</h2><p class="sub">세 가지를 모두 오늘 돈 가치(물가로 나눈 값)로 바꿔 비교합니다. 환율은 오를 수도 내릴 수도 있어 세 경우를 함께 보여 줍니다.</p>
 <div class="grid"><label>월 납입 (만원)<input type="number" id="u_m" value="100"></label><label>납입 (년)<input type="number" id="u_n" value="7"></label>
@@ -230,6 +270,18 @@ usd(){const M=v('u_m'),n=v('u_n'),t=v('u_t'),rr=v('u_rr')/100,s=v('u_s')/100,c=v
  const rows=[['원화 적금 (세후)',paid,sav],['원화 투자 (세후)',paid,inv]];const p=M/X;/* 달러 상품은 달러 보험료가 정해져 있음: 매달 p 달러 */
  [fm-.02,fm,fm+.02].forEach(f=>{let won=0;for(let k=0;k<n*12;k++)won+=p*X*Math.pow(1+f,k/12);const back=rr*p*12*n*X*Math.pow(1+f,t);rows.push(['달러 상품 · 환율 연 '+(f*100).toFixed(1)+'%',won,back])});
  $('u_o').innerHTML='<table><tr><th>방법</th><th>낸 원화</th><th>'+t+'년 뒤 원화</th><th>명목 환급률</th><th>오늘 돈 가치</th><th>실질 환급률</th></tr>'+rows.map(([k,pd,x])=>`<tr><td>${k}</td><td>${man(pd)}</td><td>${man(x)}</td><td>${(x/pd*100).toFixed(1)}%</td><td>${man(x/defl)}</td><td>${(x/defl/pd*100).toFixed(1)}%</td></tr>`).join('')+'</table><p class="fx">달러 상품은 월 $'+W(p*1e4)+'(지금 환율 '+W(X)+'원)를 정해 내고 환율이 바뀌면 원화로 내는 돈도 바뀝니다. 받을 때도 그때 환율로 바꿉니다. 원화 두 방법도 달러 상품도 같은 물가로 나눠 오늘 돈 가치로 맞췄습니다.</p>'}
+,sil(){const p1=v('si_p1'),p2=v('si_p2'),r1=v('si_r1')/100,r2=v('si_r2')/100,A=v('si_a'),B=v('si_b'),bn=v('si_bn')/100,Y=Math.max(1,v('si_y'));
+ const keep=A*(1-r1)+B*(1-r1)-p1*12,sw=A*(1-r2)+B*bn*(1-r2)-p2*12,d=sw-keep;
+ $('si_o').innerHTML=K(W(keep)+'원','지금 것 유지: 1년 받는 돈 − 보험료')+K(W(sw)+'원','전환: 1년 받는 돈 − 보험료')+K((d>=0?'+':'')+W(d)+'원','전환 − 유지 (1년)',d>=0?'g':'r')+K((d>=0?'+':'')+W(d*Y)+'원',Y+'년 합계',d>=0?'g':'r')},
+car(){const T=[2000000,1760000,1520000,1280000,750000,500000,400000,300000,250000,200000,200000,150000,150000,150000];if(!$('c_g').options.length)$('c_g').innerHTML=T.map((x,i)=>`<option value="${i}"${i===13?' selected':''}>${i+1}급 · 위자료 ${W(x)}원</option>`).join('');
+ const wi=T[Number($('c_g').value)||0],hu=v('c_i')*.85*v('c_d'),f=v('c_f'),e=v('c_e'),p=Math.min(100,v('c_p'))/100,sum=wi+hu+f+e;
+ $('c_o').innerHTML=K(W(wi)+'원','위자료')+K(W(hu)+'원','휴업손해 (하루 소득 85% × '+v('c_d')+'일)')+K(W(f+e)+'원','향후치료비 · 그 밖의 손해')+K(W(sum*(1-p))+'원','합의금 어림'+(p?' (내 과실 '+(p*100)+'% 뺌)':''),'g')},
+dent(){const paid=v('t_m')*12*v('t_n'),w=v('t_w'),z=v('t_z'),h=v('t_h');const rate=w<z?0:w<h?.5:1;const full=v('t_i')*v('t_ic')+v('t_c')*v('t_cc'),got=full*rate;
+ $('t_o').innerHTML=K(W(paid)+'원','낼 보험료 합계')+K(W(got)+'원','받을 보험금'+(rate<1?(rate?' (감액 50%)':' (면책 기간이라 0)'):''),rate<1?'r':'')+K((got-paid>=0?'+':'')+W(got-paid)+'원','받을 돈 − 낸 돈',got>=paid?'g':'r')+K(w<h?(h-w)+'개월 기다리면 '+W(full)+'원':'감액 기간 지남','치료 시점')},
+care(){const t=$('cr_t').value,P=v('cr_p'),ins=v('cr_i'),dx=v('cr_dx');let mon;if(t==='h')mon=v('cr_d')*30;else{const m=v('cr_m'),n=v('cr_n');mon=(m-n)*(t==='f'?.2:.15)+n}
+ const tot=mon*P,cov=(t==='h'?ins*30*P:0)+dx;$('cr_o').innerHTML=K(W(mon)+'원','한 달 내가 낼 돈'+(t==='h'?'':' (본인부담 + 비급여)'))+K(W(tot)+'원',P+'개월 합계','r')+K(W(cov)+'원','보험으로 채우는 몫 (일당'+(t==='h'?'':'은 병원 간병만')+' + 진단비)')+K(W(Math.max(0,tot-cov))+'원','모자라는 돈',tot>cov?'r':'g')},
+kid(){const a=v('kd_a'),p1=v('kd_p1'),p2=v('kd_p2'),n2=v('kd_n2'),p3=v('kd_p3'),n3=v('kd_n3');const A=p1*12*Math.max(0,30-a)+p3*12*n3,B=p2*12*n2;
+ $('kd_o').innerHTML=K(W(A)+'원','30세 만기 + 30세에 성인보험')+K(W(B)+'원','처음부터 100세 만기 ('+n2+'년납)')+K((A-B>=0?'+':'')+W(A-B)+'원','차이 (양수면 100세 만기가 덜 냄)',A>=B?'g':'')+K((a+n2)+'세','100세 만기 납입이 끝나는 나이')},
 };
 function run(k){try{F[k]&&F[k]()}catch(e){console.error(e)}}
 /* 환율 자동 반영: 공개 환율 API (하루 한 번 갱신) */

@@ -34,7 +34,7 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:12px;ba
 <header><h1>상권 개인</h1><p id="hd">비밀번호로 엽니다 · 내용은 잠겨 있어 비밀번호 없이는 읽을 수 없어요</p></header>
 <div id="lockv" class="lock card"><h2>상권 개인</h2><p class="mut">상권 비밀번호를 넣어 주세요.</p>
 <form id="lf"><input id="pw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호"><button>열기</button></form><p id="lm" class="mut"></p></div>
-<nav id="nv" hidden><a href="#now">오늘 바뀐 것</a><a href="#todo">남은 일</a><a href="#skills">내 스킬</a><a href="#style">내 스타일</a><a href="#learn">보험슈퍼맨·학습</a><a href="#admin">관리자</a><a href="#tools">허브 도구</a></nav>
+<nav id="nv" hidden><a href="#sim">시뮬레이터</a><a href="#now">오늘 바뀐 것</a><a href="#todo">남은 일</a><a href="#skills">내 스킬</a><a href="#style">내 스타일</a><a href="#learn">보험슈퍼맨·학습</a><a href="#admin">관리자</a><a href="#tools">허브 도구</a></nav>
 <main id="mv" hidden></main>
 <script>
 const EP='https://script.google.com/macros/s/AKfycbyIF7r-0sSli3iIURIsnNQRefQU1lBbLo0iGA7lcraRYIlM-atbwNc-skKfC9dgU3nM2Q/exec';
@@ -59,6 +59,7 @@ $('#lf').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw'
  try{D=await openDat(pw);$('#pw').value='';$('#lockv').hidden=true;$('#nv').hidden=false;$('#mv').hidden=false;$('#hd').textContent='묶음 '+D.at+' 기준 · 한 시간마다 새로 잠가 올림';go()}
  catch(err){$('#lm').textContent=err.name==='OperationError'?'비밀번호가 맞지 않아요.':(err.message||'열지 못했어요.')}});
 const V={
+ sim:()=>'<div class="card"><h2>시뮬레이터</h2><p class="mut">보험나이 · 증여세 · 상속세 · 예적금 · 대출 · DSR · 머니 무브 · 연금 받는 방법 · 노후 부족분 · 종신 해지 vs 유지 · 실손 전환 · 자동차 합의금 · 치아보험 · 간병 치매 · 어린이보험 · 달러. 위 칸을 누르면 바뀌어요. 새 창으로 크게 보려면 <a href="tools/calc-hub.html" target="_blank" rel="noopener">여기</a></p></div><iframe src="tools/calc-hub.html" title="시뮬레이터" style="height:88vh"></iframe>',
  now:()=>'<div class="card"><h2>상권 · 단장님 업데이트</h2><p class="mut">공동 원본 기록과 사이트 이야기에서 · 최근 3주</p>'+D.days.map(([d,rows])=>'<h3>'+esc(d)+'</h3><ul>'+rows.map(([t,w,s])=>'<li><span class="who '+(w==='단장님'?'b':'a')+'">'+esc(w)+'</span> '+(t?esc(t)+' ':'')+esc(s)+'</li>').join('')+'</ul>').join('')+'</div>',
  todo:()=>'<div class="card"><h2>남은 일</h2><p class="mut">검수 목록의 4&amp;7 줄</p><ul>'+D.todo.map(([a,b,c,m])=>'<li><b>'+esc(a)+'</b> '+esc(b)+'<br><span class="mut">끝날 '+esc(c)+' · '+esc(m)+'</span></li>').join('')+'</ul></div>',
  skills:()=>`<div class="sk"><div class="card"><input class="q" id="sq" placeholder="스킬 찾기"><div class="list" id="sl"></div></div><div class="card md" id="sd"></div></div>`,
@@ -66,7 +67,7 @@ const V={
  learn:()=>D.learn.map(x=>'<div class="card md"><p class="mut">'+esc(x.name)+'</p>'+md(x.text)+'</div>').join('')||'<div class="card">학습 자료가 없어요.</div>',
  admin:()=>'<div class="card"><h2>관리자 화면</h2><p class="mut">허브 관리자 화면 그대로 · 관리자 키를 넣으면 관리 메뉴가 열려요</p></div><iframe src="index.html?admin#manage" title="관리자"></iframe>',
  tools:()=>'<div class="grid">'+[['index.html','실제 허브','지점원이 보는 첫 화면'],['index.html?admin#manage','관리자','관리 메뉴'],['login.html','아이디 로그인','개인 아이디 전용 입구'],['tools/calc-hub.html','상담 계산기','보험나이 · 증여 · 상속 · 연금 · 달러'],['index.html#calcs','계산기 모음','허브 계산기 전체']].map(([h,a,b])=>`<a href="${h}" target="_blank" rel="noopener"><b>${a}</b><span>${b}</span></a>`).join('')+'</div>'};
-function go(){if(!D)return;const h=(location.hash||'#now').slice(1),k=V[h]?h:'now';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));$('#mv').innerHTML=V[k]();if(k==='skills')skInit()}
+function go(){if(!D)return;const h=(location.hash||'#sim').slice(1),k=V[h]?h:'sim';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));$('#mv').innerHTML=V[k]();if(k==='skills')skInit()}
 addEventListener('hashchange',go);
 fetch('sangkwon.dat?t='+Date.now()).then(r=>r.ok?r.json():null).then(f=>{if(f&&f.v===0)openDat('').then(d=>{D=d;$('#lockv').hidden=true;$('#nv').hidden=false;$('#mv').hidden=false;$('#hd').textContent='묶음 '+D.at+' 기준 · 지금은 비밀번호 없이 열림';go()})}).catch(()=>{});
 function skInit(){const draw=q=>{$('#sl').innerHTML=D.skills.filter(s=>!q||(s.name+s.desc).toLowerCase().includes(q)).map(s=>`<button data-n="${esc(s.name)}" class="${cur===s.name?'on':''}">${esc(s.name)}${s.my?'<b>4&amp;7</b>':''}</button>`).join('')};

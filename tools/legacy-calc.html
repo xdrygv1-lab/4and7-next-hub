@@ -578,7 +578,7 @@ function render(){
   $("dRd").textContent = p&&m? won(rd) : "-";
 
   const r = p ? p.rates[tier] : null;
-  ["r0","r1","r2","r3","r4"].forEach((id,i)=>$(id).textContent = r? r[i].toFixed(2)+"배" : "-");
+  ["r0","r1","r2","r3","r4"].forEach((id,i)=>$(id).textContent = r? Math.round(r[i]*100)+"%" : "-");
   ["g1","g2","g3","g4"].forEach((id,i)=>{ $(id).textContent = r&&m? won(gross(m, r[i+1])) : "-"; });
   let total=0;
   ["a1","a2","a3","a4"].forEach((id,i)=>{ const v = r&&m? payout(m, r[i+1]) : 0; total+=v; $(id).textContent = r&&m? won(v) : "-"; });

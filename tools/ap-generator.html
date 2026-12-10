@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="ko">
-<head><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noai,noimageai">
+<head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <script>window.__SALE={"wonGeum": [], "date": "2026-12-07"}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>업체 분석 → 제안 준비</title>
@@ -446,9 +447,9 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <div id="report" class="report"></div>
   </div>
   <div id="t-pp" hidden>
-    <div class="btns" style="margin-bottom:10px;align-items:center"><span class="muted">보기</span><select id="ppMode" style="width:auto"><option value="cust">고객에게 보여줄 판</option><option value="int">내부 검토판</option></select><button class="b p" id="ppView" type="button">여기서 바로 보기</button><button class="b" id="ppHtml">HTML 제안자료 내려받기</button><button class="b" id="ppHtmlOpen">새 창에서 발표</button><label class="muted" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="ppNotes" checked> 발표 메모 넣기</label><button class="b" id="ppDown">PPT 내려받기</button><span class="muted" id="ppMsg"></span></div>
+    <div class="btns" style="margin-bottom:10px;align-items:center"><span class="muted">보기</span><select id="ppMode" style="width:auto"><option value="cust">고객에게 보여줄 판</option><option value="int">내부 검토판</option></select><button class="b p" id="ppHtml">HTML 제안자료 내려받기</button><button class="b" id="ppHtmlOpen">새 창에서 발표</button><label class="muted" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="ppNotes" checked> 발표 메모 넣기</label><button class="b" id="ppDown">PPT 내려받기</button><span class="muted" id="ppMsg"></span></div>
     <div class="muted" style="margin-bottom:8px"><b>HTML 제안자료</b>는 파일 하나라 노트북·태블릿·휴대폰 어디서든 브라우저로 바로 열립니다. 방향키·화면 터치로 넘기고, <b>N</b> 키로 발표 메모, <b>O</b> 키로 전체 보기. 고객에게 파일을 보낼 때는 «발표 메모 넣기»를 끄세요. 업체 정보를 바꾸면 슬라이드와 발표 스크립트도 바로 바뀝니다.</div><div class="btns" style="margin-bottom:8px"><button class="b" id="ppSay">발표 스크립트만 복사</button><span class="muted" id="ppSayMsg"></span></div>
-    <div id="ppViewBox" style="margin:0 0 12px"><div class="btns" style="margin-bottom:6px;align-items:center"><b>여기서 바로 보기</b><button class="b" type="button" id="ppViewFs">크게 보기</button><button class="b" type="button" id="ppViewX">접기</button><span class="muted pvm"></span></div><iframe title="제안자료 미리 보기" allow="fullscreen" style="display:block;width:100%;aspect-ratio:16/9;max-width:100%;border:1px solid #d7dbe3;border-radius:10px;background:#0b0d12"></iframe></div><div id="slides"></div>
+    <div id="slides"></div>
   </div>
   <div id="t-fc" hidden>
     <div class="muted" style="margin-bottom:8px">보고서·스크립트·업체 특이사항을 함께 보고 고칠 점을 찾습니다. 점수는 매기지 않습니다. 다른 곳에서 만든 자료(직접 쓴 PPT 문구 등)가 있으면 아래에 붙여넣어 함께 점검할 수 있습니다.</div>
@@ -505,7 +506,7 @@ const SAMPLE={name:'김 대표님',co:'OO정밀',ind:'제조',form_:'개인',yea
 /* ---------- 저장 ---------- */
 function read(){const c={};FIELDS.forEach(k=>{const el=$('#'+k);c[k]=el.type==='number'?(el.value===''?null:+el.value):el.value.trim()});FLAGS.forEach(k=>c[k]=$('#'+k).checked);c.form=c.form_;c.rs=$$('.rs:checked').map(e=>e.value);return c}
 function write(c){FIELDS.forEach(k=>{const el=$('#'+k);if(!el)return;el.value=c[k]==null?'':c[k]});FLAGS.forEach(k=>$('#'+k).checked=!!c[k]);if(c.rs)$$('.rs').forEach(e=>e.checked=c.rs.includes(e.value));toggle()}
-function save(){try{localStorage.setItem('ap-card-v0',JSON.stringify(read()));localStorage.setItem('ap-card-t',String(Date.now()))}catch(e){}}
+function save(){try{localStorage.setItem('ap-card-v0',JSON.stringify(read()))}catch(e){}}
 function load(){try{const s=localStorage.getItem('ap-card-v0');if(s){write(JSON.parse(s));return true}}catch(e){}return false}
 function toggle(){const f=$('#form_').value,r=$('#rel').value;$('#corpBox').style.display=f==='법인'?'grid':'none';$('#relYBox').hidden=r!=='기장';$('#refBox').hidden=r!=='소개'}
 $('#form_').onchange=$('#rel').onchange=()=>{toggle();run()};
@@ -597,10 +598,7 @@ const CONCEPTS=[
   pc:'고용장려금 찾기(노무사) → 요건·신청 기한 점검 → 노무 규정 정비·급여 아웃소싱 연결. 장려금 수령분 회계·세무 처리는 세무사 검토',ff:['채용 계획(청년·60세 이상)과 시기','휴직·단축근무 직원','상시근로자 수와 우선지원대상기업 여부']},
  {id:'invention',name:'상여·법인세 (직무발명보상)',card:'',
   test:c=>{const s=[];if(c.form!=='법인')return s;if(c.f_patent)s.push([3,'특허·연구소 있음']);if(c.f_bonus)s.push([2,'연말 상여 지급 계획']);
-    if(nz(c.profit)&&c.profit>=2)s.push([1,`법인세 부담 (이익 ${eok(c.profit)})`]);if(c.ind==='IT연구'||c.ind==='제조')s.push([1,'기술 업종']);
-    {const X=(typeof EXT!=='undefined'&&EXT&&EXT.ipx)||null;if(EXT&&EXT.re)s.push([2,'이익잉여금 과다 법인']);
-     if(X&&X.gr&&((X.gr.s!=null&&X.gr.s>=.3)||(X.gr.p!=null&&X.gr.p>=.3)))s.push([2,'매출 및 영업이익 급성장 법인'])}
-    return s},
+    if(nz(c.profit)&&c.profit>=2)s.push([1,`법인세 부담 (이익 ${eok(c.profit)})`]);if(c.ind==='IT연구'||c.ind==='제조')s.push([1,'기술 업종']);return s},
   need:'법인세 절감 + 직원 보상',alt:'같은 상여를 주면서도 법인세가 달라지는 방법이 있습니다. 회사에 쌓인 기술을 제대로 인정받는 방식이라, 특허 쪽 전문가와 함께 준비해야 합니다.',
   bring:'올해 상여 계획 기준으로 법인세가 얼마나 달라지는지 계산한 자료',intro:'대표님처럼 기술로 성장하고 있는',
   pc:'직무발명보상(변리사 협업) → 늘어난 현금흐름으로 대표 퇴직금·보장 재원',ff:['올해 상여 계획과 대상 인원','회사 명의 특허와 발명자','연구소·연구전담부서 여부']},
@@ -653,17 +651,6 @@ const CONCEPTS=[
   bring:'잉여금을 배당·상여·퇴직금으로 가져올 때 세금 비교표',intro:'대표님처럼 회사에 이익이 쌓여 있는',
   angle:'"퇴직금은 세율이 낮다", 공동사업이면 "하나로 묶어둘 필요성"',
   pc:'급여·배당·퇴직금 정관 셋팅 → 퇴직금 재원(경정기 / 자산처리형 종신)',ff:['이익잉여금 규모와 인출 방식','정관상 임원 퇴직금 규정','공동대표 지분과 관계'],ps:[]},
- {id:'nomTrust',name:'명의신탁주식 환원',card:'',
-  /* 11/27 베타: 업체 분석 엔진(EXT.nom)이 잡은 명의신탁 의심. 혼자 열면 차명주주 체크 · 업력 · 대표 지분으로 */
-  test:c=>{const s=[];if(c.form!=='법인')return s;const N=(typeof EXT!=='undefined'&&EXT&&EXT.nom)||null;
-    if(N){s.push([N.lv==='r'?6:4,'명의신탁 의심: '+N.why.slice(0,2).join(' · ')]);N.why.slice(2).forEach(w=>s.push([1,w]));return s}
-    const fy=nz(c.years)?new Date().getFullYear()-c.years:null,old=fy&&fy<=2001,low=nz(c.share)&&c.share<50;
-    if(c.f_nominee)s.push([5,'차명주주 있음']);if(old&&(c.f_nominee||low))s.push([2,`${fy}년 무렵 설립: 발기인이 여럿 필요하던 때`]);if(low&&(old||c.f_nominee))s.push([2,`대표 지분 ${c.share}%`]);return s},
-  need:'남의 이름으로 된 주식을 실제 주인에게 되돌리기',alt:'회사 세울 때 이름만 빌려 올린 주식은 주식가치가 오를수록, 그분들께 일이 생길수록 되찾기 어려워집니다. 지금 확인해서 대표님 이름으로 되돌리는 방법이 있습니다.',
-  bring:'주주별 실제 주인 확인표와 되돌리는 방법 비교(실제소유자 확인 · 양수 · 증여)',intro:'대표님처럼 오래전에 여러 분 이름으로 회사를 세우신',
-  angle:'"예전엔 발기인이 여럿 있어야 회사를 세울 수 있었죠" (설립 연도 이야기로 자연스럽게)',
-  pc:'명의신탁주식 실제소유자 확인(2001.7.23 이전 설립 · 중소기업 · 설립 때 발기인 등 요건) 또는 양수·증여 비교 → 되돌린 뒤 지분가치·상속세 다시 계산 → 상속세 재원. 증여의제·가산세·제척기간은 세무사 검토',
-  ff:['설립 때 발기인 명단과 지금 주주 명단','주주별 실제 주인과 연락 가능 여부','이름 빌려준 분과의 관계 · 확인서 여부','주식 살 때 돈을 실제로 누가 냈는지'],ps:[]},
  {id:'loanClear',name:'가지급금 해소',card:'',
   test:c=>{const s=[];if(c.form!=='법인')return s;if(c.f_loan)s.push([3,'가지급금·업무무관자산']);if(c.f_retained)s.push([1,'잉여금 있음: 해소 재원']);return s},
   need:'가지급금 인정이자·이중과세 부담',alt:'대표님 이름으로 빠져 있는 돈은 매년 이자가 붙고, 나중에 한꺼번에 세금이 됩니다. 몇 년에 걸쳐 정리하는 길이 있습니다.',
@@ -672,10 +659,7 @@ const CONCEPTS=[
   pc:'급여·배당·퇴직금·액면소각 로드맵 (보험은 퇴직금 재원). 자본거래 요건 [확인필요]',ff:['가지급금 잔액과 발생 원인','대표 급여·배당 현황','차명주주 여부'],ps:[]},
  {id:'valueUp',name:'밸류업 (특허·연구소·벤처·정책자금)',card:'',
   test:c=>{const s=[];if(c.f_young7)s.push([3,'창업 7년 이내·개발자: "정책자금, 무상지원금 7년 이내 황금기"']);if(c.f_exit)s.push([2,'엑시트 경험·계획']);if(c.f_patent)s.push([1,'특허·연구소']);
-    if(c.ind==='IT연구')s.push([1,'IT·연구 업종']);
-    {const X=(typeof EXT!=='undefined'&&EXT&&EXT.ipx)||null;if(c.form==='법인'&&nz(c.years)&&c.years<3&&!(X&&X.vent))s.push([2,'업력 3년 미만 법인: 벤처기업확인 · 창업벤처중소기업 세액감면 검토']);
-     if(X&&X.rnd>0)s.push([2,'연구개발비 지출 법인: 특허권 확보 · 기업부설연구소 검토'])}
-    return s},
+    if(c.ind==='IT연구')s.push([1,'IT·연구 업종']);return s},
   need:'회사 가치와 정부 지원을 키우는 준비',alt:'회사에 쌓인 기술을 서류로 인정받아 두면 받을 수 있는 지원과 세금 혜택이 달라집니다. 특허 쪽 전문가와 같이 보겠습니다.',
   bring:'받을 수 있는 인증·지원금·세제 혜택 목록',intro:'대표님처럼 기술로 회사를 키우고 계신',
   angle:'엑시트 경험 공유, "법인을 빠르게 준비하면 좋을 이유(정부지원 등)"',
@@ -1545,11 +1529,10 @@ function issues(c){const out=[],v=valuation(c),f=lastFS||{},add=(n,name,lv,line,
   else if(c.f_familyLoss)add(6,'CEO 유고 자금','o','대표님 유고 시 가족과 회사가 버틸 자금을 확인해야 합니다.',['protect']);
   else add(6,'CEO 유고 자금','x','부채와 현금성자산이 있으면 필요자금을 계산합니다.',[]);
   // 7 주주 구성
-  {const NM=EXT&&EXT.nom;if(NM&&c.form==='법인')add(7,'주주 구성 · 명의신탁 의심',NM.lv,`명의신탁 의심: ${NM.why.slice(0,3).join(', ')}. 주식가치가 오르기 전에 실제 주인을 확인해 되돌려야 합니다.`,['nomTrust','inherit','succession']);
-  else if(c.f_nominee)add(7,'주주 구성 · 명의신탁 의심','r','차명주주가 있어 주식가치가 오르기 전에 실제 주인에게 되돌려야 합니다.',['nomTrust','inherit','succession','family']);
+  if(c.f_nominee)add(7,'주주 구성','r','차명주주가 있어 주식가치가 오르기 전에 정리해야 합니다.',['inherit','succession','family']);
   else if(c.form==='법인'&&nz(c.share)&&c.share>=90&&nz(c.kids)&&c.kids>0)add(7,'주주 구성','o',`대표님 지분이 ${c.share}%로, 가족 지분 계획을 점검할 시점입니다.`,['family','succession']);
   else if(c.form==='법인'&&nz(c.share))add(7,'주주 구성','g','주주 구성에 큰 문제는 보이지 않습니다.',[]);
-  else add(7,'주주 구성','x','주주명부를 받으면 판단합니다.',[])}
+  else add(7,'주주 구성','x','주주명부를 받으면 판단합니다.',[]);
   // 8 상속세 재원 (지분만, 일괄공제 5억, 현행 세율 대략)
   if(v){const I=inhEst(c,v.now),t=I.lo;add(8,'상속세 재원',t>=5||(nz(c.age)&&c.age>=60&&t>0)?'r':t>0?'o':'g',t>0?`대표님 지분만으로도 예상 상속세가 약 ${Math.abs(I.hi-t)<0.05?eok1(t):eok1(t)+'~'+eok1(I.hi)}입니다${nz(c.share)?'':' (주주명부가 없어 지분 100%로 가정)'}. 준비된 재원을 확인해야 합니다.`:'지분 기준 상속세 부담은 크지 않습니다.',['inherit','policy','estate'])}
   else if(c.f_realEstate)add(8,'상속세 재원','o','부동산 비중이 높아 상속세 낼 현금이 부족할 수 있습니다.',['estate','policy']);
@@ -1627,51 +1610,7 @@ $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#repor
 
 /* ---------- PPT ---------- */
 /* 11/25 실제로 계약까지 간 클로징 덱(상속세 흐름 → 가족법인 그릇 → 법인 이익 꺼내는 지도 → 퇴직금)에서 배운 설명 장표. 이 업체에 맞을 때만 넣음 */
-/* 11/27 가맹점 법인전환 제안 덱(PC) 흐름: 개인사업자 법인전환이면 세율 비교 · 꺼내는 순서 · 영업권 · 전환 방법 · 일정 · 확인할 것 · 노란우산 다음.
-   세율은 2026년 표 (소득세법 55조, 법인세법 55조), 지방소득세 10% 더함. MCP korean-tax-calc 로 2.82억·1.01억(소득세), 1.91억·3억(법인세) 검산 */
-const itTax=w=>{const T=[[14e6,.06,0],[50e6,.15,1.26e6],[88e6,.24,5.76e6],[150e6,.35,15.44e6],[300e6,.38,19.94e6],[500e6,.40,25.94e6],[1e9,.42,35.94e6],[Infinity,.45,65.94e6]];for(const[x,r,d]of T)if(w<=x)return Math.max(0,w*r-d);return 0};
-const ctTax=w=>w<=2e8?w*.1:w<=2e10?2e7+(w-2e8)*.2:2e7+198e8*.2+(w-2e10)*.22;
-function convMods(c){const O=[],p=nz(c.profit)&&c.profit>0?c.profit:null,mr=p?Math.round(itBracket(p)*1.1*10)/10:null;
-  if(p){const w=p*1e8,it=itTax(w)*1.1,ct=ctTax(w)*1.1;
-    O.push({type:'table',gen:1,label:'같은 소득, 다른 세율',kick:'TAX · 같은 소득, 다른 세율',h:['같은 소득, 법인이면','<em>2억 원까지 11%입니다</em>'],
-      rows:[['','개인사업자 (지금)','법인'],['이 이익에 붙는 세율',`최고 ${mr}%`,w<=2e8?'11%':'2억까지 11% · 넘는 부분 22%'],[`이익 ${eok(p)}에 붙는 세금`,mw(it/1e4),mw(ct/1e4)],['차이','',`법인이 ${mw((it-ct)/1e4)} 적음`]],
-      sub:'다만 법인 돈은 대표님 개인 돈이 아닙니다. 꺼낼 때 다시 세금이 붙어, 꺼내는 설계가 함께 있어야 합니다.',
-      src:'2026년 세율 · 소득세법 55조 · 법인세법 55조 · 지방소득세 포함 · 공제·감면 전 대략값 · 대표 급여·4대보험 별도 · 세무사 검토',
-      say:`지금 이익 ${eok(p)}에는 종합소득세가 최고 ${mr}% 구간으로 붙습니다. 같은 이익이 법인에 있으면 2억 원까지 11%입니다. 다만 법인 돈은 대표님 돈이 아니라서, 꺼내는 길을 같이 정해야 합니다.`})}
-  O.push({type:'steps',label:'꺼내는 순서',kick:'CASH OUT · 법인 돈을 개인으로',h:['꺼내는 계획 없이 바꾸면','<em>가지급금이 쌓이기 쉽습니다</em>'],
-    sub:'법인 통장에서 증빙 없이 꺼낸 돈은 가지급금이 됩니다. 이자만큼 대표 급여로 보고 과세하고, 끝내 갚지 않으면 한 번에 과세될 수 있습니다. 그래서 꺼내는 순서를 먼저 정합니다.',
-    steps:[['전환할 때','영업권 대가 (감정평가)'],['매달','급여 (근로소득세 · 4대보험)'],['이익이 쌓이면','배당 (이자·배당 합쳐 연 2천만 원 넘으면 종합과세)'],['그만둘 때','퇴직금 (정관·규정이 먼저)']],
-    src:'방법마다 요건과 세금이 다릅니다 · 세무사 검토 사항',faq:['법인 돈인데 제가 마음대로 못 쓰나요?','정해진 길(급여·배당·퇴직금·영업권)로 꺼냅니다. 그 순서를 전환 전에 같이 정해 두면 가지급금이 생기지 않습니다.'],
-    say:'법인으로 바꾸고 나서 가장 많이 생기는 문제가 가지급금입니다. 그래서 전환할 때, 매달, 이익이 쌓였을 때, 그만둘 때 꺼내는 길을 미리 정해 둡니다.'});
-  O.push({type:'cards',label:'영업권',kick:'GOODWILL · 전환할 때 한 번',h:['전환할 때 한 번,','<em>영업권으로 법인 돈을 개인에게</em>'],
-    items:[['개인: 기타소득',`받은 대가의 60%를 필요경비로 빼고 나머지만 과세합니다.${mr?` 최고 ${mr}% 구간이면 받은 돈의 약 ${Math.round(mr*.4)}%만 세금입니다.`:''}`],['법인: 5년 비용','산 영업권을 5년에 나눠 비용으로 처리합니다.'],['금액은 감정평가로','감정평가사 평가액이 기준입니다. 근거 없이 정하면 문제가 됩니다.'],['조심할 것','사업용 부동산과 함께 넘기면 양도소득이 됩니다. 매장·가맹 조건마다 평가가 다릅니다.']],
-    src:'소득세법 21조 · 시행령 87조 · 법인세법 시행규칙 내용연수 · 요건과 평가는 세무사 검토',
-    say:'법인으로 바꿀 때 한 번, 그동안 키운 매장의 가치를 영업권으로 평가해 법인이 대표님께 값을 치를 수 있습니다. 대표님은 60%를 경비로 빼고 세금을 내고, 법인은 5년 동안 비용으로 씁니다.'});
-  O.push({type:'table',gen:1,label:'전환 방법',kick:'HOW · 전환 방법 고르기',h:['전환 방법은','<em>세액공제와 부동산이 가릅니다</em>'],
-    rows:[['','일반 포괄양수도','세감면 포괄양수도','현물출자'],['양도세 · 취득세','과세','이월과세 · 감면','이월과세 · 감면'],['세액공제 이어받기','안 됨','됨','됨'],['맞는 경우','자산 · 공제가 적을 때','남은 세액공제가 있을 때','사업용 부동산이 있을 때'],['절차 · 비용','간단 · 저렴','간단 · 저렴','복잡 · 높음'],['자본금','요건 없음','개인 순자산 이상','자산으로 출자']],
-    src:'조세특례제한법 32조(현물출자·사업양도양수) · 31조(중소기업 통합) · 144조 · 요건은 세무사 검토',
-    say:'바꾸는 방법은 네 가지인데, 대표님 매장은 남은 세액공제와 사업용 부동산 여부로 고릅니다. 세액공제가 있으면 이어받는 방법으로 갑니다.'});
-  O.push({type:'steps',label:'전환 일정',kick:'SCHEDULE · 전환 일정',h:['설립은 1~2주,','<em>다음 해 신고까지 끝까지</em>'],
-    steps:[['준비','주주 구성 · 세무사 · 감정평가사 · 법무사 · 가맹본부와 임대인 협의'],['법인 설립','1~2주 · 개인 순자산 이상 출자'],['사업 넘기기','설립일부터 3개월 안에 포괄양수도 계약'],['신고','개인 결산 · 소득세 → 법인세']],
-    src:'일정은 예시 · 전환 기준일은 다음 미팅에서 정함',say:'법인 설립은 1~2주면 됩니다. 설립하고 3개월 안에 사업을 통째로 넘기고, 다음 해 개인 소득세와 법인세 신고까지 같이 챙기겠습니다.'});
-  O.push({type:'cards',label:'진행 전 확인',kick:'CHECK · 진행 전에 확인할 것',h:['진행 전에','<em>여섯 가지를 확인합니다</em>'],
-    items:[['계약 명의','가맹·주요 거래 계약을 법인 명의로 바꿀 수 있는지 (승인 조건 · 수수료 · 기간)'],['임대차','임대인 동의, 보증금 승계'],['주주 · 임원','지분율, 가족 사내이사 선임 시점'],['영업권 평가','감정평가 견적과 수수료'],['자본금','개인 순자산 이상 출자, 세액공제 승계 요건'],['성실신고','성실신고 확인 대상이었다면 전환 법인도 3년간 대상']],
-    src:'법인세법 60조의2 · 조세특례제한법 32조 · 세무사 검토',faq:['본부가 법인 전환을 허락하나요?','본부마다 승인 조건이 달라 진행 전에 먼저 확인합니다. 임대인 동의도 같이 받습니다.'],
-    say:'진행하기 전에 여섯 가지만 확인하면 됩니다. 특히 가맹 계약과 임대차를 법인 명의로 바꿀 수 있는지가 먼저입니다.'});
-  O.push({type:'table',gen:1,label:'노란우산 다음',kick:'RETIREMENT · 법인의 퇴직금 재원',h:['법인에는 노란우산이 없어,','<em>퇴직금 재원을 따로 만듭니다</em>'],
-    rows:[['','노란우산공제 (지금)','법인 전환 뒤'],['돈을 넣는 곳','대표 개인','법인'],['세금','소득공제 연 200만~600만 원','납입 방식에 따라 비용 처리 (세무사 검토)'],['받는 때','폐업 · 사망 · 60세 이후','대표 퇴직 때 퇴직금으로'],['한계','이익이 클수록 공제 한도가 작음','정관 · 임원 퇴직금 규정이 먼저']],
-    sub:p?`지금 이익 ${eok(p)}이면 노란우산 소득공제 한도는 연 ${p>1?200:p>0.4?400:600}만 원입니다. 법인 대표는 총급여 8천만 원 이하일 때만 소득공제됩니다.`:'법인 대표는 총급여 8천만 원 이하일 때만 노란우산 소득공제가 됩니다.',
-    src:'조세특례제한법 86조의3 · 2025년 납입분부터 한도 · 세무사 검토',
-    say:'지금은 노란우산으로 퇴직금을 준비하고 계십니다. 법인이 되면 법인에는 노란우산이 없어서, 법인 돈으로 대표님 퇴직금 재원을 따로 만듭니다.'});
-  return O}
-function cmRow(o,x){return `${x[0]}: ${x.slice(1).map((v,j)=>v===''?'':((o.rows[0][j+1]||'')+' '+v).trim()).filter(Boolean).join(' / ')}`}
 function closeMods(c,dx,IS){const ids=dx.slice(0,3).map(d=>d.id),lv=n=>(IS.find(i=>i.n===n)||{}).lv,hot=n=>['r','o'].includes(lv(n)),corp=c.form==='법인',O=[],i8=IS.find(i=>i.n===8),i2=IS.find(i=>i.n===2);
-  if(corp&&ids.includes('nomTrust')){const N=typeof EXT!=='undefined'&&EXT&&EXT.nom;O.push({type:'steps',label:'명의신탁 되돌리기',kick:'NOMINEE · 이름만 빌린 주식',h:['이름만 빌린 주식은','<em>가치가 오르기 전에 되돌립니다</em>'],
-    sub:(N?N.why.slice(0,2).join(' · ')+'. ':'')+'주식가치가 오르거나 이름 빌려준 분께 일이 생기면 되찾기 어렵고 비용이 커집니다.',
-    steps:[['확인','설립 때 발기인 · 지금 주주 · 실제 주인'],['방법 고르기','실제소유자 확인 신청 · 양수 · 증여 비교'],['되돌리기','명의 변경 · 주식 변동 신고'],['다시 계산','지분가치 · 상속세 · 승계 계획']],
-    src:'실제소유자 확인 신청은 2001.7.23 이전 설립 중소기업 등 요건이 있음 · 증여세·가산세는 세무사 검토',faq:['이름 빌려준 분이 돌려주지 않으면요?','그래서 관계가 좋을 때, 주식가치가 낮을 때 먼저 정리합니다. 확인서와 돈이 오간 자료를 같이 준비합니다.'],
-    say:'회사 세우실 때 이름만 빌려 올린 주식이 있으면, 가치가 오르거나 그분들께 일이 생기기 전에 대표님 이름으로 되돌려 두는 게 좋습니다. 방법이 몇 가지 있어 같이 비교해 드리겠습니다.'})}
-  if(!corp&&ids.includes('corpConv'))convMods(c).forEach(o=>O.push(o));
   if(corp&&(hot(8)||ids.some(x=>['inherit','policy','estate','family','succession'].includes(x))))O.push({type:'steps',label:'상속세 계산 흐름',kick:'TAX · 상속세는 이렇게 계산됩니다',h:['상속세는','<em>세 단계로 계산됩니다</em>'],sub:i8&&i8.lv!=='x'?i8.line:'회사 주식도 상속재산에 들어갑니다.',
     steps:[['모으기','회사 주식 · 부동산 · 금융자산 · 10년 안에 자녀에게 준 재산'],['빼기','채무 · 장례비 · 상속공제 (일괄 5억, 배우자 공제 등)'],['곱하기','과세표준 1억까지 10% · 5억 20% · 10억 30% · 30억 40% · 넘으면 50%']],src:'현행 상속세 및 증여세법 세율 기준 · 실제 세액은 세무사 검토',
     say:`상속세는 세 단계로 계산됩니다. 재산을 모으고, 빚과 공제를 빼고, 세율을 곱합니다. 회사 주식도 재산에 들어갑니다. ${i8&&i8.lv!=='x'?i8.line:''}`});
@@ -1690,7 +1629,7 @@ function closeMods(c,dx,IS){const ids=dx.slice(0,3).map(d=>d.id),lv=n=>(IS.find(
       sub:r.ex>0?`임원 퇴직금 한도(${mw(r.lim)})를 넘는 ${mw(r.ex)}은 근로소득으로 과세됩니다. 연봉·근속 설계가 먼저입니다.`:`지금 연봉 ${mw(v.S0)} 기준, 임원 퇴직금 한도 ${mw(r.lim)} 안입니다.`,
       src:'소득세법 47·48·55·59조, 22조③ 기준 · 본인공제만 반영한 대략값 · 4대보험 2026년 요율 · 세무사 검토',say:r.diff>0?`같은 돈이라도 ${v.N}년 동안 급여로 더 받으면 세금과 4대보험이 ${mw(r.sTot)}, 퇴직금으로 받으면 ${mw(r.rTot)}입니다. ${mw(r.diff)} 차이가 납니다.`:'퇴직금으로 받으려면 먼저 한도를 맞춰야 합니다. 연봉과 근속을 같이 설계하겠습니다.'})}
   return O}
-function cmBullets(o){return[...(o.sub?[o.sub]:[]),...(o.rows||[]).slice(1).map(x=>o.gen?cmRow(o,x):`${x[0]}: 급여 ${x[1]} / 퇴직금 ${x[2]}${x[3]?' ('+x[3]+')':''}`),...(o.steps||[]).map(x=>`${x[0]}: ${x[1]}`),...(o.items||[]).map(x=>`${x[0]}: ${x[1]}`),...(o.left?['그대로 두면: '+o.left,'준비하면: '+o.right]:[]),...(o.src?[o.src]:[])]}
+function cmBullets(o){return[...(o.sub?[o.sub]:[]),...(o.rows||[]).slice(1).map(x=>`${x[0]}: 급여 ${x[1]} / 퇴직금 ${x[2]}${x[3]?' ('+x[3]+')':''}`),...(o.steps||[]).map(x=>`${x[0]}: ${x[1]}`),...(o.items||[]).map(x=>`${x[0]}: ${x[1]}`),...(o.left?['그대로 두면: '+o.left,'준비하면: '+o.right]:[]),...(o.src?[o.src]:[])]}
 function slideData(mode){const{c,dx,top,kv,notes}=reportData();if(!top)return[];const a=last.amount||proposeAmount(c,top);const S=[];const int=mode==='int';
   const who=(c.name||'대표님').replace(/\s+/g,' ');const kv1=kv.filter(x=>x[1]!=='–');const IS=issues(c),v=valuation(c),m=PCMOD[top.id]||null;
   const sigItems=IS.map(i=>({t:`${LV[i.lv][0]} · ${i.name}: ${i.line}`,color:LV[i.lv][1].slice(1)}));
@@ -1707,34 +1646,7 @@ function slideData(mode){const{c,dx,top,kv,notes}=reportData();if(!top)return[];
   S.push({t:'진행 일정과 준비 서류',b:[...(m?m.bring.slice(0,3):[top.bring]),`다음 일정: ${c.day} ${c.time||''}`],say:m?`${m.close}`:`오늘 정할 것은 다음 일정 하나입니다.`});
   S.push({t:'확인 사항',b:['이 자료는 검토용 초안입니다.','세무 처리는 세무사 검토 사항입니다.','상품 조건과 금액은 가입설계서·재정심사로 확정합니다.'],say:`마지막으로, 주변에 비슷한 고민을 하시는 대표님이 계시면 ${c.introN||'두'} 분만 소개해 주세요. 같은 방식으로 정리해 드리겠습니다.`});
   return S}
-
-/* 11/28 베타: PPT·장 미리보기가 옛 장 구성으로 나오던 것 → HTML 제안자료(deckData)와 같은 장으로 */
-const __dkT=x=>String(x==null?'':x).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
-function dk2ppt(s){const T=__dkT,h=s.h?T(s.h.join(' ')):'',b=[],add=x=>{x=T(x);if(x)b.push(x)},LVx=v=>(typeof LV!=='undefined'&&LV[v])||['','#ffffff'];
-  if(s.type==='cover')return{cover:true,t:T(s.h.join(' ')),sub:T(s.kick),b:[],say:s.say};
-  if(s.type==='grid')return{t:h||s.label,b:(s.items||[]).map(x=>({t:`${LVx(x.lv)[0]} · ${x.name}: ${x.line}`,color:String(LVx(x.lv)[1]||'#ffffff').slice(1)})),say:s.say};
-  if(s.type==='numbers'){(s.kpi||[]).forEach(x=>add(x[0]+': '+x[1]));if(s.src)add(s.src);return{t:h||s.label,b,chart:s.chart?Object.assign({title:'매출 · 순이익 (억원)'},s.chart):null,say:s.say}}
-  if(s.type==='vs'){add(`${s.bigLab[0]} ${s.big[0]} → ${s.bigLab[1]} ${s.big[1]}`);add(s.sub);if(s.src)add(s.src);
-    return{t:s.label,b,chart:{title:'대표님 지분 가치 (억원)',labels:s.bars.map(x=>x[0]),series:[{name:'지분 가치',values:s.bars.map(x=>x[1])}]},say:s.say}}
-  if(s.type==='issue'){add(s.h&&s.h[0]);add('그대로 두면: '+s.left);add('준비하면: '+s.right);if(s.need)add('필요한 자료: '+s.need);if(s.pc)add('PC 방향 (내부): '+s.pc);return{t:s.label,b,say:s.say}}
-  if(s.type==='quotes'){(s.items||[]).forEach(q=>add('«'+q+'»'));return{t:h||s.label,b,say:s.say}}
-  if(s.sub)add(s.sub);
-  (s.items||[]).forEach(x=>add(Array.isArray(x)?x.join(' → '):(x&&typeof x==='object'?[x.name||x.t||x.h,x.line||x.d||x.b||''].filter(Boolean).join(': '):x)));
-  (s.steps||[]).forEach(x=>add(Array.isArray(x)?x.filter(Boolean).join(': '):x));
-  (s.tiles||[]).forEach(x=>add(x[0]+': 월 '+x[1]));
-  (s.cards||[]).forEach(x=>add(Array.isArray(x)?x.filter(Boolean).join(': '):[x.t||x.h||x.name,x.d||x.b||x.line||''].filter(Boolean).join(': ')));
-  if(s.rows&&s.rows.length>1){if(s.gen&&typeof cmRow==='function')s.rows.slice(1).forEach(x=>add(cmRow(s,x)));else s.rows.slice(1).forEach(x=>add(x.filter(v=>v!=='').join(' · ')))}
-  if(s.left)add('그대로 두면: '+s.left);if(s.right)add('준비하면: '+s.right);
-  if(s.prods)add('상품 후보 (내부): '+s.prods.join(', '));
-  if(Array.isArray(s.faq))add(s.faq[0]+' → '+s.faq[1]);
-  if(s.src)add(s.src);
-  return{t:h&&h.length<=40?h:(s.label||h),b,say:s.say}}
-const __slideOld=slideData;
-slideData=function(mode){try{const D=deckData(mode);if(D&&D.S&&D.S.length)return D.S.map(dk2ppt)}catch(e){try{console.warn('deckData',e)}catch(_){}}return __slideOld(mode)};
-/* 여기서 바로 보기: 내려받지 않고 이 화면 안에서 HTML 제안자료를 넘겨 봄 */
-function ppViewDraw(){const box=$('#ppViewBox');if(!box||box.hidden)return;const D=deckData($('#ppMode').value);if(!D){box.querySelector('.pvm').textContent='먼저 «분석 시작»을 눌러 주세요.';return}
-  const f=box.querySelector('iframe'),html=deckHtml(D,`${D.co} 대표님 제안 자료`,$('#ppNotes').checked);if(f.__h!==html){f.__h=html;f.srcdoc=html}box.querySelector('.pvm').textContent='화면을 누르거나 방향키로 넘깁니다. N 발표 메모 · O 전체 보기'}
-function renderSlides(){const S=slideData($('#ppMode').value);setTimeout(ppViewDraw,0);$('#slides').innerHTML=S.length?S.map(s=>`<div class="slide">${s.cover?`<div class="cover"><div class="st" style="font-size:26px">${esc(s.t)}</div><div class="muted">${esc(s.sub)}</div></div>`:`<div class="st">${esc(s.t)}</div><ul>${s.b.map(x=>typeof x==='string'?`<li>${esc(x)}</li>`:`<li style="color:#${x.color}">${esc(x.t)}</li>`).join('')}</ul>${s.chart?`<div class="muted">📊 그래프: ${esc(s.chart.title)} (${s.chart.labels.join(' · ')})</div>`:''}`}${s.say?`<div class="spk"><b>🎤 이렇게 말하세요</b>${esc(s.say)}</div>`:''}</div>`).join(''):'<div class="muted">업체 정보를 입력하면 슬라이드가 만들어집니다.</div>'}
+function renderSlides(){const S=slideData($('#ppMode').value);$('#slides').innerHTML=S.length?S.map(s=>`<div class="slide">${s.cover?`<div class="cover"><div class="st" style="font-size:26px">${esc(s.t)}</div><div class="muted">${esc(s.sub)}</div></div>`:`<div class="st">${esc(s.t)}</div><ul>${s.b.map(x=>typeof x==='string'?`<li>${esc(x)}</li>`:`<li style="color:#${x.color}">${esc(x.t)}</li>`).join('')}</ul>${s.chart?`<div class="muted">📊 그래프: ${esc(s.chart.title)} (${s.chart.labels.join(' · ')})</div>`:''}`}${s.say?`<div class="spk"><b>🎤 이렇게 말하세요</b>${esc(s.say)}</div>`:''}</div>`).join(''):'<div class="muted">업체 정보를 입력하면 슬라이드가 만들어집니다.</div>'}
 $('#ppMode').onchange=renderSlides;
 function sayText(){return slideData($('#ppMode').value).map((s,i)=>`[${i+1}장] ${s.t}\n${s.say||''}`).join('\n\n')}
 $('#ppSay').onclick=async()=>{try{await navigator.clipboard.writeText(sayText());$('#ppSayMsg').textContent='복사했습니다'}catch(e){$('#ppSayMsg').textContent='복사 실패'}};
@@ -1943,11 +1855,6 @@ function deckFile(){const D=deckData($('#ppMode').value);if(!D){$('#ppMsg').text
   return {name:`${co}_제안자료${$('#ppMode').value==='int'?'_내부':''}.html`,blob:new Blob([deckHtml(D,`${D.co} 대표님 제안 자료`,notes)],{type:'text/html'})}}
 $('#ppHtml').onclick=()=>{const f=deckFile();if(!f)return;const u=URL.createObjectURL(f.blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   $('#ppMsg').textContent=`내려받았습니다: ${f.name} (더블클릭하면 브라우저로 열립니다. ${$('#ppNotes').checked?'고객에게 보낼 때는 «발표 메모 넣기»를 끄고 다시 받으세요':'발표 메모 없는 고객 전달용'})`};
-
-$('#ppView').onclick=()=>{const b=$('#ppViewBox');b.hidden=false;ppViewDraw();b.scrollIntoView({behavior:'smooth',block:'start'})};
-$('#ppViewX').onclick=()=>{$('#ppViewBox').hidden=true};
-$('#ppViewFs').onclick=async()=>{const f=$('#ppViewBox iframe');try{if(f.requestFullscreen){await f.requestFullscreen();return}}catch(e){}$('#ppHtmlOpen').click()};
-$('#ppNotes').addEventListener('change',ppViewDraw);
 $('#ppHtmlOpen').onclick=()=>{const f=deckFile();if(!f)return;const u=URL.createObjectURL(f.blob),w=window.open(u,'_blank');if(!w)$('#ppMsg').textContent='팝업이 막혔어요. «HTML 제안자료 내려받기»로 받아 여세요.';setTimeout(()=>URL.revokeObjectURL(u),60000)};
 
 /* ---------- 최종 점검 ---------- */

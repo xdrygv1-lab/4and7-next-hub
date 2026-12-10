@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex,nofollow">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noai,noimageai">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>실전 롤플레이 | 4&7 NEXT</title>
 <style>
@@ -220,7 +220,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
         <label class="f">당기순이익(억)<input id="profit" type="number" step="0.1" inputmode="decimal"></label>
         <label class="f">자녀 수<input id="kids" type="number" inputmode="numeric"></label>
       </div>
-      <label class="f">상황 (AI 대표가 속으로 가진 고민)<textarea id="notes" rows="3" placeholder="예: 내년 공장 이전 고민, 자녀는 사업에 관심 없음. 상호·실명은 쓰지 마세요."></textarea></label>
+      <label class="f">상황 (AI 대표가 속으로 가진 고민)<textarea id="notes" rows="4" placeholder="예: 내년 공장 이전 고민, 자녀는 사업에 관심 없음.&#10;지점 RP 대본(인물 · 숨긴 사실 · 거절 카드)을 통째로 붙여 넣어도 돼요 (12,000자까지). 상호·실명은 쓰지 마세요."></textarea></label>
       <label class="f">연습 시간 (시간이 되면 자동으로 끝나요)<select id="dur"><option value="10">10분</option><option value="20">20분</option><option value="30" selected>30분</option><option value="45">45분</option><option value="60">60분</option></select></label>
       <div class="g2"><label class="f">연습하는 사람 (꼭 넣어 주세요)<input id="who" placeholder="이름 또는 호칭" required></label><label class="f">소속 지점<input id="branch" placeholder="예: 서울 1지점"></label></div>
     </section>
@@ -903,9 +903,10 @@ $('fromAp').onclick = () => {   /* 업체 분석에 넣어 둔 업체. 상호·�
     const a = JSON.parse(localStorage.getItem('ap-card-v0') || 'null');
     if (!a) { $('state').textContent = '업체 분석에 넣은 업체가 없어요. 업체 분석에서 먼저 숫자를 넣어 주세요.'; return; }
     const map = { ind: a.ind, form: a.form_ === '개인' ? '개인사업자' : (a.form_ ? '법인' : ''), sales: a.sales, profit: a.profit, age: a.age, kids: a.kids };
-    Object.entries(map).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') $(k).value = v; });
+    Object.entries(map).forEach(([k, v]) => { $(k).value = (v !== undefined && v !== null) ? v : ''; });
     if (a.rel) $('rel').value = a.rel; if (a.style) $('style').value = a.style;
-    const bits = [a.notes, a.k1, a.k2, a.k3].filter(Boolean).join(' / '); if (bits) $('notes').value = bits.slice(0, 600);
+    try { localStorage.setItem('rpl-card-t', String(Date.now())); } catch (e) {}
+    const bits = [a.notes, a.k1, a.k2, a.k3].filter(Boolean).join(' / '); $('notes').value = bits.slice(0, 2000);
     pickBrief(a); save(); $('state').textContent = BRIEF ? '업체 분석의 숫자·진단·꺼낼 이슈 순서를 AI 대표님이 알고 나와요. 상황 칸에 상호·실명이 있으면 지워 주세요.' : '업체 분석의 업종·숫자·상황을 불러왔어요. 상황 칸에 상호·실명이 있으면 지워 주세요.';
   } catch (e) { $('state').textContent = '불러오지 못했어요.'; }
 };
@@ -927,9 +928,51 @@ Promise.resolve({ presets: [{ id: 'claude-btn', label: 'Claude', tts: 'gm-tts', 
   $('preset').innerHTML = PRESETS.map(x => `<option value="${x.id}"${x.ok ? '' : ' disabled'}>${esc(x.label)}${x.need.length ? ' — 열쇠 필요: ' + x.need.join(', ') + (x.ok ? ' (없으면 브라우저 목소리)' : '') : ''}</option>`).join('');
   const ok = PRESETS.find(x => x.id === keep && x.ok) || PRESETS.find(x => !x.need.length); if (ok) $('preset').value = ok.id; const pl = PRESETS.find(x => x.id === $('preset').value); if (pl) document.title = pl.label.replace(/\s*\(.*/, '') + ' | 실전 롤플레이'; }).catch(() => {});
 const saved = load(); wantVoice = saved.voice || ''; setStage(stage); showRanges(); loadVoices();
+/* 11/28 베타: 업체 분석에서 새 업체를 돌린 뒤 열면 그 업체로 자동 */
+setTimeout(() => { try { const t = +(localStorage.getItem('ap-card-t') || 0); if (t > +(localStorage.getItem('rpl-card-t') || 0) && localStorage.getItem('ap-card-v0')) $('fromAp').click(); } catch (e) {} }, 0);
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;
 if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('state').textContent = '이 브라우저에서는 마이크를 쓸 수 없어요. 크롬이나 엣지로 열어 주세요 (카톡 안에서 열었다면 «다른 브라우저로 열기»).'; }
 
+})();
+</script>
+
+<script>/* 11/29 RP 대본 (유상연 «지점 RP를 미리 만든 대본으로»): «상황» 칸 위에서 저장한 대본을 고르거나, 지금 칸의 대본을 이름 붙여 저장.
+   지금은 팀 공용(상권 «지금 사이트에서 보이게, 로그인 기능은 넣게 되면 반영»). 아이디로 들어오면 서버가 지점별로 나눔. 대본은 서버에만 있고 공개 링크에는 없음 */
+(function(){const TPv=(()=>{try{return localStorage.getItem('team_pass')||''}catch(e){return ''}})();
+  const N=document.getElementById('notes');if(!N)return;let EPu='';
+  const who=()=>{try{const w=document.getElementById('who');return (w&&w.value)||localStorage.getItem('team_name')||''}catch(e){return ''}};
+  const post=b=>(EPu?Promise.resolve(EPu):fetch('../config.json',{cache:'no-store'}).then(r=>r.json()).then(j=>EPu=String(j.endpoint||''))).then(u=>fetch(u,{method:'POST',body:JSON.stringify(Object.assign({pass:TPv,who:who()},b))})).then(r=>r.json());
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  /* 11/29 유상연 «이런 pdf를 넣는 탭이 하나 있으면»: PDF(또는 글 파일)를 고르면 글을 뽑아 «상황» 칸에 넣음. 업체 분석과 같은 PDF 도구, 파일은 밖으로 안 나감 */
+  const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const pdfText=async f=>{if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')return {text:await f.text(),pages:1};
+    if(!window.pdfjsLib){await loadJs('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'}
+    const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+    for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent(),L={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(L[y]=L[y]||[]).push(it)});
+      Object.keys(L).map(Number).sort((a,b)=>b-a).forEach(y=>{const t=L[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();if(t)out.push(t)})}
+    return {text:out.join('\n'),pages:doc.numPages}};
+  /* 디자인 해치지 않게: 이 화면의 버튼 모양(class)을 그대로 쓰고, «상황» 칸을 감싼 label 바깥 위에 넣음 */
+  const BC=((document.getElementById('fromAp')||{}).className||'btn').replace(/\bp\b/,'').trim()||'btn',AT=N.closest('label')||N;
+  const w=document.createElement('div');w.className='rpsrow';w.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px';AT.parentNode.insertBefore(w,AT);
+  const draw=j=>{const it=(j&&j.ok&&j.items)||[];
+    w.innerHTML=`<select id="rpsSel" style="flex:1;min-width:180px"><option value="">${it.length?`RP 대본 고르기 (${it.length}개)`:'저장한 RP 대본 없음'}</option>${it.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select>`+
+      `<label class="${BC} p" style="white-space:nowrap;cursor:pointer">PDF 대본 넣기<input type="file" id="rpsPdf" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden></label>`+
+      `<button type="button" id="rpsSave" class="${BC}" style="white-space:nowrap">지금 칸 대본 저장</button>`+
+      `<span id="rpsAsk" hidden style="gap:6px;flex:1 1 100%"><input id="rpsTitle" placeholder="대본 이름 (예: 급성장 고수익 오너법인 AP+FF)" style="flex:1;min-width:0"><button type="button" id="rpsOk" class="${BC} p">저장</button></span>`+
+      `<span id="rpsMsg" style="font-size:12.5px;opacity:.75;flex:1 1 100%"></span>`;
+    const m=document.getElementById('rpsMsg');
+    document.getElementById('rpsSel').onchange=e=>{const id=e.target.value;if(!id)return;m.textContent='불러오는 중…';
+      post({action:'rpscript',sub:'get',id}).then(x=>{if(!x.ok){m.textContent=x.error||'';return}N.value=x.text;N.dispatchEvent(new Event('input',{bubbles:true}));try{if(typeof save==='function')save()}catch(_){}m.textContent='«'+x.title+'» 대본을 넣었어요. AI 대표가 이 대본대로 합니다.'}).catch(()=>{m.textContent='서버에 연결하지 못했어요.'})};
+    document.getElementById('rpsPdf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;m.textContent='대본을 읽는 중…';
+      try{const r=await pdfText(f);const t=r.text.trim();if(t.length<50){m.textContent='글자를 읽지 못했어요. 스캔한 PDF라면 글로 된 PDF나 글 파일로 넣어 주세요.';return}
+        N.value=t.slice(0,12000);N.dispatchEvent(new Event('input',{bubbles:true}));try{if(typeof save==='function')save()}catch(_){}
+        const a=document.getElementById('rpsAsk');a.hidden=false;a.style.display='flex';document.getElementById('rpsTitle').value=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim();
+        m.textContent=`${r.pages}쪽 ${t.length.toLocaleString()}자를 «상황» 칸에 넣었어요${t.length>12000?' (12,000자까지만)':''}. 바로 시작해도 되고, «저장»을 누르면 다음부터 «RP 대본 고르기»에서 골라요.`}
+      catch(err){m.textContent='PDF를 읽지 못했어요. 인터넷 연결을 확인하거나 PDF 안의 글을 복사해 붙여 넣어 주세요.'}};
+    document.getElementById('rpsSave').onclick=()=>{if(N.value.trim().length<50){m.textContent='«상황» 칸에 대본을 먼저 붙여 넣어 주세요 (50자 이상).';return}const a=document.getElementById('rpsAsk');a.hidden=false;a.style.display='flex';document.getElementById('rpsTitle').focus()};
+    document.getElementById('rpsOk').onclick=()=>{const t=document.getElementById('rpsTitle').value.trim();if(!t){m.textContent='대본 이름을 넣어 주세요.';return}m.textContent='저장하는 중…';
+      post({action:'rpscript',sub:'put',title:t,text:N.value}).then(x=>{if(!x.ok){m.textContent=x.error||'저장하지 못했어요.';return}draw(x);document.getElementById('rpsMsg').textContent='«'+t+'» 대본을 저장했어요. 팀 모두가 골라 쓸 수 있어요.'}).catch(()=>{m.textContent='서버에 연결하지 못했어요.'})}};
+  draw(null);post({action:'rpscript',sub:'list'}).then(draw).catch(()=>{});
 })();
 </script>
 </body>

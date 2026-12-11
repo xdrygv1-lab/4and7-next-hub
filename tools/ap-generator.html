@@ -2263,13 +2263,56 @@ function yuSlides(D,noAi){const out=[];const S=D.S||[];
     else if(s.type==='close')out.push(Object.assign(base,{k:'close',t:'감사합니다',sub:P(s.sub)}));
     else {const items=[...(s.kpi||[]).map(x=>[x[0],x[1]]),...(s.items||[]).map(x=>Array.isArray(x)?x:[typeof x==='string'?x:(x.name||''),typeof x==='string'?'':(x.line||'')])];
       out.push(Object.assign(base,{k:'faq',t:t,sub:s.sub,items:items.length?items:[[P(s.left||''),P(s.right||'')]]}))}});
+  out.forEach(o=>{if(o.k==='cards'&&(o.items||[]).length>4){o.k='faq';o.q=false;o.sub=o.sub||'누르면 확인으로 바뀝니다'}});
+  addCalc(out,D);
   out.forEach(o=>{if(o.sub&&!o.punch&&/^(다만|그래서|그런데|하지만)/.test(P(o.sub))){o.punch=P(o.sub).replace(/^(다만|그래서|그런데|하지만)\s*/,m=>m)+'';o.punch=o.punch.replace(/(대표님 개인 돈이 아닙니다|꺼내는 설계)/,'<b>$1</b>');o.sub=''}});
   /* AI 가 다시 쓴 글 덮기: 제목·부제·한 줄·발표 멘트만, 새 숫자가 들어가면 그 칸은 버림 */
   const ai=noAi?null:aiOf(D);if(ai&&Array.isArray(ai.slides)){const okNum=(txt,src)=>{const ds=String(txt||'').match(/\d[\d,.]*/g)||[];const pool=String(src).replace(/,/g,'');return ds.every(d=>pool.includes(d.replace(/,/g,'')))};
-    out.forEach(o=>{const a=ai.slides.find(x=>+x.i===o.i);if(!a)return;const src=JSON.stringify(S[o.i])+' '+JSON.stringify(D.co);
+    out.forEach(o=>{const a=ai.slides.find(x=>+x.i===o.i);if(!a)return;const src=(o.data||JSON.stringify(S[o.i]))+' '+JSON.stringify(D.co);
       ['t','sub','punch','say','lead'].forEach(k=>{if(typeof a[k]==='string'&&a[k].trim()&&P(a[k]).length<=(k==='say'?600:k==='t'?48:90)&&okNum(a[k],src))o[k]=a[k].trim()});
-      if(o.k==='end'&&Array.isArray(a.items)&&a.items.length){o.items=a.items.slice(0,4).map(P).filter(Boolean);o.cap='다음 미팅에서 정할 것'}})}
+      if(o.k==='end'&&Array.isArray(a.items)&&a.items.length){o.items=a.items.slice(0,4).map(P).filter(Boolean);o.cap='다음 미팅에서 정할 것'}});
+    /* AI 가 정한 이야기 순서: 표지·계산기·끝 장·마무리는 꼭 남기고, 빼는 장은 3장까지 */
+    if(Array.isArray(ai.order)&&ai.order.length){const by=new Map(out.map(o=>[o.i,o])),seen=new Set(),nw=[];ai.order.forEach(x=>{const o=by.get(+x);if(o&&!seen.has(o.i)){seen.add(o.i);nw.push(o)}});
+      const must=out.filter(o=>!seen.has(o.i)&&/^(cover|end|close|calc|ret|saved|honest)/.test(o.k));
+      if(nw.length+must.length>=out.length-3){must.forEach(o=>{if(o.k==='cover')nw.unshift(o);else if(o.k==='end'||o.k==='close')nw.push(o);else{const j=nw.findIndex(x=>x.k==='end');nw.splice(j<0?nw.length:j,0,o)}});
+        const cv=nw.findIndex(o=>o.k==='cover');if(cv>0)nw.unshift(nw.splice(cv,1)[0]);['end','close'].forEach(k=>{const j=nw.findIndex(o=>o.k===k);if(j>=0)nw.push(nw.splice(j,1)[0])});
+        out.length=0;nw.forEach(o=>out.push(o))}}}
   return out}
+
+/* ---------- 계산기 장 (강사 짜임 + 김형준 계산기, 12/7 견본 template_calc 과 같은 식) · 단위 만 원 ---------- */
+const won=v=>{v=Math.round(v);const a=Math.abs(v);const s=v<0?'-':'';return a>=10000?s+(a/10000).toFixed(a>=100000?1:2).replace(/\.?0+$/,'')+'억':s+a.toLocaleString()+'만'};
+function basic(x){if(x<=0)return 0;const T=[[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]];for(const[c,r,d]of T)if(x<=c)return x*r-d}
+function retTax(R,n){const y=n<=5?100*n:n<=10?500+200*(n-5):n<=20?1500+250*(n-10):4000+300*(n-20);const c=Math.max(0,R-y)*12/n;const d=c<=800?c:c<=7000?800+(c-800)*.6:c<=10000?4520+(c-7000)*.55:c<=30000?6170+(c-10000)*.45:15170+(c-30000)*.35;return basic(Math.max(0,c-d))*n/12*1.1}
+function wageTax(W){if(W<=0)return 0;const d=Math.min(2000,W<=500?W*.7:W<=1500?350+(W-500)*.4:W<=4500?750+(W-1500)*.15:W<=10000?1200+(W-4500)*.05:1475+(W-10000)*.02);return basic(Math.max(0,W-d))*1.1}
+function corpTax(x){if(x<=0)return 0;const T=[[20000,.10,0],[2000000,.20,2000],[30000000,.22,42000],[1e12,.25,942000]];for(const[c,r,d]of T)if(x<=c)return (x*r-d)*1.1}
+function corpRes(P,wm){const w=wm*12,pt=basic(P)*1.1,ct=corpTax(Math.max(0,P-w))+wageTax(Math.min(w,P));return{P,w,pt,ct,keep:Math.max(0,P-w)-corpTax(Math.max(0,P-w))}}
+function retRes(S,n,m){const R=S*.1*n*m,lim=S*.1*n*2,over=Math.max(0,R-lim),t=retTax(Math.min(R,lim),n)+over*.495;return{R,t,over}}
+const CALCF=['const won='+won,basic,retTax,wageTax,corpTax,corpRes,retRes].map(String).join('\n');
+function calcInit(D){let c={};try{c=(last&&last.c)||{}}catch(e){}
+  let P=Math.round(num(c.profit)*10000);if(!P){const n=(D.S||[]).find(s=>s.type==='numbers');const x=n&&(n.kpi||[]).find(y=>P_(y[0])==='순이익');if(x){const s=String(x[1]);P=Math.round(/억/.test(s)?num(s)*1e4:num(s))}}
+  if(!(P>0))return null;const wg=Math.max(100,Math.round(P*0.4/12/50)*50),sal=Math.max(3000,Math.round(wg*12/500)*500),age=num(c.age),yr=age>20&&age<65?Math.min(30,Math.max(1,65-age)):10;
+  return{P,wg,sal,yr,mul:2,corpForm:!/법인/.test(String(c.form_||''))}}
+const P_=s=>P(s);
+function addCalc(out,D){const v=calcInit(D);if(!v)return;const cr=corpRes(v.P,v.wg),rr=retRes(v.sal,v.yr,v.mul);
+  const seed=[];if(v.corpForm)seed.push({k:'개인 대 법인',a:'이익 '+won(v.P)+' · 월급 '+won(v.wg),b:'개인 '+won(cr.pt)+' / 법인 '+won(cr.ct),c:won(cr.pt-cr.ct)+' 차이'});
+  seed.push({k:'퇴직금',a:won(v.sal)+' · '+v.yr+'년 · '+v.mul+'배',b:won(rr.t),c:won(rr.R-rr.t)});
+  const idx=f=>out.findIndex(f),ins=(j,o)=>out.splice(j<0?out.length:j,0,o);
+  const C1={i:101,k:'calc',label:'개인 대 법인 계산기',t:'같은 이익, 개인과 법인은 <b>이만큼</b> 다릅니다',sub:'연 이익과 대표님 월급을 움직이면 바로 바뀝니다',v,cr,
+    say:`지금 이익 ${won(v.P)}을 그대로 넣었습니다. 대표님 월급을 ${won(v.wg)}으로 잡으면 한 해 ${won(cr.pt-cr.ct)} 차이가 납니다. 월급은 얼마쯤 생각하세요?`,
+    src:'소득세 §55·법인세 §55·근로소득공제 §47 간이 계산 · 기본공제 등 공제 전 대략값 · 4대보험 별도 · 세무사 검토',data:`이익 ${won(v.P)} 월급 ${won(v.wg)} 개인 ${won(cr.pt)} 법인 ${won(cr.ct)} 차이 ${won(cr.pt-cr.ct)} 법인에 남는 돈 ${won(cr.keep)}`};
+  const C2={i:102,k:'ret',label:'퇴직금 계산기',t:'퇴직금은 대표님 숫자로 <b>바로 계산</b>해 봅니다',sub:'연봉과 근속 연수 그리고 지급 배수를 움직여 보세요',v,rr,
+    say:`연봉 ${won(v.sal)}에 ${v.yr}년을 일하시고 ${v.mul}배 규정이면 퇴직금이 ${won(rr.R)}입니다. 같은 돈을 급여로 받을 때와 세금을 비교해 보세요. 은퇴는 몇 살쯤 생각하세요?`,
+    src:'소득세법 §22·§48·§55 간이 계산 · 2배 한도 넘는 몫은 근로소득 · 실제는 정관 규정과 지급 시점 세법으로 다시 계산',data:`연봉 ${won(v.sal)} 근속 ${v.yr}년 ${v.mul}배 퇴직금 ${won(rr.R)} 세금 ${won(rr.t)}`};
+  const C3={i:103,k:'saved',label:'안 비교',t:'저장한 안을 <b>나란히</b> 놓고 고릅니다',sub:'계산기에서 «이 안 저장»을 누르면 여기에 더해집니다',seed,
+    say:'방금 본 안들을 나란히 놓았습니다. 대표님께 가장 편한 안이 어느 쪽인지 같이 골라 보시죠.',data:seed.map(x=>x.a+' '+x.b+' '+x.c).join(' ')};
+  const C4={i:104,k:'honest',label:'꼭 아셔야 할 것',t:'꼭 아셔야 할 <b>네 가지</b>도 말씀드립니다',sub:'좋은 점만 말씀드리지 않겠습니다',
+    items:[['법인 돈은 대표님 돈이 아닙니다','꺼낼 때마다 급여, 배당, 퇴직금 중 하나로 세금이 붙습니다.'],['관리할 일이 늘어납니다','등기, 결산, 의사록, 4대보험을 제때 챙겨야 합니다.'],['재원은 길게 봅니다','중간에 깨면 넣은 돈보다 적게 돌려받을 수 있습니다.'],['세법은 바뀝니다','실행 직전에 법령과 해석을 다시 확인합니다.']],
+    say:'좋은 점만 말씀드리면 나중에 더 불편해지십니다. 이 네 가지를 아시고 정하시면 됩니다. 이 중에 가장 걸리시는 게 있으세요?',data:'4 01 02 03 04'};
+  if(v.corpForm){let j=idx((o,k)=>o.k==='table'&&k>idx(o=>o.k==='numbers'));ins(j<0?idx(o=>o.k==='end'):j+1,C1)}
+  let j2=idx(o=>/영업권/.test(o.label));if(j2<0)j2=idx(o=>o.i===101);ins(j2<0?idx(o=>o.k==='end'):j2+1,C2);
+  /* 말 흐름: … 효과 → 안 비교 → 정직 장 → 확인 목록 → 진행 일정 → 묻는 것 → 다음 미팅 */
+  const take=f=>{const k=idx(f);return k<0?null:out.splice(k,1)[0]};const chk=take(o=>o.k==='faq'&&!o.q&&/확인/.test(o.label+o.t)),sch=take(o=>o.k==='flow'&&/일정/.test(o.label)),fq=take(o=>o.k==='faq'&&o.q);
+  let e=idx(o=>o.k==='end');[C3,C4,chk,sch,fq].filter(Boolean).forEach(o=>{ins(e,o);e=e<0?-1:e+1})}
 
 /* 표에서 숫자 줄 하나를 골라 실제 비율 막대로 (예: 이익 1.1억에 붙는 세금 2,537만 · 1,210만) */
 function yuTblBars(R){if(!R||R.length<2)return null;const val=s=>{s=P(s);if(!/\d/.test(s)||/%|년|세$/.test(s))return null;const n=parseFloat(s.replace(/[^\d.]/g,''));if(isNaN(n)||!n)return null;return /억/.test(s)?n*1e4:/만/.test(s)?n:n};
@@ -2336,6 +2379,17 @@ section[data-on] [data-a=growy]{opacity:1;transform-origin:bottom;animation:gy 1
 .cg{top:280px;display:grid;gap:24px}.cg .cd{padding:40px 44px;display:flex;flex-direction:column;gap:16px;min-height:240px}.cg h4{font-weight:700;font-size:36px;line-height:1.25}.cg p{font-size:26px;line-height:1.5;color:#d4d7dc}.cg .me p{color:rgba(255,255,255,.92)}
 .dec2{top:640px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.dec2 .pill{max-width:none}.dcap{top:580px;font-size:28px;font-weight:600;color:var(--sub-d)}
 .int{border:2px dashed var(--org)!important;color:var(--org)!important}
+.calc{top:276px;display:grid;grid-template-columns:720px 1fr;gap:40px}.calc .in{padding:36px 40px;display:flex;flex-direction:column;gap:30px}
+.sl label{display:flex;justify-content:space-between;align-items:baseline;font-size:28px;font-weight:600;color:var(--sub-d)}.sl label output{font:800 40px var(--nf);color:#fff}
+.sl input[type=range]{width:100%;margin-top:14px;accent-color:var(--blue);height:10px}
+.calc .out{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-content:start}.calc .out>div{padding:30px 34px;display:flex;flex-direction:column;gap:10px;border-radius:24px}
+.calc .out span{font-size:26px;font-weight:600;color:var(--sub-d)}.calc .out .me span{color:rgba(255,255,255,.88)}.calc .out strong{font:800 56px/1.05 var(--nf);letter-spacing:-.02em}
+.calc .out small{font-size:22px;color:var(--sub-d);line-height:1.4}.calc .out .me small{color:rgba(255,255,255,.85)}.calc .out .wide{grid-column:1/3}
+.svbtn{align-self:flex-start;height:64px;padding:0 34px;border-radius:100px;border:2px solid var(--blue);background:rgba(0,82,255,.14);color:#fff;font:600 26px 'Pretendard',sans-serif;cursor:pointer;white-space:nowrap}
+.cmp{top:290px;border-radius:24px;overflow:hidden}.cmp table{width:100%;border-collapse:collapse;table-layout:fixed}.cmp th,.cmp td{padding:24px 20px;border-bottom:1px solid #dee1e6;font-size:28px;text-align:center}
+.cmp th{background:#eef0f3;font-weight:700}.cmp td:first-child,.cmp th:first-child{width:200px;text-align:left;color:var(--sub);font-weight:600;padding-left:36px}.cmp td:last-child{background:#eef3ff;color:var(--blue);font-weight:800}
+.hon{top:290px;display:grid;grid-template-columns:1fr 1fr;gap:28px}.hon .cd{padding:34px 40px;display:flex;flex-direction:column;gap:12px;min-height:250px}
+.hon em{font-style:normal;font:700 26px var(--nf);color:var(--red)}.hon h4{font-size:38px;font-weight:700}.hon p{font-size:27px;line-height:1.45;color:#d4d7dc}
 aside.say{display:none;position:absolute;left:120px;right:120px;bottom:100px;background:rgba(10,11,13,.94);border:2px solid var(--blue);border-radius:18px;padding:22px 28px;font-size:26px;line-height:1.5;color:#e8eaee;z-index:5}
 body.notes aside.say{display:block}
 #black{position:fixed;inset:0;background:#000;display:none;z-index:9}body.bo #black{display:block}
@@ -2363,7 +2417,25 @@ function yuSec(o,notes){const say=notes&&o.say?`<aside class="say">${E(o.say)}</
   if(o.k==='amount')return wrap(`<div class="abs tl3">${(o.tiles||[]).map((x,k)=>`<div class="cd${k===1?' me':''}" data-a="up" style="--d:${.1+k*.1}s"><span>${E(x[0])}</span><strong class="num">월 ${E(x[1])}</strong></div>`).join('')}</div>`);
   if(o.k==='table'){const R=o.rows||[],hb=yuTblBars(R);return wrap(`<div class="abs mt cl" data-a="up" style="--d:.1s"><table>${R.map((r,i)=>`<tr>${r.map(x=>i?`<td>${E(P(x))}</td>`:`<th>${E(P(x))}</th>`).join('')}</tr>`).join('')}</table></div>`,hb?`<div class="abs hb" style="top:${330+R.length*76}px"><div class="row" style="color:#fff;font-weight:700"><span>${E(hb.label)}</span><span style="font-size:22px;color:var(--sub-d);font-weight:500">막대 길이는 실제 금액 비율</span></div>${hb.v.map((v,k)=>`<div class="row${k===hb.v.length-1?' me2':''}"><span>${E(hb.names[k])}</span><div class="bar" data-a="grow" style="width:${Math.max(8,v/hb.mx*100)}%;--d:${.3+k*.1}s">${E(hb.raw[k])}</div></div>`).join('')}</div>`:'')}
   if(o.k==='cards'){const it=(o.items||[]).slice(0,4),cols=it.length===4?2:Math.max(1,it.length);return wrap(`<div class="abs cg" style="grid-template-columns:repeat(${cols},1fr)">${it.map((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'';return `<div class="cd${k===it.length-1?' me':''}" data-a="up" style="--d:${.1+k*.08}s"><h4>${E(P(q))}</h4>${a?`<p>${E(P(a))}</p>`:''}</div>`}).join('')}</div>`)}
-  if(o.k==='faq')return wrap(`<div class="abs chk">${(o.items||[]).slice(0,5).map((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'';return `<div class="cd ck" data-a="up" style="--d:${.1+k*.06}s"><span class="n">${k+1}</span><p>${o.q?'Q. ':''}${E(P(q))}${a?`<small>${E(P(a))}</small>`:''}</p><span class="st">확인 전</span></div>`}).join('')}</div>`);
+  if(o.k==='calc'){const v=o.v;return wrap(`<div class="abs calc" data-a="up" style="--d:.1s"><div class="cd in">
+<div class="sl"><label>연 이익 <output id="rv_pf"></output></label><input id="r_pf" type="range" min="3000" max="${Math.max(100000,v.P*2)}" step="500" value="${v.P}"></div>
+<div class="sl"><label>대표 월 급여 <output id="rv_wg"></output></label><input id="r_wg" type="range" min="0" max="3000" step="50" value="${v.wg}"></div>
+<button class="svbtn" data-save="corp">이 안 저장</button></div><div class="out">
+<div class="cd"><span>개인사업자 세금</span><strong class="num" id="o_ptax">${won(o.cr.pt)}</strong><small>종합소득세 + 지방소득세</small></div>
+<div class="cd"><span>법인 + 대표 세금</span><strong class="num" id="o_ctax">${won(o.cr.ct)}</strong><small>법인세 + 대표 근로소득세</small></div>
+<div class="cd me wide"><span>한 해 차이</span><strong class="num" id="o_diff"></strong><small id="o_keep"></small></div></div></div>`)}
+  if(o.k==='ret'){const v=o.v;return wrap(`<div class="abs calc" data-a="up" style="--d:.1s"><div class="cd in">
+<div class="sl"><label>최근 3년 평균 연봉 <output id="rv_sal"></output></label><input id="r_sal" type="range" min="2000" max="40000" step="500" value="${v.sal}"></div>
+<div class="sl"><label>근속 연수 <output id="rv_yr"></output></label><input id="r_yr" type="range" min="1" max="30" step="1" value="${v.yr}"></div>
+<div class="sl"><label>정관 지급 배수 <output id="rv_mul"></output></label><input id="r_mul" type="range" min="1" max="3" step="0.5" value="${v.mul}"></div>
+<button class="svbtn" data-save="ret">이 안 저장</button></div><div class="out">
+<div class="cd me"><span>퇴직금</span><strong class="num" id="o_ret"></strong></div>
+<div class="cd"><span>세금 (지방세 포함)</span><strong class="num" id="o_rtax"></strong><small id="o_reff"></small></div>
+<div class="cd wide"><span>같은 돈을 급여로 받으면 세금</span><strong class="num" id="o_rwage"></strong><small>근로소득 최고 구간 세율로 받는다고 가정한 비교</small></div>
+<div class="cd wide"><span>2배 한도를 넘는 몫</span><strong class="num" id="o_rover"></strong><small>연봉 × 10% × 근속 × 2 를 넘는 몫은 근로소득으로 과세</small></div></div></div>`)}
+  if(o.k==='saved')return wrap(`<div class="abs cmp cl" data-a="up" style="--d:.1s" id="cmpBox"></div><script type="application/json" id="cmpSeed">${JSON.stringify(o.seed||[]).replace(/</g,'\\u003c')}<\/script>`);
+  if(o.k==='honest')return wrap(`<div class="abs hon">${(o.items||[]).map((x,k)=>`<div class="cd" data-a="up" style="--d:${.1+k*.08}s"><em>0${k+1}</em><h4>${E(x[0])}</h4><p>${E(x[1])}</p></div>`).join('')}</div>`);
+  if(o.k==='faq')return wrap(`<div class="abs chk">${(o.items||[]).slice(0,6).map((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'';return `<div class="cd ck" data-a="up" style="--d:${.1+k*.06}s"><span class="n">${k+1}</span><p>${o.q?'Q. ':''}${E(P(q))}${a?`<small>${E(P(a))}</small>`:''}</p><span class="st">확인 전</span></div>`}).join('')}</div>`);
   return wrap('')}
 
 const NAV=`(function(){const st=document.getElementById('stage'),S=[...st.querySelectorAll(':scope>section')],N=S.length;let cur=0,step=0;
@@ -2381,10 +2453,26 @@ let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:
 document.querySelectorAll('.ck').forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('on');c.querySelector('.st').textContent=c.classList.contains('on')?'확인':'확인 전'}));
 const h=parseInt(location.hash.slice(1),10);go(isNaN(h)?0:h-1);setTimeout(()=>{const x=document.getElementById('hint');if(x)x.style.opacity=0},4000)})();`;
 
+const CALCRUN=`(function(){const $=id=>document.getElementById(id);if(!$('r_pf')&&!$('r_sal')&&!$('cmpBox'))return;
+${CALCF}
+let saved=[];try{saved=JSON.parse(($('cmpSeed')||{}).textContent||'[]')}catch(e){}
+function ret(){if(!$('r_sal'))return null;const S=+$('r_sal').value,n=+$('r_yr').value,m=+$('r_mul').value,r=retRes(S,n,m);$('rv_sal').textContent=won(S);$('rv_yr').textContent=n+'년';$('rv_mul').textContent=m+'배';
+ $('o_ret').textContent=won(r.R);$('o_rtax').textContent=won(r.t);$('o_reff').textContent='실효세율 '+(r.R?(r.t/r.R*100).toFixed(1):0)+'%';$('o_rwage').textContent=won(r.R*.495)+' 안팎';$('o_rover').textContent=r.over?won(r.over):'없음';return Object.assign(r,{S,n,m})}
+function corp(){if(!$('r_pf'))return null;const P=+$('r_pf').value,wm=+$('r_wg').value,c=corpRes(P,wm);$('rv_pf').textContent=won(P);$('rv_wg').textContent=won(wm);
+ $('o_ptax').textContent=won(c.pt);$('o_ctax').textContent=won(c.ct);$('o_diff').textContent=(c.pt>=c.ct?'법인이 ':'개인이 ')+won(Math.abs(c.pt-c.ct))+' 적게';$('o_keep').textContent='법인 통장에 남는 돈 '+won(c.keep)+' · 아직 대표님 돈이 아니라 꺼낼 때 다시 과세';return Object.assign(c,{wm})}
+function draw(){const b=$('cmpBox');if(!b)return;if(!saved.length){b.innerHTML='<div style="padding:60px;text-align:center;font-size:30px;color:#5b616e">아직 저장한 안이 없습니다</div>';return}
+ b.innerHTML='<table><tr><th></th><th>무엇</th><th>조건</th><th>세금</th><th>남는 돈 · 차이</th></tr>'+saved.map((x,i)=>'<tr><td>안 '+(i+1)+'</td><td>'+x.k+'</td><td>'+x.a+'</td><td>'+x.b+'</td><td>'+x.c+'</td></tr>').join('')+'</table>'}
+['r_sal','r_yr','r_mul'].forEach(i=>$(i)&&$(i).addEventListener('input',ret));['r_pf','r_wg'].forEach(i=>$(i)&&$(i).addEventListener('input',corp));
+document.querySelectorAll('[data-save]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();
+ if(btn.dataset.save==='ret'){const r=ret();saved.push({k:'퇴직금',a:won(r.S)+' · '+r.n+'년 · '+r.m+'배',b:won(r.t),c:won(r.R-r.t)})}
+ else{const c=corp();saved.push({k:'개인 대 법인',a:'이익 '+won(c.P)+' · 월급 '+won(c.wm),b:'개인 '+won(c.pt)+' / 법인 '+won(c.ct),c:won(c.pt-c.ct)+' 차이'})}
+ if(saved.length>4)saved.shift();draw();btn.textContent='저장됨 ('+saved.length+')'}));
+document.querySelectorAll('.calc input,.calc button').forEach(el=>['click','mousedown','touchstart','touchend','keydown'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+ret();corp();draw()})();`;
 window.yuDeckHtml=function(D,title,notes){const L=yuSlides(D);
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(title||D.co+' 대표님 제안 자료')}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap">
-<style>${CSS}</style></head><body${notes?' class="notes"':''}><div id="stage">${L.map(o=>yuSec(o,notes)).join('\n')}</div><div id="black"></div><div id="hint">→ 다음 · ← 이전 · N 발표 메모 · F 전체 화면 · B 화면 끄기</div><scr${''}ipt>${NAV}<\/script><\/body><\/html>`};
+<style>${CSS}</style></head><body><div id="stage">${L.map(o=>yuSec(o,notes)).join('\n')}</div><div id="black"></div><div id="hint">→ 다음 · ← 이전 · N 발표 메모 · F 전체 화면 · B 화면 끄기</div><scr${''}ipt>${NAV}\n${CALCRUN}<\/script><\/body><\/html>`};
 /* 예전 다크 덱 대신 이걸로 (내려받기·새 창·미리보기 모두 deckHtml 을 부름) */
 try{deckHtml=window.yuDeckHtml}catch(e){window.deckHtml=window.yuDeckHtml}
 
@@ -2432,8 +2520,18 @@ async function yuPpt(){const D=deckData(mode());if(!D){$('#ppMsg').textContent='
     if(o.k==='numbers'&&!(o.chart&&o.chart.labels&&o.chart.labels.length)){const kv=k=>{const x=(o.kpi||[]).find(y=>P(y[0])===k);if(!x)return null;const s=String(x[1]),n=num(s);return /억/.test(s)?n*1e4:n},sa=kv('매출'),ni=kv('순이익');
       if(sa>0&&ni>0&&ni<sa){tx(sl,'매출 중 남는 몫',120,620,900,44,{fontSize:PT(32),bold:true});const a2=Math.max(ni/sa*1680,60),a1=1680-a2;sl.addShape(pp.ShapeType.rect,{x:IN(120),y:IN(690),w:IN(a1),h:IN(120),fill:{color:CM},line:{color:CM}});sl.addShape(pp.ShapeType.rect,{x:IN(120+a1),y:IN(690),w:IN(a2),h:IN(120),fill:{color:BL},line:{color:BL}});
         tx(sl,'비용 '+Math.round((sa-ni)/1e3)/10+'억',150,690,900,120,{fontFace:NF,fontSize:PT(34),bold:true,valign:'middle'});tx(sl,'순이익 '+Math.round(ni/1e3)/10+'억',1100,620,700,44,{fontFace:NF,fontSize:PT(32),bold:true,color:'4D8BFF',align:'right'});tx(sl,'칸 너비는 실제 금액 비율',120,830,900,36,{fontSize:PT(22),color:SUB})}}
-    if(o.k==='faq')(o.items||[]).slice(0,5).forEach((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'',Y=280+k*128;card(sl,120,Y,1680,114);sl.addShape(pp.ShapeType.ellipse,{x:IN(156),y:IN(Y+27),w:IN(60),h:IN(60),fill:{color:'0A0B0D'},line:{color:LN,width:1.5}});
-      tx(sl,String(k+1),156,Y+27,60,60,{fontFace:NF,fontSize:PT(28),bold:true,align:'center',valign:'middle'});tx(sl,(o.q?'Q. ':'')+P(q),250,Y+14,1500,44,{fontSize:PT(30),bold:true});if(a)tx(sl,P(a),250,Y+60,1500,44,{fontSize:PT(22),color:SUB})});
+    if(o.k==='calc'||o.k==='ret'){const v=o.v,ins=o.k==='calc'?[['연 이익',won(v.P)],['대표 월 급여',won(v.wg)]]:[['최근 3년 평균 연봉',won(v.sal)],['근속 연수',v.yr+'년'],['정관 지급 배수',v.mul+'배']];
+      card(sl,120,276,720,560);ins.forEach((x,k)=>{const Y=316+k*130;tx(sl,x[0],160,Y,400,40,{fontSize:PT(28),color:SUB,bold:true});tx(sl,x[1],440,Y-6,360,52,{fontFace:NF,fontSize:PT(40),bold:true,align:'right'});sl.addShape(pp.ShapeType.roundRect,{x:IN(160),y:IN(Y+62),w:IN(640),h:IN(10),rectRadius:IN(5),fill:{color:CM},line:{color:CM}})});
+      tx(sl,'HTML 발표에서는 막대를 움직여 바로 다시 계산합니다',160,760,640,60,{fontSize:PT(22),color:SUB});
+      const out=o.k==='calc'?[['개인사업자 세금',won(o.cr.pt),'종합소득세 + 지방소득세',0,0],['법인 + 대표 세금',won(o.cr.ct),'법인세 + 대표 근로소득세',0,0],['한 해 차이',(o.cr.pt>=o.cr.ct?'법인이 ':'개인이 ')+won(Math.abs(o.cr.pt-o.cr.ct))+' 적게','법인 통장에 남는 돈 '+won(o.cr.keep)+' · 꺼낼 때 다시 과세',1,1]]
+        :[['퇴직금',won(o.rr.R),'',1,0],['세금 (지방세 포함)',won(o.rr.t),'실효세율 '+(o.rr.R?(o.rr.t/o.rr.R*100).toFixed(1):0)+'%',0,0],['같은 돈을 급여로 받으면 세금',won(o.rr.R*.495)+' 안팎','근로소득 최고 구간 세율 가정',0,1],['2배 한도를 넘는 몫',o.rr.over?won(o.rr.over):'없음','넘는 몫은 근로소득으로 과세',0,1]];
+      let X=880,Y=276;out.forEach(x=>{const w=x[4]?920:448,h=x[4]?150:180;if(x[4]&&X>880){X=880;Y+=h+24}card(sl,X,Y,w,x[4]?180:200,x[3]);tx(sl,x[0],X+34,Y+24,w-68,36,{fontSize:PT(26),color:x[3]?'E0E8FF':SUB,bold:true});tx(sl,x[1],X+34,Y+64,w-68,64,{fontFace:NF,fontSize:PT(52),bold:true});if(x[2])tx(sl,x[2],X+34,Y+(x[4]?140:140),w-68,30,{fontSize:PT(20),color:x[3]?'E0E8FF':SUB});
+        if(x[4]){Y+=204;X=880}else if(X===880)X=880+472;else{X=880;Y+=224}})}
+    if(o.k==='saved'){const R=[['','무엇','조건','세금','남는 돈 · 차이'],...(o.seed||[]).map((x,i)=>['안 '+(i+1),x.k,x.a,x.b,x.c])];sl.addTable(R.map((r,ri)=>r.map((c,ci)=>({text:c,options:{fontFace:FN,fontSize:PT(26),bold:!ri||ci===0||ci===4,color:ci===4&&ri?BL:'0A0B0D',fill:{color:ri===0?'EEF0F3':ci===4?'EEF3FF':'F7F7F7'},align:ci?'center':'left',valign:'middle',margin:IN(18)}}))),{x:IN(120),y:IN(290),w:IN(1680),colW:[IN(200),IN(300),IN(420),IN(420),IN(340)],border:{type:'solid',color:'DEE1E6',pt:1},rowH:IN(86)});
+      tx(sl,'HTML 발표에서 «이 안 저장»을 누르면 안이 더해집니다',120,300+R.length*86+30,1680,40,{fontSize:PT(22),color:SUB})}
+    if(o.k==='honest')(o.items||[]).forEach((x,k)=>{const X=120+(k%2)*854,Y=290+Math.floor(k/2)*282;card(sl,X,Y,826,254);tx(sl,'0'+(k+1),X+40,Y+30,200,36,{fontFace:NF,fontSize:PT(26),bold:true,color:'E5322D'});tx(sl,x[0],X+40,Y+76,746,56,{fontSize:PT(38),bold:true});tx(sl,x[1],X+40,Y+146,746,80,{fontSize:PT(27),color:'D4D7DC'})});
+    if(o.k==='faq'){const it=(o.items||[]).slice(0,6),st=it.length>5?108:128,hh=st-14;it.forEach((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'',Y=280+k*st;card(sl,120,Y,1680,hh);sl.addShape(pp.ShapeType.ellipse,{x:IN(156),y:IN(Y+(hh-60)/2),w:IN(60),h:IN(60),fill:{color:'0A0B0D'},line:{color:LN,width:1.5}});
+      tx(sl,String(k+1),156,Y+(hh-60)/2,60,60,{fontFace:NF,fontSize:PT(28),bold:true,align:'center',valign:'middle'});tx(sl,(o.q?'Q. ':'')+P(q),250,Y+(a?10:(hh-44)/2),1500,44,{fontSize:PT(30),bold:true});if(a)tx(sl,P(a),250,Y+56,1500,40,{fontSize:PT(22),color:SUB})})}
     tail(sl,o,i,L.length)});
   const fn=`${D.co.replace(/[\/:*?"<>|]/g,'')}_제안자료${mode()==='int'?'_내부':''}.pptx`;await pp.writeFile({fileName:fn});
   $('#ppMsg').textContent=`내려받았습니다: ${fn} · 결론 제목 짜임 ${L.length}장${aiOf(D)?' · AI로 다듬은 글':''} · 발표 메모는 슬라이드 노트에`}
@@ -2442,7 +2540,7 @@ window.yuPpt=yuPpt;
 /* ---------- 버튼: PPT 는 새 짜임으로, «AI로 다듬기» 추가 ---------- */
 function yuAiBody(D){
   const L=yuSlides(Object.assign({},D,{co:D.co}),true);const lite=L.map(o=>({i:o.i,k:o.k,label:o.label,t:P(o.t),sub:P(o.sub),punch:P(o.punch),say:P(o.say).slice(0,300),
-    data:JSON.stringify(D.S[o.i]).replace(/"say":"[^"]*",?/,'').slice(0,900)}));
+    data:(o.data||JSON.stringify(D.S[o.i])||'').replace(/"say":"[^"]*",?/,'').slice(0,900)}));
   let facts='';try{const{c,top}=last||{};facts=[`업체 ${D.co}`,c&&c.ind?`업종 ${c.ind}`:'',c&&c.form_?`형태 ${c.form_}`:'',c&&c.years?`업력 ${c.years}`:'',c&&c.age?`대표 나이 ${c.age}`:'',top&&top.name?`1순위 컨셉 ${top.name}`:'',c&&c.goal?`이번 목표 ${c.goal}`:''].filter(Boolean).join(' · ')}catch(e){}
   return {action:'deckai',mode:mode(),facts,slides:lite}}
 window.yuAiBody=yuAiBody;
@@ -2455,8 +2553,8 @@ async function yuAi(btn){const D=deckData(mode());if(!D){$('#ppMsg').textContent
     window.__YUAI[D.co+'|'+mode()]=r.deck;$('#ppMsg').textContent='AI가 제목과 한 줄, 발표 멘트를 대표님 상황에 맞게 다시 썼어요. 숫자는 분석 값 그대로예요. 새 창에서 발표나 PPT 내려받기로 보세요.';
     try{if(typeof ppViewDraw==='function')ppViewDraw()}catch(e){}}
   catch(e){$('#ppMsg').textContent='서버에 연결하지 못했어요.'}finally{btn.disabled=false;btn.textContent=old}}
-function wire(){const d=document.getElementById('ppDown');if(d){d.onclick=()=>yuPpt().catch(e=>{$('#ppMsg').textContent='PPT를 만들지 못했어요: '+(e.message||e)});d.title='결론 제목 · 강조색 하나 · 실제 비율 그림 짜임으로 만듭니다'}
-  const o=document.getElementById('ppHtmlOpen');if(o&&!document.getElementById('ppAi')){o.insertAdjacentHTML('afterend',' <button type="button" class="btn" id="ppAi" title="제목을 결론 한 문장으로, 한 줄과 발표 멘트를 대표님 상황에 맞게">AI로 다듬기</button>');document.getElementById('ppAi').onclick=e=>yuAi(e.currentTarget)}}
+function wire(){const d=document.getElementById('ppDown');if(d){d.onclick=()=>yuPpt().catch(e=>{$('#ppMsg').textContent='PPT를 만들지 못했어요: '+(e.message||e)});d.title='PowerPoint에서 글과 숫자를 바로 고칠 수 있는 파일';d.textContent='PPT 내려받기 (고쳐 쓰기용)'}const hb=document.getElementById('ppHtml');if(hb){hb.textContent='HTML 내려받기 (발표·계산기)';hb.title='움직임과 계산기가 살아 있는 발표 파일. 브라우저로 엽니다'}
+  const o=document.getElementById('ppHtmlOpen');if(o&&!document.getElementById('ppAi')){o.insertAdjacentHTML('afterend',' <button type="button" class="b" id="ppAi" title="제목을 결론 한 문장으로, 한 줄과 발표 멘트를 대표님 상황에 맞게">AI로 다듬기</button>');document.getElementById('ppAi').onclick=e=>yuAi(e.currentTarget)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
 setTimeout(wire,1500);
 })();

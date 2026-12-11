@@ -2273,10 +2273,15 @@ function yuSlides(D,noAi){const out=[];const S=D.S||[];
       if(o.k==='end'&&Array.isArray(a.items)&&a.items.length){o.items=a.items.slice(0,4).map(P).filter(Boolean);o.cap='다음 미팅에서 정할 것'}});
     /* AI 가 정한 이야기 순서: 표지·계산기·끝 장·마무리는 꼭 남기고, 빼는 장은 3장까지 */
     if(Array.isArray(ai.order)&&ai.order.length){const by=new Map(out.map(o=>[o.i,o])),seen=new Set(),nw=[];ai.order.forEach(x=>{const o=by.get(+x);if(o&&!seen.has(o.i)){seen.add(o.i);nw.push(o)}});
-      const must=out.filter(o=>!seen.has(o.i)&&/^(cover|end|close|calc|ret|saved|honest)/.test(o.k));
-      if(nw.length+must.length>=out.length-3){must.forEach(o=>{if(o.k==='cover')nw.unshift(o);else if(o.k==='end'||o.k==='close')nw.push(o);else{const j=nw.findIndex(x=>x.k==='end');nw.splice(j<0?nw.length:j,0,o)}});
+      /* 꼭 남길 장: 표지·계산기·강의 장·안 비교·정직 장·끝 장. 빠졌으면 원래 앞 장 바로 뒤에 다시 넣음. 컨셉에 안 맞는 장은 40%까지 뺄 수 있음 */
+      const keep=o=>/^(cover|end|close|calc|gcalc|ret|saved|honest|path|ways|triple|prep3|crumble)$/.test(o.k)||o.i===110;
+      const must=out.filter(o=>!seen.has(o.i)&&keep(o));
+      if(nw.length+must.length>=Math.ceil(out.length*0.6)){must.forEach(o=>{if(o.k==='cover'){nw.unshift(o);return}if(o.k==='end'||o.k==='close'){nw.push(o);return}
+          const p=out.indexOf(o);let j=-1;for(let q=p-1;q>=0&&j<0;q--)j=nw.indexOf(out[q]);nw.splice(j+1,0,o)});
         const cv=nw.findIndex(o=>o.k==='cover');if(cv>0)nw.unshift(nw.splice(cv,1)[0]);['end','close'].forEach(k=>{const j=nw.findIndex(o=>o.k===k);if(j>=0)nw.push(nw.splice(j,1)[0])});
         out.length=0;nw.forEach(o=>out.push(o))}}}
+  {const j=out.findIndex(o=>o.k==='path');if(j>0){const p=out.splice(j,1)[0];let at=out.findIndex(o=>o.k==='cover')+1;if(out[at]&&out[at].k==='quotes')at++;out.splice(at,0,p)}}
+  {const j=out.findIndex(o=>o.k==='triple');if(j>0){const p=out.splice(j,1)[0],n=out.findIndex(o=>o.k==='numbers');out.splice(n<0?1:n+1,0,p)}}
   return out}
 
 /* ---------- 계산기 장 (강사 짜임 + 김형준 계산기, 12/7 견본 template_calc 과 같은 식) · 단위 만 원 ---------- */
@@ -2287,32 +2292,138 @@ function wageTax(W){if(W<=0)return 0;const d=Math.min(2000,W<=500?W*.7:W<=1500?3
 function corpTax(x){if(x<=0)return 0;const T=[[20000,.10,0],[2000000,.20,2000],[30000000,.22,42000],[1e12,.25,942000]];for(const[c,r,d]of T)if(x<=c)return (x*r-d)*1.1}
 function corpRes(P,wm){const w=wm*12,pt=basic(P)*1.1,ct=corpTax(Math.max(0,P-w))+wageTax(Math.min(w,P));return{P,w,pt,ct,keep:Math.max(0,P-w)-corpTax(Math.max(0,P-w))}}
 function retRes(S,n,m){const R=S*.1*n*m,lim=S*.1*n*2,over=Math.max(0,R-lim),t=retTax(Math.min(R,lim),n)+over*.495;return{R,t,over}}
-const CALCF=['const won='+won,basic,retTax,wageTax,corpTax,corpRes,retRes].map(String).join('\n');
+/* 상속·증여 세율(만 원) · 신고세액공제 3% (상증법 §26·§56·§69) */
+function rateTax(x){if(x<=0)return 0;const T=[[10000,.1,0],[50000,.2,1000],[100000,.3,6000],[300000,.4,16000],[1e12,.5,46000]];for(const[c,r,d]of T)if(x<=c)return x*r-d}
+function inhCalc(E,sp){return rateTax(Math.max(0,E-50000-(sp?50000:0)))*0.97}
+function giftCalc(A,ded){return rateTax(Math.max(0,A-(ded==null?5000:ded)))*0.97}
+const FM=(u,v)=>u==='만'?won(v):u==='유무'?(+v?'있음':'없음'):u==='%'?v+'%':v+u;
+/* ---------- 컨셉별 계산기 (모두 만 원 단위 간이 계산, 슬라이더 기본값은 그 업체 숫자) ---------- */
+const GC={
+ inh:{t:'예상 상속세와 준비된 재원, <b>부족한 몫</b>을 봅니다',sub:'재산과 준비된 재원을 움직여 보세요',src:'상증법 §18·§19·§21·§26·§69 간이 계산 · 일괄공제 5억과 배우자 최소 5억만 반영 · 실제는 재산 평가부터 다시',
+  ins:v=>[['E','재산 합계',30000,1000000,5000,v.estate,'만'],['sp','배우자',0,1,1,1,'유무'],['R','준비된 재원',0,500000,5000,0,'만']],
+  run:x=>{const t=inhCalc(x.E,x.sp);return[['예상 상속세',won(t),'신고세액공제 3% 반영'],['준비된 재원',won(x.R),''],['부족한 재원',won(Math.max(0,t-x.R)),'유족이 10개월 안에 현금으로 마련할 몫',1,1]]}},
+ keypi:{t:'계약 구조만 바꿔도 <b>상속세가 달라집니다</b>',sub:'재산과 보험금을 움직여 보세요',src:'상증법 §8 보험금 간주상속재산 · 계약자와 수익자가 같은 자녀면 상속재산에서 빠짐(보험료를 자녀 소득으로 낸 경우) · 세무사 검토',
+  ins:v=>[['E','보험금 뺀 재산',30000,1000000,5000,v.estate,'만'],['I','사망보험금',0,300000,5000,Math.round(v.estate*0.3/5000)*5000||50000,'만'],['sp','배우자',0,1,1,1,'유무']],
+  run:x=>{const a=inhCalc(x.E+x.I,x.sp),b=inhCalc(x.E,x.sp);return[['보험금이 상속재산에 들어갈 때',won(a),'부모가 계약자일 때'],['계약 구조로 빠질 때',won(b),'자녀가 계약자이자 수익자일 때'],['상속세 차이',won(a-b),'같은 보험금, 계약 구조만 다름',1,1]]}},
+ gift:{t:'자녀에게 나눠 주면 <b>증여세가 얼마</b>인지 봅니다',sub:'증여할 재산과 자녀 수를 움직여 보세요',src:'상증법 §53 성년 자녀 10년 5천만 공제 · §56 세율 · §69 신고세액공제 3% · 10년 안 이전 증여는 합산',
+  ins:v=>[['A','증여할 재산',1000,500000,1000,50000,'만'],['n','자녀 수',1,4,1,v.kids||2,'명'],['pr','10년 안 이미 준 돈 (1인)',0,10000,500,v.prior||0,'만']],
+  run:x=>{const per=x.A/x.n,t=(giftCalc(per+x.pr)-giftCalc(x.pr))*x.n;return[['자녀 한 명이 받는 돈',won(per),''],['한 명 증여세',won(t/x.n),'이미 준 돈과 합산'],['증여세 합계',won(t),'실효세율 '+(x.A?(t/x.A*100).toFixed(1):0)+'%',1,1]]}},
+ biz:{t:'승계 특례를 쓰면 <b>증여세가 이만큼</b> 달라집니다',sub:'넘겨줄 주식 가액을 움직여 보세요',src:'조특법 §30의6 가업승계 증여특례(10억 공제·120억까지 10%·초과 20%) · 업력 10년·사후관리 요건 · 세무사 검토',
+  ins:v=>[['S','넘겨줄 주식 가액',10000,1500000,10000,v.stock,'만']],
+  run:x=>{const g=giftCalc(x.S),b=Math.max(0,x.S-100000),s=b<=1200000?b*.1:120000+(b-1200000)*.2;return[['일반 증여일 때',won(g),'5천만 공제 후 10~50%'],['승계 특례일 때',won(s),'10억 공제 후 10%'],['차이',won(g-s),'요건과 사후관리를 지킬 때',1,1]]}},
+ loan:{t:'가지급금은 두면 <b>해마다 세금이 붙습니다</b>',sub:'가지급금과 인정이자율을 움직여 보세요',src:'법인세법 시행령 §89 인정이자(가중평균 또는 당좌대출이자율 4.6%) · 대표 상여 처분 · 간이 계산 · 세무사 검토',
+  ins:v=>[['G','가지급금',1000,200000,1000,v.loan,'만'],['r','인정이자율',1,10,.1,4.6,'%'],['m','대표 세율 구간',6,45,1,35,'%']],
+  run:x=>{const i=x.G*x.r/100,ct=i*.11,pt=i*x.m*1.1/100;return[['해마다 인정이자',won(i),'회사 수익으로 잡힘'],['회사 법인세',won(ct),'2억 이하 구간 11%'],['대표 소득세',won(pt),'못 받은 이자는 상여'],['해마다 합계',won(ct+pt),'5년이면 '+won((ct+pt)*5),1,1]]}},
+ sagb:{t:'기금에 넣는 돈은 <b>비용</b>이 되고 직원 복지가 됩니다',sub:'출연액과 법인세율 구간을 움직여 보세요',src:'근로복지기본법 §62 · 법인세법 §24 손금 · 간이 계산 · 세무사 검토',
+  ins:v=>[['A','기금 출연액',1000,100000,1000,Math.max(1000,Math.round(v.P*0.1/1000)*1000),'만'],['c','법인세율 구간',10,25,1,10,'%']],
+  run:x=>[['출연액',won(x.A),'회사 비용으로 인정'],['줄어드는 법인세',won(x.A*x.c*1.1/100),'지방세 포함',1],['직원 복지에 쓰는 돈',won(x.A),'근로소득 아닌 복지로',0,1]]},
+ invent:{t:'직무발명 보상금은 <b>연 700만까지 비과세</b>입니다',sub:'보상금과 대표 세율 구간을 움직여 보세요',src:'소득세법 §12 직무발명보상금 비과세 연 700만 · 법인은 비용 인정 · 발명·특허 실체가 있어야 · 세무사 검토',
+  ins:v=>[['A','한 해 보상금',100,3000,50,700,'만'],['m','대표 세율 구간',6,45,1,35,'%']],
+  run:x=>{const n=Math.min(x.A,700);return[['보상금',won(x.A),'회사 비용'],['비과세 몫',won(n),'연 700만 한도'],['줄어드는 대표 세금',won(n*x.m*1.1/100),'같은 돈을 상여로 받을 때와 비교',1,1]]}},
+ idle:{t:'쌓여 있는 현금은 <b>시간이 갈수록</b> 차이가 납니다',sub:'현금과 기간, 가정 수익률을 움직여 보세요',src:'가정 수익률은 설명용 예시이며 약속한 수익이 아닙니다 · 세금과 비용은 빼지 않은 단순 복리',
+  ins:v=>[['C','법인에 쌓인 현금',1000,500000,1000,Math.max(5000,Math.round(v.P/1000)*1000),'만'],['y','기간',1,20,1,10,'년'],['r','가정 수익률',0,6,.5,3,'%']],
+  run:x=>{const f=x.C*Math.pow(1+x.r/100,x.y);return[['그대로 두면',won(x.C),'예금 이자 빼고'],['가정 수익률로 굴리면',won(f),x.y+'년 뒤'],['늘어나는 몫',won(f-x.C),'가정 값이라 확정이 아님',1,1]]}},
+ retire:{t:'노후에 필요한 돈과 <b>지금 준비</b>를 나란히 봅니다',sub:'은퇴 나이와 생활비를 움직여 보세요',src:'물가와 이자는 빼고 단순 계산 · 국민연금 등은 준비된 돈에 넣어 보세요',
+  ins:v=>[['a','은퇴 나이',50,75,1,65,'세'],['L','월 생활비',100,1500,50,400,'만'],['e','기대 수명',80,100,1,90,'세'],['R','준비된 돈',0,300000,5000,0,'만']],
+  run:x=>{const n=x.L*12*Math.max(0,x.e-x.a);return[['필요한 노후자금',won(n),(x.e-x.a)+'년 동안'],['준비된 돈',won(x.R),''],['부족한 몫',won(Math.max(0,n-x.R)),'지금부터 채울 몫',1,1]]}},
+ goal:{t:'목표 금액을 정하면 <b>매달 얼마</b>인지 바로 나옵니다',sub:'목표 금액과 기간을 움직여 보세요',src:'이자 없이 단순히 나눈 값 · 실제 상품의 적립·환급 구조는 설명서로 확인',
+  ins:v=>[['T','목표 금액',1000,100000,1000,20000,'만'],['y','기간',1,20,1,10,'년']],
+  run:x=>[['목표 금액',won(x.T),''],['매달 모을 돈',won(x.T/(x.y*12)),x.y+'년 동안',1],['한 해 모을 돈',won(x.T/x.y),'',0,1]]},
+ guard:{t:'대표님 유고 때 가족에게 <b>필요한 돈</b>을 봅니다',sub:'생활비와 기간, 빚을 움직여 보세요',src:'물가와 이자는 빼고 단순 계산 · 준비된 돈에 이미 있는 보장과 퇴직금을 넣어 보세요',
+  ins:v=>[['L','가족 월 생활비',100,1500,50,400,'만'],['y','필요한 기간',1,30,1,10,'년'],['D','갚아야 할 빚',0,300000,1000,0,'만'],['R','준비된 돈',0,300000,1000,0,'만']],
+  run:x=>{const n=x.L*12*x.y+x.D;return[['생활비 합계',won(x.L*12*x.y),x.y+'년'],['빚',won(x.D),''],['필요한 돈 합계',won(n),''],['부족한 몫',won(Math.max(0,n-x.R)),'준비된 돈을 빼고',1,1]]}},
+ rnd:{t:'연구 인건비의 <b>25%</b>를 세금에서 뺍니다',sub:'연구원 인건비를 움직여 보세요',src:'조특법 §10 중소기업 연구·인력개발비 세액공제 25% · 연구소 또는 전담부서 인정이 먼저 · 최저한세 별도',
+  ins:v=>[['W','한 해 연구 인건비',1000,100000,500,Math.max(3000,Math.round(v.P*0.3/500)*500),'만']],
+  run:x=>[['연구 인건비',won(x.W),'연구소·전담부서 인정 인원'],['세액공제',won(x.W*.25),'중소기업 25%',1],['5년이면',won(x.W*.25*5),'같은 인건비가 이어질 때',0,1]]},
+ venture:{t:'벤처 투자는 <b>소득공제</b>로 돌아옵니다',sub:'투자액과 대표 세율 구간을 움직여 보세요',src:'조특법 §16 벤처기업 투자 소득공제(3천까지 100%·5천까지 70%·초과 30%) · 종합소득 50% 한도 · 3년 보유',
+  ins:v=>[['I','투자액',100,20000,100,3000,'만'],['m','대표 세율 구간',6,45,1,38,'%']],
+  run:x=>{const d=Math.min(x.I,3000)+Math.max(0,Math.min(x.I,5000)-3000)*.7+Math.max(0,x.I-5000)*.3;return[['투자액',won(x.I),''],['소득공제',won(d),'구간별 공제율'],['줄어드는 세금',won(d*x.m*1.1/100),'지방세 포함 · 한도 안일 때',1,1]]}},
+ div:{t:'배당 <b>2천만까지</b>는 15.4%로 끝납니다',sub:'한 해 배당액을 움직여 보세요',src:'소득세법 §14·§129 배당 원천징수 14% + 지방세 · 2천만 넘으면 종합과세 · 간이 계산',
+  ins:v=>[['A','한 해 배당',500,30000,100,2000,'만'],['m','넘는 몫 세율 구간',6,45,1,35,'%']],
+  run:x=>{const t=Math.min(x.A,2000)*.154+Math.max(0,x.A-2000)*x.m*1.1/100;return[['배당액',won(x.A),''],['세금',won(t),x.A>2000?'2천만 넘는 몫은 종합과세':'원천징수로 끝'],['손에 남는 돈',won(x.A-t),'',1,1]]}},
+ fund:{t:'필요한 퇴직금만큼 <b>재원을 미리</b> 쌓습니다',sub:'매달 쌓는 돈과 기간을 움직여 보세요',src:'이자 없이 단순 합계 · 필요한 퇴직금은 앞 장 계산기 기본값 · 쌓는 방법은 다음 미팅에서',
+  ins:v=>[['M','매달 쌓는 돈',50,3000,50,Math.max(50,Math.round(retRes(v.sal,v.yr,2).R/(v.yr*12)/50)*50),'만'],['y','기간',1,30,1,v.yr,'년'],['N','필요한 퇴직금',1000,200000,1000,Math.round(retRes(v.sal,v.yr,2).R/1000)*1000,'만']],
+  run:x=>{const s=x.M*12*x.y;return[['쌓이는 재원',won(s),x.y+'년'],['필요한 퇴직금',won(x.N),''],[s>=x.N?'남는 몫':'모자라는 몫',won(Math.abs(s-x.N)),'',1,1]]}}
+};
+const GNAME={inh:'상속세 계산기',keypi:'계약 구조 계산기',gift:'증여세 계산기',biz:'승계 특례 계산기',loan:'가지급금 계산기',sagb:'기금 출연 계산기',invent:'직무발명 계산기',idle:'유휴현금 계산기',retire:'노후자금 계산기',goal:'목적자금 계산기',guard:'유고 대비 계산기',rnd:'연구 인건비 계산기',venture:'투자 공제 계산기',div:'배당 계산기',fund:'퇴직금 재원 계산기'};
+/* ---------- 컨셉 → 계산기 · 강의 «구조 한 장» · 정직 장 묶음 (지식베이스 컨셉카드·강의 덱에서 고객용 말로) ---------- */
+const CONCEPTS=[
+ [/법인전환/,['corp','ret'],'corp',['개인 소득을 법인으로','이익은 법인에 쌓고 법인세 구간에서 세금을 냅니다'],['대표는 급여로','필요한 생활비만 급여로 받습니다'],['쌓인 이익은 퇴직금으로','규정을 만들어 가장 가벼운 길로 꺼냅니다']],
+ [/MSO/,['corp'],'corp',['진료는 의료기관에','개설과 진료는 원장님 의료기관이 그대로 합니다'],['경영지원은 관리회사로','인사·회계·구매를 관리회사가 맡고 정당한 대가를 받습니다'],['금지선을 지킵니다','매출 연동과 진료 개입은 하지 않습니다']],
+ [/고용장려금/,['corp','ret'],'corp',['사람을 뽑을 때','요건에 맞는 채용인지 먼저 봅니다'],['지원금 신청','기간 안에 신청하고 유지합니다'],['세액공제와 함께','고용 세액공제와 겹치는지 같이 봅니다']],
+ [/명의신탁/,['gift'],'inh',['남의 이름 주식','예전에 빌린 이름으로 된 주식을 찾습니다'],['돌려받는 길','실명전환과 증빙으로 대표님 이름으로 돌립니다'],['그다음 설계','돌려받은 주식으로 승계를 설계합니다']],
+ [/대표 퇴직금/,['ret','fund'],'corp',['규정부터','정관에 임원 퇴직금 규정을 둡니다'],['재원을 미리','해마다 비용으로 재원을 쌓습니다'],['퇴직 때 한 번에','퇴직소득으로 가볍게 받습니다']],
+ [/상속세 재원 \(법인/,['inh'],'inh',['주식 가치가 커집니다','이익이 쌓일수록 비상장주식 평가액이 오릅니다'],['상속세는 현금으로','유족이 10개월 안에 현금으로 내야 합니다'],['재원을 미리','법인 재원과 계약 구조로 미리 마련합니다']],
+ [/상속세 재원 \(부동산/,['inh'],'inh',['부동산은 바로 못 팝니다','재산 대부분이 부동산이면 세금 낼 현금이 없습니다'],['급매는 손해입니다','기한에 쫓겨 팔면 제값을 못 받습니다'],['현금 재원을 미리','상속세만큼의 현금을 미리 준비합니다']],
+ [/계피수/,['keypi','inh'],'inh',['누가 계약하나','계약자가 누구냐에 따라 상속재산이 달라집니다'],['누가 받나','수익자가 자녀면 그 돈으로 상속세를 냅니다'],['같은 돈, 다른 세금','같은 보험금도 구조에 따라 세금이 갈립니다']],
+ [/사내근로/,['sagb'],'corp',['회사가 기금에 출연','출연한 돈은 회사 비용이 됩니다'],['기금이 직원 복지에','학자금·주거·경조사를 기금에서 지원합니다'],['인건비 부담은 덜고','급여 대신 복지라 4대보험과 세금이 가볍습니다']],
+ [/직무발명/,['invent'],'corp',['발명과 특허','직원과 대표의 발명을 회사가 승계합니다'],['보상 규정','직무발명 보상 규정을 둡니다'],['보상금 지급','연 700만까지 비과세, 회사는 비용']],
+ [/가족법인/,['gift'],'inh',['가족이 주주인 법인','자녀가 주주로 참여하는 법인을 만듭니다'],['자산과 이익이 그 법인에','새로 생기는 가치가 자녀 몫으로 쌓입니다'],['증여는 나눠서','공제 범위 안에서 계획적으로 옮깁니다']],
+ [/유휴현금/,['idle'],'corp',['쌓여만 있는 현금','쓰지 않는 현금이 주식 가치만 올립니다'],['목적별로 나눔','운영자금과 미래 재원을 나눕니다'],['재원으로 굴림','퇴직금·유고 대비 재원으로 운용합니다']],
+ [/가업승계/,['biz','inh'],'inh',['언제 넘기나','주식 가치가 낮을 때가 유리합니다'],['어떻게 넘기나','증여 특례와 상속 공제 중 맞는 길을 고릅니다'],['넘긴 뒤 지킬 것','업종 유지와 고용 같은 사후관리를 지킵니다']],
+ [/노후자금/,['retire'],'person',['얼마가 필요한가','은퇴 뒤 생활비와 기간으로 계산합니다'],['얼마가 있나','연금·퇴직금·자산을 모아 봅니다'],['부족분을 채움','지금부터 기간에 맞춰 채웁니다']],
+ [/목적자금/,['goal','guard'],'person',['목적을 정합니다','자녀 교육·결혼·은퇴처럼 쓸 곳을 정합니다'],['기간을 정합니다','언제 필요한지에 맞춰 모읍니다'],['보장도 함께','모으는 동안 유고가 생겨도 목적은 지킵니다']],
+ [/세무리스크/,['corp'],'corp',['지금 신고를 정상으로','빠진 매출과 비용을 바로잡습니다'],['구조를 바꿉니다','이익 규모에 맞는 그릇으로 옮깁니다'],['다시 쌓이지 않게','관리 규칙을 정합니다']],
+ [/구조 셋팅/,['corp'],'corp',['사업마다 그릇을','점포·신규사업을 법인으로 나눕니다'],['위험은 나누고','한 곳의 문제가 다른 곳으로 번지지 않게 합니다'],['이익은 맞는 곳에','세율 구간에 맞춰 이익을 나눕니다']],
+ [/잉여금/,['ret','div'],'corp',['쌓인 잉여금','법인에 쌓인 이익이 주식 가치를 올립니다'],['꺼내는 길 셋','급여·배당·퇴직금을 섞어 꺼냅니다'],['유고 대비까지','대표 유고 때 가족이 받을 길도 만듭니다']],
+ [/가지급금/,['loan','ret'],'corp',['원인을 찾습니다','가지급금이 생긴 이유부터 정리합니다'],['갚는 길을 고릅니다','급여·배당·퇴직금·자산 정리 중 고릅니다'],['다시 안 생기게','지출 규칙과 증빙을 맞춥니다']],
+ [/밸류업/,['rnd'],'corp',['연구소·전담부서','연구 인력을 인정받습니다'],['인증과 특허','벤처·특허로 회사 가치를 높입니다'],['공제와 자금','세액공제와 정책자금을 함께 씁니다']],
+ [/가장·사업 보장/,['guard'],'person',['대표님 한 분에 기대는 회사','대표 유고가 곧 회사와 가족의 위기입니다'],['필요한 돈을 계산','생활비·빚·사업 정리 비용을 봅니다'],['부족분을 미리','유고 때 바로 나오는 재원을 만듭니다']],
+ [/벤처/,['venture'],'person',['벤처 인증','회사가 벤처 인증을 받습니다'],['투자','개인이 인증 기업에 투자합니다'],['소득공제','투자액을 종합소득에서 공제받습니다']]
+];
+const HONEST={corp:[['법인 돈은 대표님 돈이 아닙니다','꺼낼 때마다 급여, 배당, 퇴직금 중 하나로 세금이 붙습니다.'],['관리할 일이 늘어납니다','규정, 결산, 의사록, 증빙을 제때 챙겨야 합니다.'],['재원은 길게 봅니다','중간에 깨면 넣은 돈보다 적게 돌려받을 수 있습니다.'],['세법은 바뀝니다','실행 직전에 법령과 해석을 다시 확인합니다.']],
+ inh:[['재산 평가가 먼저입니다','주식과 부동산 평가에 따라 세금이 크게 바뀝니다.'],['10년 합산이 있습니다','10년 안에 준 재산은 다시 더해 계산합니다.'],['재원은 길게 봅니다','중간에 깨면 넣은 돈보다 적게 돌려받을 수 있습니다.'],['세법은 바뀝니다','실행 직전에 법령과 해석을 다시 확인합니다.']],
+ person:[['계산은 단순화했습니다','물가와 이자, 세금을 뺀 값이라 실제와 차이가 납니다.'],['가정은 약속이 아닙니다','수익률과 기간은 설명용 예시입니다.'],['재원은 길게 봅니다','중간에 깨면 넣은 돈보다 적게 돌려받을 수 있습니다.'],['형편이 바뀌면 다시 봅니다','해마다 한 번 계획을 다시 맞춥니다.']]};
+const CALCF=['const won='+won,'const FM='+FM,basic,retTax,wageTax,corpTax,corpRes,retRes,rateTax,inhCalc,giftCalc].map(String).join('\n')+'\nconst GC={'+Object.keys(GC).map(k=>k+':'+String(GC[k].run)).join(',')+'};';
 function calcInit(D){let c={};try{c=(last&&last.c)||{}}catch(e){}
   let P=Math.round(num(c.profit)*10000);if(!P){const n=(D.S||[]).find(s=>s.type==='numbers');const x=n&&(n.kpi||[]).find(y=>P_(y[0])==='순이익');if(x){const s=String(x[1]);P=Math.round(/억/.test(s)?num(s)*1e4:num(s))}}
-  if(!(P>0))return null;const wg=Math.max(100,Math.round(P*0.4/12/50)*50),sal=Math.max(3000,Math.round(wg*12/500)*500),age=num(c.age),yr=age>20&&age<65?Math.min(30,Math.max(1,65-age)):10;
-  return{P,wg,sal,yr,mul:2,corpForm:!/법인/.test(String(c.form_||''))}}
+  if(!(P>0))P=10000;const wg=Math.max(100,Math.round(P*0.4/12/50)*50),sal=Math.max(3000,Math.round(wg*12/500)*500),age=num(c.age),yr=age>20&&age<65?Math.min(30,Math.max(1,65-age)):10;
+  const vs=(D.S||[]).find(s=>s.type==='vs'),big=vs&&vs.big?num(P_(vs.big[1]))*1e4:0,estate=Math.round((num(c.asset)*1e4||big||300000)/5000)*5000;
+  return{P,wg,sal,yr,mul:2,kids:num(c.kids)||2,estate,stock:Math.round((big||P*10)/10000)*10000||100000,estDef:!(num(c.asset)||big),loan:Math.max(1000,Math.round((num(c.loan)*1e4||P*0.3)/1000)*1000),corpForm:!/법인/.test(String(c.form_||''))}}
 const P_=s=>P(s);
-function addCalc(out,D){const v=calcInit(D);if(!v)return;const cr=corpRes(v.P,v.wg),rr=retRes(v.sal,v.yr,v.mul);
-  const seed=[];if(v.corpForm)seed.push({k:'개인 대 법인',a:'이익 '+won(v.P)+' · 월급 '+won(v.wg),b:'개인 '+won(cr.pt)+' / 법인 '+won(cr.ct),c:won(cr.pt-cr.ct)+' 차이'});
-  seed.push({k:'퇴직금',a:won(v.sal)+' · '+v.yr+'년 · '+v.mul+'배',b:won(rr.t),c:won(rr.R-rr.t)});
+function gcalcSlide(key,v,i){const g=GC[key],ins=g.ins(v),x={};ins.forEach(a=>x[a[0]]=a[5]);const rows=g.run(x),me=rows.find(r=>r[3])||rows[rows.length-1];
+  return{i,k:'gcalc',key,label:GNAME[key],t:g.t,sub:g.sub,src:g.src+(v.estDef&&/^(inh|keypi)$/.test(key)?' · 재산 '+won(v.estate)+'은 예시 값이라 막대로 맞춰 주세요':''),ins,rows,
+    say:`대표님 숫자를 미리 넣어 두었습니다. 지금 값이면 ${P_(me[0])} ${me[1]}입니다. 막대를 같이 움직여 보시죠. 어떤 값이 실제와 가장 다르신가요?`,
+    data:ins.map(a=>a[1]+' '+FM(a[6],a[5])).join(' ')+' '+rows.map(r=>r[0]+' '+r[1]+' '+(r[2]||'')).join(' '),
+    seed:{k:GNAME[key].replace(' 계산기',''),a:ins.map(a=>FM(a[6],a[5])).join(' · '),b:rows[0][1],c:me[1]}}}
+function addCalc(out,D){const v=calcInit(D);let top='';try{top=(last&&last.top&&last.top.name)||''}catch(e){}
+  const C=CONCEPTS.find(c=>c[0].test(top))||CONCEPTS[0];
+  /* 상속·개인 컨셉 덱에는 법인전환 전용 장(세율 비교·영업권·전환 일정 등)을 빼고 그 컨셉 장으로 채움 */
+  if(C[2]!=='corp'){const CV=/^(같은 소득, 다른 세율|꺼내는 순서|영업권|전환 방법|전환 일정|진행 전 확인|노란우산 다음)$/;for(let q=out.length-1;q>=0;q--)if(CV.test(out[q].label))out.splice(q,1)}let keys=C[1].slice();if(!v.corpForm)keys=keys.filter(k=>k!=='corp');if(!keys.length)keys=['ret'];
+  const cr=corpRes(v.P,v.wg),rr=retRes(v.sal,v.yr,v.mul),seed=[],calcs=[];let n=101;
+  keys.forEach(k=>{if(k==='corp'){seed.push({k:'개인 대 법인',a:'이익 '+won(v.P)+' · 월급 '+won(v.wg),b:'개인 '+won(cr.pt)+' / 법인 '+won(cr.ct),c:won(cr.pt-cr.ct)+' 차이'});
+      calcs.push({i:n++,k:'calc',label:'개인 대 법인 계산기',t:'같은 이익, 개인과 법인은 <b>이만큼</b> 다릅니다',sub:'연 이익과 대표님 월급을 움직이면 바로 바뀝니다',v,cr,
+        say:`지금 이익 ${won(v.P)}을 그대로 넣었습니다. 대표님 월급을 ${won(v.wg)}으로 잡으면 한 해 ${won(cr.pt-cr.ct)} 차이가 납니다. 월급은 얼마쯤 생각하세요?`,
+        src:'소득세 §55·법인세 §55·근로소득공제 §47 간이 계산 · 기본공제 등 공제 전 대략값 · 4대보험 별도 · 세무사 검토',data:`이익 ${won(v.P)} 월급 ${won(v.wg)} 개인 ${won(cr.pt)} 법인 ${won(cr.ct)} 차이 ${won(cr.pt-cr.ct)} 법인에 남는 돈 ${won(cr.keep)}`})}
+    else if(k==='ret'){seed.push({k:'퇴직금',a:won(v.sal)+' · '+v.yr+'년 · '+v.mul+'배',b:won(rr.t),c:won(rr.R-rr.t)});
+      calcs.push({i:n++,k:'ret',label:'퇴직금 계산기',t:'퇴직금은 대표님 숫자로 <b>바로 계산</b>해 봅니다',sub:'연봉과 근속 연수 그리고 지급 배수를 움직여 보세요',v,rr,
+        say:`연봉 ${won(v.sal)}에 ${v.yr}년을 일하시고 ${v.mul}배 규정이면 퇴직금이 ${won(rr.R)}입니다. 같은 돈을 급여로 받을 때와 세금을 비교해 보세요. 은퇴는 몇 살쯤 생각하세요?`,
+        src:'소득세법 §22·§48·§55 간이 계산 · 2배 한도 넘는 몫은 근로소득 · 실제는 정관 규정과 지급 시점 세법으로 다시 계산',data:`연봉 ${won(v.sal)} 근속 ${v.yr}년 ${v.mul}배 퇴직금 ${won(rr.R)} 세금 ${won(rr.t)}`})}
+    else if(GC[k]){const s=gcalcSlide(k,v,n++);seed.push(s.seed);calcs.push(s)}});
   const idx=f=>out.findIndex(f),ins=(j,o)=>out.splice(j<0?out.length:j,0,o);
-  const C1={i:101,k:'calc',label:'개인 대 법인 계산기',t:'같은 이익, 개인과 법인은 <b>이만큼</b> 다릅니다',sub:'연 이익과 대표님 월급을 움직이면 바로 바뀝니다',v,cr,
-    say:`지금 이익 ${won(v.P)}을 그대로 넣었습니다. 대표님 월급을 ${won(v.wg)}으로 잡으면 한 해 ${won(cr.pt-cr.ct)} 차이가 납니다. 월급은 얼마쯤 생각하세요?`,
-    src:'소득세 §55·법인세 §55·근로소득공제 §47 간이 계산 · 기본공제 등 공제 전 대략값 · 4대보험 별도 · 세무사 검토',data:`이익 ${won(v.P)} 월급 ${won(v.wg)} 개인 ${won(cr.pt)} 법인 ${won(cr.ct)} 차이 ${won(cr.pt-cr.ct)} 법인에 남는 돈 ${won(cr.keep)}`};
-  const C2={i:102,k:'ret',label:'퇴직금 계산기',t:'퇴직금은 대표님 숫자로 <b>바로 계산</b>해 봅니다',sub:'연봉과 근속 연수 그리고 지급 배수를 움직여 보세요',v,rr,
-    say:`연봉 ${won(v.sal)}에 ${v.yr}년을 일하시고 ${v.mul}배 규정이면 퇴직금이 ${won(rr.R)}입니다. 같은 돈을 급여로 받을 때와 세금을 비교해 보세요. 은퇴는 몇 살쯤 생각하세요?`,
-    src:'소득세법 §22·§48·§55 간이 계산 · 2배 한도 넘는 몫은 근로소득 · 실제는 정관 규정과 지급 시점 세법으로 다시 계산',data:`연봉 ${won(v.sal)} 근속 ${v.yr}년 ${v.mul}배 퇴직금 ${won(rr.R)} 세금 ${won(rr.t)}`};
-  const C3={i:103,k:'saved',label:'안 비교',t:'저장한 안을 <b>나란히</b> 놓고 고릅니다',sub:'계산기에서 «이 안 저장»을 누르면 여기에 더해집니다',seed,
+  /* 강의 «구조 한 장»: 지금 부담(첫 진단 장) 바로 뒤 */
+  const LS={i:110,k:'flow',label:'구조 한 장',t:'대표님께 맞는 구조는 <b>세 단계</b>입니다',sub:P_(top).replace(/\s*\(.*\)/,'')+' 구조',items:C.slice(3),
+    say:'구조를 한 장으로 보시면 이렇습니다. 오늘은 이 세 단계 중 첫 단계를 대표님 숫자로 확인해 보겠습니다.',data:C.slice(3).flat().join(' ')};
+  const iss=idx(o=>o.k==='issue');ins(iss<0?idx(o=>o.k==='numbers')+1||1:iss+1,LS);
+  /* 계산기: 첫째는 세율·근거 표 뒤(없으면 구조 장 뒤), 둘째는 영업권·방법 장 뒤 */
+  const t0=idx((o,k)=>o.k==='table'&&k>idx(o=>o.i===110));ins(t0<0?idx(o=>o.i===110)+1:t0+1,calcs[0]);
+  if(calcs[1]){let j=idx(o=>/영업권/.test(o.label));if(j<0)j=idx((o,k)=>(o.k==='cards'||o.k==='table')&&k>idx(o=>o.i===calcs[0].i));ins(j<0?idx(o=>o.i===calcs[0].i)+1:j+1,calcs[1])}
+  const C3={i:120,k:'saved',label:'안 비교',t:'저장한 안을 <b>나란히</b> 놓고 고릅니다',sub:'계산기에서 «이 안 저장»을 누르면 여기에 더해집니다',seed,
     say:'방금 본 안들을 나란히 놓았습니다. 대표님께 가장 편한 안이 어느 쪽인지 같이 골라 보시죠.',data:seed.map(x=>x.a+' '+x.b+' '+x.c).join(' ')};
-  const C4={i:104,k:'honest',label:'꼭 아셔야 할 것',t:'꼭 아셔야 할 <b>네 가지</b>도 말씀드립니다',sub:'좋은 점만 말씀드리지 않겠습니다',
-    items:[['법인 돈은 대표님 돈이 아닙니다','꺼낼 때마다 급여, 배당, 퇴직금 중 하나로 세금이 붙습니다.'],['관리할 일이 늘어납니다','등기, 결산, 의사록, 4대보험을 제때 챙겨야 합니다.'],['재원은 길게 봅니다','중간에 깨면 넣은 돈보다 적게 돌려받을 수 있습니다.'],['세법은 바뀝니다','실행 직전에 법령과 해석을 다시 확인합니다.']],
+  const C4={i:121,k:'honest',label:'꼭 아셔야 할 것',t:'꼭 아셔야 할 <b>네 가지</b>도 말씀드립니다',sub:'좋은 점만 말씀드리지 않겠습니다',items:HONEST[C[2]],
     say:'좋은 점만 말씀드리면 나중에 더 불편해지십니다. 이 네 가지를 아시고 정하시면 됩니다. 이 중에 가장 걸리시는 게 있으세요?',data:'4 01 02 03 04'};
-  if(v.corpForm){let j=idx((o,k)=>o.k==='table'&&k>idx(o=>o.k==='numbers'));ins(j<0?idx(o=>o.k==='end'):j+1,C1)}
-  let j2=idx(o=>/영업권/.test(o.label));if(j2<0)j2=idx(o=>o.i===101);ins(j2<0?idx(o=>o.k==='end'):j2+1,C2);
-  /* 말 흐름: … 효과 → 안 비교 → 정직 장 → 확인 목록 → 진행 일정 → 묻는 것 → 다음 미팅 */
-  const take=f=>{const k=idx(f);return k<0?null:out.splice(k,1)[0]};const chk=take(o=>o.k==='faq'&&!o.q&&/확인/.test(o.label+o.t)),sch=take(o=>o.k==='flow'&&/일정/.test(o.label)),fq=take(o=>o.k==='faq'&&o.q);
-  let e=idx(o=>o.k==='end');[C3,C4,chk,sch,fq].filter(Boolean).forEach(o=>{ins(e,o);e=e<0?-1:e+1})}
+  const take=f=>{const k=idx(f);return k<0?null:out.splice(k,1)[0]};const chk=take(o=>o.k==='faq'&&!o.q&&/확인/.test(o.label+o.t));
+  let sch=take(o=>o.k==='flow'&&/일정/.test(o.label));const fq=take(o=>o.k==='faq'&&o.q);
+  if(!sch)sch={i:122,k:'flow',label:'진행 일정',t:'오늘 이후 <b>이렇게 함께</b>합니다',sub:'단계마다 대표님과 정하고 넘어갑니다',items:[['진단','숫자와 자료 받기 · 1~2주'],['설계','방법과 재원 정하기 · 2~4주'],['실행','규정·계약·신고 · 1~2개월'],['관리','해마다 다시 맞춤']],say:'오늘 이후는 이 순서로 함께합니다. 첫 단계에 필요한 자료부터 정해 보시죠.',data:'1 2 2 4 1 2'};
+  if(fq){fq.obj=true;fq.t=fq.t||'대표님들이 <b>가장 많이</b> 물으신 것';fq.sub='질문을 누르면 답이 열립니다'}
+  let e=idx(o=>o.k==='end');[C3,C4,chk,sch,fq].filter(Boolean).forEach(o=>{ins(e,o);e=e<0?-1:e+1});
+  /* 강의 덱에서 배운 장 (그 컨셉 묶음에 맞을 때만) */
+  const G2=C[2],after=(f,o)=>{const j=idx(f);ins(j<0?1:j+1,o)};
+  if(G2==='corp'){after(o=>o.k==='cover',{i:130,k:'path',label:'회사의 끝',t:'대표님, 이 회사의 <b>끝</b>은 어디인가요',sub:'어느 길이든 준비할 것은 같습니다',items:[['계속 경영','자녀나 후계자에게 넘깁니다'],['매각','좋은 값에 팔고 나옵니다'],['정리와 은퇴','언젠가 접고 쉬십니다']],punch:'어느 길이든 <b>법인 돈을 꺼내는 길</b>은 미리 정해야 합니다.',say:'오늘 본론에 앞서 하나만 여쭙겠습니다. 이 회사를 끝까지 하실 생각이세요, 아니면 언젠가 넘기거나 정리하실 생각이세요?',data:'3'});
+    after(o=>o.i===110,{i:131,k:'ways',label:'꺼내는 다섯 길',t:'법인 돈을 꺼내는 길은 <b>다섯 가지</b>입니다',sub:'길마다 세금과 조건이 다릅니다',me:3,items:[['급여','매달 근로소득세'],['상여','정관 규정 안에서'],['배당','2천만까지 15.4%'],['퇴직금','가장 가벼운 퇴직소득'],['유족보상금','유고 때 가족에게']],say:'법인 돈은 이 다섯 길로만 나옵니다. 오늘은 가장 가벼운 퇴직금 길을 대표님 숫자로 보겠습니다.',data:'5 2 15.4'})}
+  if(G2!=='person')after(o=>o.k==='numbers',{i:132,k:'triple',label:'세 번의 세금',t:'대표님 돈에는 세금이 <b>세 번</b> 붙습니다',sub:'벌 때와 물려줄 때 그리고 떠날 때',items:[['벌 때','49.5','%','종합소득세 최고 구간 · 지방세 포함'],['물려줄 때','10','년','10년 안에 준 재산은 다시 합산'],['떠날 때','50','%','상속세 최고 구간']],punch:'그래서 <b>세 번 모두</b> 미리 설계합니다.',say:'대표님 돈은 벌 때 한 번, 물려줄 때 한 번, 떠날 때 한 번 세금을 만납니다. 오늘은 이 중에 어디가 가장 크게 걸리시는지 보겠습니다.',src:'소득세법 §55 · 상증법 §13·§26',data:'49.5 10 50 13 26 55'});
+  if(G2==='inh'){const t0=inhCalc(v.estate,1);after(o=>o.k==='gcalc',{i:133,k:'prep3',label:'준비 전후',t:'준비한 만큼 <b>가족 부담</b>이 줄어듭니다',sub:'재산 '+won(v.estate)+' · 배우자 있음 기준 예상 상속세',items:[['준비 없을 때',t0],['절반 준비',t0/2],['전액 준비',0]],punch:'남은 몫은 <b>유족이 10개월 안에 현금으로</b> 마련해야 합니다.',say:'준비를 안 하면 이 금액 전부를 가족이 10개월 안에 현금으로 마련하셔야 합니다. 절반만 준비해도 부담이 이만큼 줄어듭니다.',src:'상증법 §67 신고기한 · 간이 계산'+(v.estDef?' · 재산 '+won(v.estate)+'은 예시 값':''),data:won(t0)+' '+won(t0/2)+' 0 10 67 '+won(v.estate)})}
+  if(G2==='person')after(o=>o.k==='numbers',{i:134,k:'crumble',label:'무너지는 순서',t:'대표님 한 분이 멈추면 <b>이 순서로</b> 흔들립니다',sub:'한 번 누르면 무너지는 순서를 봅니다',items:[['대표님 유고','수입이 멈춥니다'],['사업 흔들림','거래와 대출이 멈춥니다'],['가족 부담','생활비와 빚이 남습니다'],['상속 포기','남은 것도 지키기 어렵습니다']],punch:'그래서 <b>멈춰도 버티는 재원</b>을 먼저 만듭니다.',say:'이건 겁을 드리려는 게 아니라 순서를 보시라는 겁니다. 어느 칸에서 막으면 가장 마음이 편하시겠어요?',data:'4'})}
 
 /* 표에서 숫자 줄 하나를 골라 실제 비율 막대로 (예: 이익 1.1억에 붙는 세금 2,537만 · 1,210만) */
 function yuTblBars(R){if(!R||R.length<2)return null;const val=s=>{s=P(s);if(!/\d/.test(s)||/%|년|세$/.test(s))return null;const n=parseFloat(s.replace(/[^\d.]/g,''));if(isNaN(n)||!n)return null;return /억/.test(s)?n*1e4:/만/.test(s)?n:n};
@@ -2379,6 +2490,10 @@ section[data-on] [data-a=growy]{opacity:1;transform-origin:bottom;animation:gy 1
 .cg{top:280px;display:grid;gap:24px}.cg .cd{padding:40px 44px;display:flex;flex-direction:column;gap:16px;min-height:240px}.cg h4{font-weight:700;font-size:36px;line-height:1.25}.cg p{font-size:26px;line-height:1.5;color:#d4d7dc}.cg .me p{color:rgba(255,255,255,.92)}
 .dec2{top:640px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.dec2 .pill{max-width:none}.dcap{top:580px;font-size:28px;font-weight:600;color:var(--sub-d)}
 .int{border:2px dashed var(--org)!important;color:var(--org)!important}
+.crm{top:330px;display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr;gap:12px}.crm .cd{padding:34px 30px;display:flex;flex-direction:column;gap:12px;min-height:300px}.crm .k{font:700 26px var(--nf);color:var(--sub-d)}.crm h4{font-size:38px;font-weight:700}.crm p{font-size:26px;line-height:1.45;color:#d4d7dc}.crm .r{border-color:rgba(229,50,45,.7)}
+@keyframes crumble{0%{transform:none}30%{transform:translateX(-6px) rotate(-1.5deg)}60%{transform:translateX(6px) rotate(1.5deg)}100%{transform:translateY(26px) rotate(calc((var(--k) - 1.5) * 3deg));border-color:rgba(229,50,45,.75);opacity:.82}}
+section.s1 .crm .cd{animation:crumble .9s var(--ease) both;animation-delay:calc(var(--k) * .2s)}
+.obj .ck small{max-height:0;opacity:0;overflow:hidden;transition:max-height .45s var(--ease),opacity .45s var(--ease)}.obj .ck.on small{max-height:140px;opacity:1}.obj .ck.on{background:rgba(0,82,255,.14)}
 .calc{top:276px;display:grid;grid-template-columns:720px 1fr;gap:40px}.calc .in{padding:36px 40px;display:flex;flex-direction:column;gap:30px}
 .sl label{display:flex;justify-content:space-between;align-items:baseline;font-size:28px;font-weight:600;color:var(--sub-d)}.sl label output{font:800 40px var(--nf);color:#fff}
 .sl input[type=range]{width:100%;margin-top:14px;accent-color:var(--blue);height:10px}
@@ -2433,16 +2548,24 @@ function yuSec(o,notes){const say=notes&&o.say?`<aside class="say">${E(o.say)}</
 <div class="cd"><span>세금 (지방세 포함)</span><strong class="num" id="o_rtax"></strong><small id="o_reff"></small></div>
 <div class="cd wide"><span>같은 돈을 급여로 받으면 세금</span><strong class="num" id="o_rwage"></strong><small>근로소득 최고 구간 세율로 받는다고 가정한 비교</small></div>
 <div class="cd wide"><span>2배 한도를 넘는 몫</span><strong class="num" id="o_rover"></strong><small>연봉 × 10% × 근속 × 2 를 넘는 몫은 근로소득으로 과세</small></div></div></div>`)}
+  if(o.k==='path')return wrap(`<div class="abs xf" style="grid-template-columns:1fr 1fr 1fr">${o.items.map((x,k)=>`<div class="cd${k===1?' me':''}" data-a="up" style="--d:${.15+k*.12}s;min-height:360px"><span class="k">0${k+1}</span><h4 style="font-size:48px">${E(x[0])}</h4><p style="font-size:30px">${E(x[1])}</p></div>`).join('')}</div>`);
+  if(o.k==='ways')return wrap(`<div class="abs xf" style="grid-template-columns:repeat(5,1fr)">${o.items.map((x,k)=>`<div class="cd${k===o.me?' me':''}" data-a="up" style="--d:${.1+k*.08}s;min-height:330px;justify-content:flex-end"><span class="k">0${k+1}</span><h4 style="font-size:44px">${E(x[0])}</h4><p>${E(x[1])}</p></div>`).join('')}</div>`);
+  if(o.k==='triple')return wrap(`<div class="abs tl3" style="top:300px">${o.items.map((x,k)=>`<div class="cd${k===2?' me':''}" data-a="up" style="--d:${.15+k*.15}s;min-height:400px"><span>${E(x[0])}</span><strong class="num" style="font-size:150px;letter-spacing:-.05em"><span data-count="${x[1]}" style="font:inherit;color:inherit">${E(x[1])}</span><small style="font-size:60px">${E(x[2])}</small></strong><span style="font-size:24px">${E(x[3])}</span></div>`).join('')}</div>`);
+  if(o.k==='prep3'){const mx=Math.max(1,...o.items.map(x=>x[1]));return wrap(`<div class="abs hb" style="top:320px;gap:34px">${o.items.map((x,k)=>`<div class="row${k===o.items.length-1?' me2':''}" style="grid-template-columns:320px 1fr;font-size:32px;font-weight:600;color:#fff"><span>${E(x[0])}</span><div class="bar" data-a="grow" style="width:${x[1]?Math.max(12,x[1]/mx*100):12}%;height:110px;font-size:44px;--d:${.2+k*.15}s">${x[1]?E(won(x[1])):'0'}</div></div>`).join('')}</div>`)}
+  if(o.k==='crumble')return wrap(`<div class="abs crm">${o.items.map((x,k)=>`<div class="cd${k===0?' r':''}" style="--k:${k}"><span class="k">0${k+1}</span><h4>${E(x[0])}</h4><p>${E(x[1])}</p></div>`).join('<span class="xa">→</span>')}</div>`);
+  if(o.k==='gcalc')return wrap(`<div class="abs calc" data-a="up" style="--d:.1s" data-calc="${o.key}" data-name="${E(o.label.replace(' 계산기',''))}"><div class="cd in">
+${o.ins.map(a=>`<div class="sl"><label>${E(a[1])} <output data-u="${a[6]}">${E(FM(a[6],a[5]))}</output></label><input type="range" data-i="${a[0]}" data-u="${a[6]}" min="${a[2]}" max="${a[3]}" step="${a[4]}" value="${a[5]}"></div>`).join('')}
+<button class="svbtn" data-gsave="1">이 안 저장</button></div><div class="out">${o.rows.map((r,k)=>`<div class="cd${r[3]?' me':''}${o.rows.length%2&&k===o.rows.length-1?' wide':''}" data-o="${k}"><span>${E(r[0])}</span><strong class="num">${E(r[1])}</strong>${r[2]?`<small>${E(r[2])}</small>`:''}</div>`).join('')}</div></div>`);
   if(o.k==='saved')return wrap(`<div class="abs cmp cl" data-a="up" style="--d:.1s" id="cmpBox"></div><script type="application/json" id="cmpSeed">${JSON.stringify(o.seed||[]).replace(/</g,'\\u003c')}<\/script>`);
   if(o.k==='honest')return wrap(`<div class="abs hon">${(o.items||[]).map((x,k)=>`<div class="cd" data-a="up" style="--d:${.1+k*.08}s"><em>0${k+1}</em><h4>${E(x[0])}</h4><p>${E(x[1])}</p></div>`).join('')}</div>`);
-  if(o.k==='faq')return wrap(`<div class="abs chk">${(o.items||[]).slice(0,6).map((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'';return `<div class="cd ck" data-a="up" style="--d:${.1+k*.06}s"><span class="n">${k+1}</span><p>${o.q?'Q. ':''}${E(P(q))}${a?`<small>${E(P(a))}</small>`:''}</p><span class="st">확인 전</span></div>`}).join('')}</div>`);
+  if(o.k==='faq')return wrap(`<div class="abs chk${o.obj?' obj':''}">${(o.items||[]).slice(0,6).map((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'';return `<div class="cd ck" data-a="up" style="--d:${.1+k*.06}s"><span class="n">${k+1}</span><p>${o.q?'Q. ':''}${E(P(q))}${a?`<small>${E(P(a))}</small>`:''}</p><span class="st">${o.obj?'답 보기':'확인 전'}</span></div>`}).join('')}</div>`);
   return wrap('')}
 
 const NAV=`(function(){const st=document.getElementById('stage'),S=[...st.querySelectorAll(':scope>section')],N=S.length;let cur=0,step=0;
 S.forEach((s,i)=>{const p=s.querySelector('.pg');if(p)p.textContent=String(i+1).padStart(2,'0')+' / '+String(N).padStart(2,'0')});
 function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='translate(-50%,-50%) scale('+k+')'}addEventListener('resize',fit);fit();
 function set(s,n){s.classList.toggle('s1',n>=1)}
-function go(i){i=Math.max(0,Math.min(N-1,i));S[cur].removeAttribute('data-on');cur=i;step=0;set(S[cur],0);void S[cur].offsetWidth;S[cur].setAttribute('data-on','');try{history.replaceState(null,'','#'+(cur+1))}catch(e){}}
+function go(i){i=Math.max(0,Math.min(N-1,i));S[cur].removeAttribute('data-on');cur=i;step=0;set(S[cur],0);void S[cur].offsetWidth;S[cur].setAttribute('data-on','');S[cur].querySelectorAll('[data-count]').forEach(el=>{const s=el.dataset.count,to=parseFloat(s),dc=(s.split('.')[1]||'').length,t0=performance.now();const f=n=>{const p=Math.min(1,(n-t0)/900),q=1-Math.pow(1-p,3);el.textContent=(to*q).toFixed(dc);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)});try{history.replaceState(null,'','#'+(cur+1))}catch(e){}}
 function next(){const m=+(S[cur].dataset.steps||0);if(step<m){step++;set(S[cur],step)}else go(cur+1)}
 function prev(){if(step>0){step--;set(S[cur],step)}else go(cur-1)}
 addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
@@ -2450,7 +2573,7 @@ else if(e.key==='Home')go(0);else if(e.key==='End')go(N-1);else if(e.key==='b'||
 else if(e.key==='f'||e.key==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}});
 st.addEventListener('click',e=>{if(e.target.closest('.ck'))return;const r=st.getBoundingClientRect();(e.clientX<r.left+r.width*.25)?prev():next()});
 let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)(dx<0?next():prev());tx=null});
-document.querySelectorAll('.ck').forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('on');c.querySelector('.st').textContent=c.classList.contains('on')?'확인':'확인 전'}));
+document.querySelectorAll('.ck').forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('on');const ob=c.closest('.obj');c.querySelector('.st').textContent=c.classList.contains('on')?(ob?'답':'확인'):(ob?'답 보기':'확인 전')}));
 const h=parseInt(location.hash.slice(1),10);go(isNaN(h)?0:h-1);setTimeout(()=>{const x=document.getElementById('hint');if(x)x.style.opacity=0},4000)})();`;
 
 const CALCRUN=`(function(){const $=id=>document.getElementById(id);if(!$('r_pf')&&!$('r_sal')&&!$('cmpBox'))return;
@@ -2461,12 +2584,17 @@ function ret(){if(!$('r_sal'))return null;const S=+$('r_sal').value,n=+$('r_yr')
 function corp(){if(!$('r_pf'))return null;const P=+$('r_pf').value,wm=+$('r_wg').value,c=corpRes(P,wm);$('rv_pf').textContent=won(P);$('rv_wg').textContent=won(wm);
  $('o_ptax').textContent=won(c.pt);$('o_ctax').textContent=won(c.ct);$('o_diff').textContent=(c.pt>=c.ct?'법인이 ':'개인이 ')+won(Math.abs(c.pt-c.ct))+' 적게';$('o_keep').textContent='법인 통장에 남는 돈 '+won(c.keep)+' · 아직 대표님 돈이 아니라 꺼낼 때 다시 과세';return Object.assign(c,{wm})}
 function draw(){const b=$('cmpBox');if(!b)return;if(!saved.length){b.innerHTML='<div style="padding:60px;text-align:center;font-size:30px;color:#5b616e">아직 저장한 안이 없습니다</div>';return}
- b.innerHTML='<table><tr><th></th><th>무엇</th><th>조건</th><th>세금</th><th>남는 돈 · 차이</th></tr>'+saved.map((x,i)=>'<tr><td>안 '+(i+1)+'</td><td>'+x.k+'</td><td>'+x.a+'</td><td>'+x.b+'</td><td>'+x.c+'</td></tr>').join('')+'</table>'}
+ b.innerHTML='<table><tr><th></th><th>무엇</th><th>조건</th><th>결과</th><th>핵심 숫자</th></tr>'+saved.map((x,i)=>'<tr><td>안 '+(i+1)+'</td><td>'+x.k+'</td><td>'+x.a+'</td><td>'+x.b+'</td><td>'+x.c+'</td></tr>').join('')+'</table>'}
 ['r_sal','r_yr','r_mul'].forEach(i=>$(i)&&$(i).addEventListener('input',ret));['r_pf','r_wg'].forEach(i=>$(i)&&$(i).addEventListener('input',corp));
 document.querySelectorAll('[data-save]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();
  if(btn.dataset.save==='ret'){const r=ret();saved.push({k:'퇴직금',a:won(r.S)+' · '+r.n+'년 · '+r.m+'배',b:won(r.t),c:won(r.R-r.t)})}
  else{const c=corp();saved.push({k:'개인 대 법인',a:'이익 '+won(c.P)+' · 월급 '+won(c.wm),b:'개인 '+won(c.pt)+' / 법인 '+won(c.ct),c:won(c.pt-c.ct)+' 차이'})}
  if(saved.length>4)saved.shift();draw();btn.textContent='저장됨 ('+saved.length+')'}));
+document.querySelectorAll('[data-calc]').forEach(box=>{const k=box.dataset.calc,I=[...box.querySelectorAll('input[data-i]')];
+ const up=()=>{const x={};I.forEach(i=>{x[i.dataset.i]=+i.value;i.closest('.sl').querySelector('output').textContent=FM(i.dataset.u,+i.value)});const R=GC[k](x);
+  R.forEach((r,j)=>{const c=box.querySelector('[data-o="'+j+'"]');if(!c)return;c.querySelector('span').textContent=r[0];c.querySelector('strong').textContent=r[1];const s=c.querySelector('small');if(s)s.textContent=r[2]||''});return R};
+ I.forEach(i=>i.addEventListener('input',up));const b=box.querySelector('[data-gsave]');
+ if(b)b.addEventListener('click',e=>{e.stopPropagation();const R=up(),me=R.find(r=>r[3])||R[R.length-1];saved.push({k:box.dataset.name,a:I.map(i=>FM(i.dataset.u,+i.value)).join(' · '),b:R[0][1],c:me[1]});if(saved.length>4)saved.shift();draw();b.textContent='저장됨 ('+saved.length+')'})});
 document.querySelectorAll('.calc input,.calc button').forEach(el=>['click','mousedown','touchstart','touchend','keydown'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
 ret();corp();draw()})();`;
 window.yuDeckHtml=function(D,title,notes){const L=yuSlides(D);
@@ -2520,15 +2648,22 @@ async function yuPpt(){const D=deckData(mode());if(!D){$('#ppMsg').textContent='
     if(o.k==='numbers'&&!(o.chart&&o.chart.labels&&o.chart.labels.length)){const kv=k=>{const x=(o.kpi||[]).find(y=>P(y[0])===k);if(!x)return null;const s=String(x[1]),n=num(s);return /억/.test(s)?n*1e4:n},sa=kv('매출'),ni=kv('순이익');
       if(sa>0&&ni>0&&ni<sa){tx(sl,'매출 중 남는 몫',120,620,900,44,{fontSize:PT(32),bold:true});const a2=Math.max(ni/sa*1680,60),a1=1680-a2;sl.addShape(pp.ShapeType.rect,{x:IN(120),y:IN(690),w:IN(a1),h:IN(120),fill:{color:CM},line:{color:CM}});sl.addShape(pp.ShapeType.rect,{x:IN(120+a1),y:IN(690),w:IN(a2),h:IN(120),fill:{color:BL},line:{color:BL}});
         tx(sl,'비용 '+Math.round((sa-ni)/1e3)/10+'억',150,690,900,120,{fontFace:NF,fontSize:PT(34),bold:true,valign:'middle'});tx(sl,'순이익 '+Math.round(ni/1e3)/10+'억',1100,620,700,44,{fontFace:NF,fontSize:PT(32),bold:true,color:'4D8BFF',align:'right'});tx(sl,'칸 너비는 실제 금액 비율',120,830,900,36,{fontSize:PT(22),color:SUB})}}
-    if(o.k==='calc'||o.k==='ret'){const v=o.v,ins=o.k==='calc'?[['연 이익',won(v.P)],['대표 월 급여',won(v.wg)]]:[['최근 3년 평균 연봉',won(v.sal)],['근속 연수',v.yr+'년'],['정관 지급 배수',v.mul+'배']];
-      card(sl,120,276,720,560);ins.forEach((x,k)=>{const Y=316+k*130;tx(sl,x[0],160,Y,400,40,{fontSize:PT(28),color:SUB,bold:true});tx(sl,x[1],440,Y-6,360,52,{fontFace:NF,fontSize:PT(40),bold:true,align:'right'});sl.addShape(pp.ShapeType.roundRect,{x:IN(160),y:IN(Y+62),w:IN(640),h:IN(10),rectRadius:IN(5),fill:{color:CM},line:{color:CM}})});
+    if(o.k==='calc'||o.k==='ret'||o.k==='gcalc'){const v=o.v,ins=o.k==='gcalc'?o.ins.map(a=>[a[1],FM(a[6],a[5])]):o.k==='calc'?[['연 이익',won(v.P)],['대표 월 급여',won(v.wg)]]:[['최근 3년 평균 연봉',won(v.sal)],['근속 연수',v.yr+'년'],['정관 지급 배수',v.mul+'배']];
+      card(sl,120,276,720,560);ins.forEach((x,k)=>{const Y=316+k*(ins.length>3?110:130);tx(sl,x[0],160,Y,400,40,{fontSize:PT(28),color:SUB,bold:true});tx(sl,x[1],440,Y-6,360,52,{fontFace:NF,fontSize:PT(40),bold:true,align:'right'});sl.addShape(pp.ShapeType.roundRect,{x:IN(160),y:IN(Y+62),w:IN(640),h:IN(10),rectRadius:IN(5),fill:{color:CM},line:{color:CM}})});
       tx(sl,'HTML 발표에서는 막대를 움직여 바로 다시 계산합니다',160,760,640,60,{fontSize:PT(22),color:SUB});
-      const out=o.k==='calc'?[['개인사업자 세금',won(o.cr.pt),'종합소득세 + 지방소득세',0,0],['법인 + 대표 세금',won(o.cr.ct),'법인세 + 대표 근로소득세',0,0],['한 해 차이',(o.cr.pt>=o.cr.ct?'법인이 ':'개인이 ')+won(Math.abs(o.cr.pt-o.cr.ct))+' 적게','법인 통장에 남는 돈 '+won(o.cr.keep)+' · 꺼낼 때 다시 과세',1,1]]
+      const out=o.k==='gcalc'?o.rows.map((r,k)=>[r[0],r[1],r[2]||'',r[3]?1:0,o.rows.length%2&&k===o.rows.length-1?1:0]):o.k==='calc'?[['개인사업자 세금',won(o.cr.pt),'종합소득세 + 지방소득세',0,0],['법인 + 대표 세금',won(o.cr.ct),'법인세 + 대표 근로소득세',0,0],['한 해 차이',(o.cr.pt>=o.cr.ct?'법인이 ':'개인이 ')+won(Math.abs(o.cr.pt-o.cr.ct))+' 적게','법인 통장에 남는 돈 '+won(o.cr.keep)+' · 꺼낼 때 다시 과세',1,1]]
         :[['퇴직금',won(o.rr.R),'',1,0],['세금 (지방세 포함)',won(o.rr.t),'실효세율 '+(o.rr.R?(o.rr.t/o.rr.R*100).toFixed(1):0)+'%',0,0],['같은 돈을 급여로 받으면 세금',won(o.rr.R*.495)+' 안팎','근로소득 최고 구간 세율 가정',0,1],['2배 한도를 넘는 몫',o.rr.over?won(o.rr.over):'없음','넘는 몫은 근로소득으로 과세',0,1]];
       let X=880,Y=276;out.forEach(x=>{const w=x[4]?920:448,h=x[4]?150:180;if(x[4]&&X>880){X=880;Y+=h+24}card(sl,X,Y,w,x[4]?180:200,x[3]);tx(sl,x[0],X+34,Y+24,w-68,36,{fontSize:PT(26),color:x[3]?'E0E8FF':SUB,bold:true});tx(sl,x[1],X+34,Y+64,w-68,64,{fontFace:NF,fontSize:PT(52),bold:true});if(x[2])tx(sl,x[2],X+34,Y+(x[4]?140:140),w-68,30,{fontSize:PT(20),color:x[3]?'E0E8FF':SUB});
         if(x[4]){Y+=204;X=880}else if(X===880)X=880+472;else{X=880;Y+=224}})}
-    if(o.k==='saved'){const R=[['','무엇','조건','세금','남는 돈 · 차이'],...(o.seed||[]).map((x,i)=>['안 '+(i+1),x.k,x.a,x.b,x.c])];sl.addTable(R.map((r,ri)=>r.map((c,ci)=>({text:c,options:{fontFace:FN,fontSize:PT(26),bold:!ri||ci===0||ci===4,color:ci===4&&ri?BL:'0A0B0D',fill:{color:ri===0?'EEF0F3':ci===4?'EEF3FF':'F7F7F7'},align:ci?'center':'left',valign:'middle',margin:IN(18)}}))),{x:IN(120),y:IN(290),w:IN(1680),colW:[IN(200),IN(300),IN(420),IN(420),IN(340)],border:{type:'solid',color:'DEE1E6',pt:1},rowH:IN(86)});
+    if(o.k==='saved'){const R=[['','무엇','조건','결과','핵심 숫자'],...(o.seed||[]).map((x,i)=>['안 '+(i+1),x.k,x.a,x.b,x.c])];sl.addTable(R.map((r,ri)=>r.map((c,ci)=>({text:c,options:{fontFace:FN,fontSize:PT(26),bold:!ri||ci===0||ci===4,color:ci===4&&ri?BL:'0A0B0D',fill:{color:ri===0?'EEF0F3':ci===4?'EEF3FF':'F7F7F7'},align:ci?'center':'left',valign:'middle',margin:IN(18)}}))),{x:IN(120),y:IN(290),w:IN(1680),colW:[IN(200),IN(300),IN(420),IN(420),IN(340)],border:{type:'solid',color:'DEE1E6',pt:1},rowH:IN(86)});
       tx(sl,'HTML 발표에서 «이 안 저장»을 누르면 안이 더해집니다',120,300+R.length*86+30,1680,40,{fontSize:PT(22),color:SUB})}
+    if(o.k==='path'||o.k==='ways'||o.k==='crumble'){const it=o.items,n=it.length,gap=o.k==='ways'?18:52,w=(1680-(n-1)*gap)/n,me=o.k==='path'?1:o.k==='ways'?o.me:-1,h=o.k==='path'?360:320;
+      it.forEach((x,k)=>{const X=120+k*(w+gap),m=k===me;card(sl,X,300,w,h,m,o.k==='crumble'&&k===0?'E5322D':null);tx(sl,'0'+(k+1),X+30,330,w-60,36,{fontFace:NF,fontSize:PT(26),bold:true,color:m?'E0E8FF':SUB});
+        tx(sl,x[0],X+30,380,w-60,110,{fontSize:PT(o.k==='path'?48:o.k==='ways'?40:38),bold:true});tx(sl,x[1],X+30,h+300-130,w-60,110,{fontSize:PT(o.k==='path'?30:26),color:m?'E0E8FF':'D4D7DC'});if(o.k!=='ways'&&k<n-1)tx(sl,'→',X+w+4,420,44,50,{fontSize:PT(36),color:SUB,align:'center'})})}
+    if(o.k==='triple')o.items.forEach((x,k)=>{const w=541,X=120+k*(w+28),me=k===2;card(sl,X,300,w,400,me);tx(sl,x[0],X+48,340,w-96,44,{fontSize:PT(30),color:me?'E0E8FF':SUB,bold:true});
+      sl.addText([{text:x[1],options:{fontFace:NF,fontSize:PT(150),bold:true,color:W}},{text:x[2],options:{fontFace:NF,fontSize:PT(60),bold:true,color:W}}],{x:IN(X+48),y:IN(400),w:IN(w-96),h:IN(180),margin:0,valign:'middle'});tx(sl,x[3],X+48,610,w-96,60,{fontSize:PT(24),color:me?'E0E8FF':SUB})});
+    if(o.k==='prep3'){const mx=Math.max(1,...o.items.map(x=>x[1]));o.items.forEach((x,k)=>{const Y=320+k*144,w=x[1]?Math.max(160,x[1]/mx*1340):160,me=k===o.items.length-1;tx(sl,x[0],120,Y+30,320,50,{fontSize:PT(32),bold:true});
+      sl.addShape(pp.ShapeType.roundRect,{x:IN(460),y:IN(Y),w:IN(w),h:IN(110),rectRadius:IN(14),fill:{color:me?BL:CM},line:{color:me?BL:CM}});tx(sl,x[1]?won(x[1]):'0',460,Y,w-24,110,{fontFace:NF,fontSize:PT(44),bold:true,align:'right',valign:'middle'})})}
     if(o.k==='honest')(o.items||[]).forEach((x,k)=>{const X=120+(k%2)*854,Y=290+Math.floor(k/2)*282;card(sl,X,Y,826,254);tx(sl,'0'+(k+1),X+40,Y+30,200,36,{fontFace:NF,fontSize:PT(26),bold:true,color:'E5322D'});tx(sl,x[0],X+40,Y+76,746,56,{fontSize:PT(38),bold:true});tx(sl,x[1],X+40,Y+146,746,80,{fontSize:PT(27),color:'D4D7DC'})});
     if(o.k==='faq'){const it=(o.items||[]).slice(0,6),st=it.length>5?108:128,hh=st-14;it.forEach((x,k)=>{const q=Array.isArray(x)?x[0]:x,a=Array.isArray(x)?x[1]:'',Y=280+k*st;card(sl,120,Y,1680,hh);sl.addShape(pp.ShapeType.ellipse,{x:IN(156),y:IN(Y+(hh-60)/2),w:IN(60),h:IN(60),fill:{color:'0A0B0D'},line:{color:LN,width:1.5}});
       tx(sl,String(k+1),156,Y+(hh-60)/2,60,60,{fontFace:NF,fontSize:PT(28),bold:true,align:'center',valign:'middle'});tx(sl,(o.q?'Q. ':'')+P(q),250,Y+(a?10:(hh-44)/2),1500,44,{fontSize:PT(30),bold:true});if(a)tx(sl,P(a),250,Y+56,1500,40,{fontSize:PT(22),color:SUB})})}

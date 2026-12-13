@@ -426,7 +426,7 @@ function result(){
     <li>지점장에게 이 결과를 보여 주고 «나에게 맞는 업체 규모»로 다음 AP 대상 고르기</li>
     <li>3개월 뒤 다시 검사해 바뀐 점 보기</li></ol>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn p" id="send">팀 기록에 저장</button><a class="btn" href="../#tool-rp" target="_top">AP 롤플레이로 가기</a><button class="btn" id="again">다시 하기</button></div>
-    <p class="hint" id="sendMsg">저장하면 지점장이 팀 결과를 볼 수 있습니다(팀 비밀번호 기기만). 저장하지 않으면 이 브라우저에만 남습니다.</p>
+    <p class="hint" id="sendMsg">결과 보기를 누르면 팀 기록에 저장되고 지점장이 볼 수 있습니다. 허브에 로그인하지 않은 기기는 이 브라우저에만 남습니다.</p>
   </section>
   <p class="hint">1차안입니다. 문항과 해석은 김세원 지점장 아이디어를 바탕으로 개발팀이 만든 초안이며, 팀 의견과 실제 실적 데이터(3~6개월)로 계속 고칩니다.</p>`;
   $('result').scrollIntoView({ behavior: 'smooth' });
@@ -456,18 +456,19 @@ function result(){
     if (!TP) { $('sendMsg').textContent = '팀 비밀번호를 넣은 기기에서만 저장할 수 있어요.'; return; }
     $('send').disabled = true; $('sendMsg').textContent = '저장하는 중…';
     fetch('../config.json', { cache: 'no-store' }).then(r => r.json()).then(c => fetch(c.endpoint, { method: 'POST', body: JSON.stringify({ action: 'mbti', pass: TP, who: $('who').value, branch: (() => { try { return JSON.parse(localStorage.getItem('hub-me') || '{}').branch || ''; } catch (e) { return ''; } })(), cert: $('cert').value, career: $('career').value, code: R.code, nick: (TYPES[R.code] || [nick])[0], pct: R.ax.map(x => x.pct), gap: R.gap, ans: Q.map((q, i) => ans[i]), mgmt: R.ax.map(x => x.a.name + '(' + x.pole[1] + '): ' + MGMT[x.pole[0]][VER === 'pro' ? 1 : 0]).join(' / '), ver: VER === 'pro' ? '지점원' : '신입' }) })).then(r => r.json())
-      .then(r => { $('sendMsg').textContent = r.ok ? '팀 기록에 저장했어요. 아이디를 받으면 같은 이름으로 저절로 이어져요.' : (r.error || '저장하지 못했어요.'); if (r.ok) $('send').textContent = '저장 완료'; else $('send').disabled = false;
+      .then(r => { $('sendMsg').textContent = r.ok ? '팀 기록에 저장했어요. 아이디를 받으면 같은 이름으로 저절로 이어져요.' : (r.error || '저장하지 못했어요.'); if (r.ok) $('send').textContent = '저장 완료'; else { $('send').disabled = false; $('send').hidden = false; $('send').textContent = '다시 저장'; }
         /* 12/1: 공용 로그인이면 이 이름을 기록 이름표(hub-me)로 기억 → 업체 분석·롤플레이도 같은 이름으로 남음 */
-        if (r.ok) try { if (!localStorage.getItem('team_id')) { const o = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; const n = $('who').value.replace(/\s+/g, ''); if (n && !o.name) { o.name = n; localStorage.setItem('hub-me', JSON.stringify(o)); } } } catch (e) {} }).catch(() => { $('sendMsg').textContent = '서버에 연결하지 못했어요.'; $('send').disabled = false; });
+        if (r.ok) try { if (!localStorage.getItem('team_id')) { const o = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; const n = $('who').value.replace(/\s+/g, ''); if (n && !o.name) { o.name = n; localStorage.setItem('hub-me', JSON.stringify(o)); } } } catch (e) {} }).catch(() => { $('sendMsg').textContent = '서버에 연결하지 못했어요. 다시 저장을 눌러 주세요.'; $('send').disabled = false; $('send').hidden = false; $('send').textContent = '다시 저장'; });
   };
   /* 12/13 상권 «저장 안 눌러서 관리자 홈에 안 보임»: 아이디로 들어온 기기는 결과가 나오면 팀 기록에 바로 저장 */
-  try { const TP0 = localStorage.getItem('team_pass') || ''; if (TP0.includes(':') && $('who').value.trim()) { $('sendMsg').textContent = '아이디로 들어와 있어 결과를 팀 기록에 바로 저장해요.'; setTimeout(() => $('send').click(), 300); } } catch (e) {}
+  /* 12/13 상권 «결과보기가 저장»: 팀 로그인(아이디·공용) 기기는 결과 보기 = 저장, 따로 누를 단추 없음 */
+  try { const TP0 = localStorage.getItem('team_pass') || ''; if (window.__mbtiRestored) { window.__mbtiRestored = false; $('send').hidden = true; } else if (TP0 && $('who').value.trim()) { $('send').hidden = true; $('sendMsg').textContent = '결과를 팀 기록에 저장하는 중이에요.'; setTimeout(() => $('send').click(), 300); } } catch (e) {}
 }
 $('verbox').addEventListener('click', e => { const b = e.target.closest('button[data-ver]'); if (!b || b.dataset.ver === VER) return;
   VER = b.dataset.ver;
   const c = $('career'); if (VER === 'new' && +c.value > 1) c.value = '0'; if (VER === 'pro' && +c.value < 1) c.value = '2';
   save(); renderQs(); $('result').hidden = true; });
-$('done').onclick = result;
+$('done').onclick = () => { try { if (localStorage.getItem('team_pass') && !$('who').value.trim()) { const me = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; if (me.name) $('who').value = me.name; else { $('who').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('who').focus(); $('who').placeholder = '이름을 넣어야 결과가 저장돼요'; return; } } } catch (e) {} result(); };
 /* 11/23 업체 분석에서 넣은 이름·지점(hub-me)이 있으면 이름 칸을 채움. 지점은 팀 기록에 함께 남아 지점장 보기에서 지점별로 봄 */
 try { const me = JSON.parse(localStorage.getItem('hub-me') || 'null'); if (me && me.name && !$('who').value) $('who').value = me.name; } catch (e) {}
 ['who','cert','career'].forEach(k => $(k).addEventListener('change', save));
@@ -539,7 +540,7 @@ async function mbtiRestore(){ try {
   const A = {}; j.ans.split('').forEach((d, i) => { A[i] = +d; });
   Object.keys(ans).forEach(k => delete ans[k]); Object.assign(ans, A);
   VER = j.ver === '지점원' ? 'pro' : 'new'; if (j.who) $('who').value = j.who; if (j.cert) $('cert').value = j.cert; if (j.career !== '') $('career').value = j.career;
-  save(); renderQs(); result();
+  save(); renderQs(); window.__mbtiRestored = true; result();
   const m = $('sendMsg'); if (m) m.textContent = `${String(j.t).slice(0, 10)}에 한 결과를 불러왔어요. 다시 하지 않아도 돼요.`;
 } catch (e) {} }
 })();

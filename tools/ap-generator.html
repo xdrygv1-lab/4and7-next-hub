@@ -624,7 +624,7 @@ const CONCEPTS=[
  {id:'retire',name:'노후자금 (은퇴 필요자금)',card:'',
   test:c=>{const s=[];if(c.form==='개인')s.push([2,'개인사업자: 퇴직금 제도 없음']);if(nz(c.age)&&c.age>=45&&c.age<=60)s.push([1,`${c.age}세: 은퇴까지 10~20년`]);if(c.f_noRetire)s.push([1,'퇴직금 준비 없음']);return s},
   need:'은퇴 후 생활비와 준비액의 차이',alt:'은퇴 후 월 생활비를 따로 만드는 구조가 있습니다. 숫자부터 같이 맞춰 보시죠.',
-  bring:'대표님이 말씀하신 은퇴 시점과 생활비로 계산한 필요자금과 준비 방법',intro:'대표님처럼 은퇴 후를 생각하기 시작하신',
+  bring:'대표님이 말씀하신 은퇴 시점과 생활비로 계산한 필요자금과 준비 방법',intro:'대표님처럼 나중에 쓸 돈을 미리 챙기시는',
   pc:'필요자금 계산 → 법인: 경정기 퇴직금 플랜 / 개인: 연금, 달러종신 목적자금, 금융빌딩',ff:['은퇴 시점과 월 생활비','국민연금·퇴직연금 예상액','기존 연금·저축']},
  {id:'usdWhole',name:'목적자금 + 보장 (달러 단기납 종신)',card:'',
   test:c=>{const s=[];if(c.f_abroad)s.push([3,'자녀 유학·10년 내 목돈']);if(c.f_finIncome)s.push([2,'금융소득 종합과세']);
@@ -3426,14 +3426,17 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
       top1:dx[0]?dx[0].name:'',top23:dx.slice(1).map(d=>d.name).join(', '),red:IS.filter(i=>i.lv==='r').length,issues:IS.filter(i=>i.lv==='r').map(i=>i.name).join(', '),amount:am,stage}}
   function recCA(stage){const v=id=>{const e=document.getElementById(id);return e?String(e.value||'').replace(/,/g,'').trim():''};const n=id=>{const x=v(id);return x===''||isNaN(+x)?'':Math.round(+x)/100};
     const ly=+v('lastYear')||0,fd=+v('founded')||0,bi=+v('birth')||0;
-    return{tool:'업체 분석 보고서',co:v('co'),ceo:v('ceoName'),ind:v('ind'),form:'법인',years:ly&&fd?ly-fd:'',sales:n('sales_2'),profit:n('ni_2'),equity:n('eq_2'),share:v('share'),age:bi?new Date().getFullYear()-bi:'',stage}}
+    /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (형태는 보고서의 «사업 형태» 칸) */
+    return{tool:'업체 분석 보고서',co:v('co'),ceo:v('ceoName'),ind:v('ind'),form:v('bizForm')||'법인',years:ly&&fd?ly-fd:'',sales:n('sales_2'),profit:n('ni_2'),equity:n('eq_2'),share:v('share'),age:bi?new Date().getFullYear()-bi:'',stage}}
   let tmr=null;function send(stage){const m=me();if(!m||!m.name||!m.branch){say('이름과 지점을 넣으면 지점장 기록에 남아요.');return}
     let rec;try{rec=AP?recAP(stage):recCA(stage)}catch(e){return}if(isSample(rec.co))return;
     clearTimeout(tmr);tmr=setTimeout(()=>ep().then(u=>fetch(u,{method:'POST',body:JSON.stringify({action:'aplog',pass:TP(),who:m.name,branch:m.branch,rec})})).then(r=>r.json())
       .then(j=>say(j.ok?`지점장 기록에 남겼어요 (${rec.co} · ${stage}).`:(j.error||'기록을 남기지 못했어요.'))).catch(()=>say('서버에 연결하지 못해 기록을 남기지 못했어요.')),stage==='분석'?1200:200)}
   if(AP){const g=$1('#gen');if(g)g.addEventListener('click',()=>setTimeout(()=>send('분석'),400));
     [['#ppHtml','제안자료(HTML)'],['#ppDown','제안자료(PPT)']].forEach(([id,st])=>{const b=$1(id);if(b)b.addEventListener('click',()=>setTimeout(()=>send(st),300))})}
-  else{const f=$1('#impFile');if(f)f.addEventListener('change',()=>{let k=0;const w=setInterval(()=>{if(f.value===''||++k>300){clearInterval(w);setTimeout(()=>send('보고서'),800)}},1000)})}
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 허브 «업체 분석» 안(frCa)에서는 제안 준비가 형태를 정한 뒤 허브가 window.__caLog 로 부름 */
+  else{window.__caLog=()=>send('보고서');let EMB=false;try{EMB=!!window.frameElement&&window.frameElement.id==='frCa'}catch(e){}
+    const f=$1('#impFile');if(f&&!EMB)f.addEventListener('change',()=>{let k=0;const w=setInterval(()=>{if(f.value===''||++k>300){clearInterval(w);setTimeout(()=>send('보고서'),800)}},1000)})}
 })();
 </script>
 </body>

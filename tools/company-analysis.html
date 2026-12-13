@@ -225,6 +225,8 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <div class="f">
       <label class="full">회사명<input id="co" placeholder="세무조정계산서·등기부를 넣으면 자동으로 채워져요"></label>
       <label>업종<input id="ind" placeholder="전기 변환장치 제조"></label>
+      <!-- 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 -->
+      <label>사업 형태<select id="bizForm"><option value="법인">법인</option><option value="개인">개인사업자</option></select></label>
       <label>대표 이름 (주주 대조용)<input id="ceoName" placeholder="주주명부와 비교"></label>
       <label class="full">등기 임원 (등기부)<input id="officers" placeholder="대표이사 홍길동, 사내이사 …"></label>
       <label>설립연도<input id="founded" type="number"></label>
@@ -357,6 +359,7 @@ function inhTax(b){if(b<=0)return 0;const T=[[1,.1,0],[5,.2,.1],[10,.3,.6],[30,.
 function calc(){
   const c={};['co','ind','retRule','spouse','ceoName','shList','valMode','officers'].forEach(k=>c[k]=$(k).value.trim());
   ['founded','emp','execN','birth','ceoSince','retAge','share','shareRel','others','shares','kids','lastYear','grow','saveR','pRE','pFin','pDebt'].forEach(k=>c[k]=num(k));
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 */ c.bizForm=($('bizForm')||{}).value||'법인';
   c.nominee=$('nominee').checked;c.divOff=$('divOff').checked;['lab','rdDept','venture','innobiz','mainbiz'].forEach(k=>c[k]=$(k).checked);
   const h={};FS3.forEach(([k])=>h[k]=[0,1,2].map(i=>E(num(`${k}_${i}`))));
   const a={};FS1.forEach(([k])=>a[k]=E(num('f_'+k))||0);
@@ -364,7 +367,7 @@ function calc(){
   const last=k=>{const v=h[k];for(let i=2;i>=0;i--)if(v[i]!=null)return v[i];return null};
   /* 3년 칸으로 옮긴 계정은 당기 값을 a(당기 계정)에도 넣어 둠 */
   ['pretax','loan','assets','ca','cash','ar','inv','debt','cl','ap','stb','ltb','intExp'].forEach(k=>a[k]=last(k)??0);
-  const R={c,h,a,Y};
+  const R={c,h,a,Y};R.indiv=c.bizForm==='개인';   /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 */
   /* 주주명부 · 대표 이름은 공동대표면 «홍길동, 김철수»처럼 여러 명 */
   R.ceoNames=String(c.ceoName||'').split(/\s*[,·]\s*/).map(x=>x.trim()).filter(Boolean);
   R.sh=parseShList(c.shList);const shTot=R.sh.reduce((s,x)=>s+x.n,0);
@@ -431,7 +434,7 @@ function calc(){
   /* 순손익: 상증법 약식이므로 법인세차감전이익으로 평가 (없는 해는 당기순이익). 잉여금·순자산 누적은 당기순이익 */
   const pt=[0,1,2].map(i=>h.pretax[i]??h.ni[i]);R.ptFallback=[0,1,2].some(i=>h.pretax[i]==null&&h.ni[i]!=null);
 
-  if(eq!=null&&pt.some(x=>x!=null)){
+  if(!R.indiv&&eq!=null&&pt.some(x=>x!=null)){   /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (주식가치는 법인만) */
     /* 자산수증이익 같은 일회성 이익은 반복되지 않으므로 순손익가치·영업권·미래 추정에서 뺌 [확인필요] */
     const ptAdj=[...pt],niAdj=[...ni];
     if(a.giftInc>0&&pt[2]!=null){ptAdj[2]=pt[2]-a.giftInc;const r=a.pretax>0&&ni[2]!=null?ni[2]/a.pretax:0.8;if(ni[2]!=null)niAdj[2]=ni[2]-a.giftInc*r;R.oneOff=a.giftInc}
@@ -458,6 +461,8 @@ function calc(){
     const spMin=hasSp?5:0, fd=finDed((c.pFin||0)), base=5;
     return{est,lo:inhTax(est-base-spMax-fd),hi:inhTax(est-base-spMin-fd),spMax}}
   if(R.stake!=null){R.inhNow=inh(R.stake);R.inh10=inh(R.proj[3].stake);R.inh5=inh(R.proj[2].stake);R.inhP=R.proj.map(p=>inh(p.stake))}
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 개인은 지분 대신 사업용 재산(자본총계)과 개인 재산으로 지금 기준만 */
+  if(R.indiv&&((eq!=null&&eq>0)||personal>0))R.inhBiz=inh(Math.max(0,eq??0));
   /* 임원보수·퇴직금 */
   const n=Math.max(1,c.execN||1);
   R.salNow=last('exec')!=null?last('exec')/n:null;
@@ -529,6 +534,12 @@ function signals(R){const S=[],c=R.c,a=R.a,add=(id,name,lv,line,ap)=>S.push({id,
     else if(n[0]!=null&&n[0]<n[1]&&n[1]<n[2])add('flow','이익 흐름 (이동 타이밍)','o','3년 연속 이익 증가: 주식가치가 계속 오름, 빨리 옮길수록 유리','"회사가 매년 크고 있는데, 자녀분께 지분 넘기는 건 언제쯤 생각하세요?"');
     else add('flow','이익 흐름 (이동 타이밍)','g',`당기 순이익 변동 ${pc(ch*100)}`)}
    else add('flow','이익 흐름 (이동 타이밍)','x','순이익 2년 이상을 넣으면 판단합니다.')}
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 회사 가치·잉여금·임원보수·배당·가지급금·주주·지분 이동은 법인 항목이라 한 줄로 */
+  if(R.indiv){const keep=S.filter(s=>s.id==='ceo'),both=personal_label(R)!==' 기준';
+    const inhS=R.inhBiz?(()=>{const t=R.inhBiz.lo;return{id:'inh',name:'상속세 재원',lv:t>=5||(R.age>=60&&t>0)?'r':t>0?'o':'g',line:t>0?`사업용 재산${both?'과 개인 재산':''} 기준 예상 상속세 ${f1(R.inhBiz.lo)}~${f1(R.inhBiz.hi)}${c.kids==null?' (자녀 수를 넣으면 범위가 좁아짐)':''}`:`사업용 재산${both?'과 개인 재산':''} 기준 상속세 부담은 크지 않습니다.`,ap:'"오늘 일이 생기면 가족분들이 상속세를 어떤 돈으로 내실 수 있을까요?"'}})()
+      :{id:'inh',name:'상속세 재원',lv:'x',line:'개인사업자는 주식이 없어 사업용 재산과 개인 재산을 합쳐 봅니다. 재산 구성을 받으면 판단합니다.'};
+    return [{id:'ret',name:'대표 퇴직금',lv:'o',line:'개인사업자 대표는 퇴직금이 없습니다. 은퇴 뒤 쓸 돈을 따로 만들어야 합니다.',ap:'"나중에 일을 줄이시면 생활비는 어디서 나오게 준비하고 계세요?"'},...keep,inhS,
+      {id:'corp',name:'법인 항목',lv:'x',line:'회사 가치·지분·잉여금·배당은 법인으로 바꾼 뒤에 봅니다.'}]}
   return S}
 
 /* ===== 계정 점검 ===== */
@@ -556,6 +567,8 @@ function checks(R){const a=R.a,c=R.c,L=[],s=R.h.sales[2]||0;const add=(t,who)=>L
   if(a.pretax>0&&a.ctax/a.pretax<.1)add(`법인세 실효세율이 ${pc(a.ctax/a.pretax*100)}로 낮습니다. 세액공제·감면 사후관리를 확인합니다.`,'세무사');
   if(s&&(a.stb+a.ltb)/s>.2)add(`차입금이 매출의 ${pc((a.stb+a.ltb)/s*100)}입니다. 유고 시 상환 압박이 큽니다.`,'FP');
   if(R.h.ni[2]&&R.h.exec[2]!=null&&R.h.exec[2]/R.h.ni[2]<.3&&(R.retained||0)>=10)add('이익에 비해 임원급여가 적습니다. 잉여금이 계속 쌓이고 퇴직금 기준 연봉도 낮아집니다.','세무사');
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 */
+  if(R.indiv)return L.filter(x=>!/법인세 실효세율|자기주식|임원급여가 적습니다|인정이자/.test(x.t)).map(x=>({...x,t:x.t.replace('기존 법인보험','기존 보험')}));
   return L}
 
 /* ===== 그리기 ===== */
@@ -572,22 +585,26 @@ function render(){
   const yr=k=>Y-2+k;
   let H='';
 
-  /* 1. 결론 */
+  /* 1. 결론 */   /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (형태 표시 · 개인용 숫자 칸) */
   H+=`<section class="card"><h2><span class="n">1</span>한눈에 보는 결론</h2>
-   <p class="lead">${esc(c.co||'회사')} · ${esc(c.ind||'업종 미입력')}${R.years!=null?` · 업력 ${R.years}년`:''}${R.age?` · 대표 ${R.age}세`:''}${c.emp?` · 직원 ${c.emp}명`:''}${c.officers?`<br>임원: ${esc(c.officers)}`:''}${(()=>{const t=[c.lab&&'기업부설연구소',c.rdDept&&'연구전담부서',c.venture&&'벤처',c.innobiz&&'이노비즈',c.mainbiz&&'메인비즈'].filter(Boolean);return t.length?`<br>인증·연구조직: ${t.join(', ')}`:''})()}</p>
+   <p class="lead">${esc(c.co||'회사')} · ${esc(c.ind||'업종 미입력')}${R.indiv?' · 개인사업자':''}${R.years!=null?` · 업력 ${R.years}년`:''}${R.age?` · 대표 ${R.age}세`:''}${c.emp?` · 직원 ${c.emp}명`:''}${c.officers?`<br>임원: ${esc(c.officers)}`:''}${(()=>{const t=[c.lab&&'기업부설연구소',c.rdDept&&'연구전담부서',c.venture&&'벤처',c.innobiz&&'이노비즈',c.mainbiz&&'메인비즈'].filter(Boolean);return t.length?`<br>인증·연구조직: ${t.join(', ')}`:''})()}</p>
    <div class="hero"><div class="grade" style="background:${grade[1]}"><div><b>${grade[0]}</b><span>가망도 (초안)</span></div></div>
    <div class="kpis">
-    <div class="kpi"><div class="l">${esc(R.subj)} 지분가치</div><div class="v">${f1(R.stake)}</div><div class="s">10년 후 ${R.proj?f1(R.proj[3].stake):'–'}</div></div>
+    ${R.indiv?`<div class="kpi"><div class="l">회사 가치 · 지분</div><div class="v" style="font-size:16px">법인 전환 뒤</div><div class="s">개인사업자는 주식이 없어요</div></div>
+    <div class="kpi"><div class="l">예상 상속세 (사업용 재산 기준)</div><div class="v">${R.inhBiz?f1(R.inhBiz.lo):'–'}</div><div class="s">${R.inhBiz?'보수적으로 '+f1(R.inhBiz.hi):'재산 구성을 받으면 계산'}</div></div>
+    <div class="kpi"><div class="l">사업용 순자산</div><div class="v">${f1(R.eqBook)}</div><div class="s">현금성자산 ${f1(a.cash)}</div></div>
+    <div class="kpi"><div class="l">당기순이익</div><div class="v">${f1(R.h.ni[2]??R.h.ni[1])}</div><div class="s">${R.h.sales[2]!=null?'매출 '+f1(R.h.sales[2]):''}</div></div>`:`<div class="kpi"><div class="l">${esc(R.subj)} 지분가치</div><div class="v">${f1(R.stake)}</div><div class="s">10년 후 ${R.proj?f1(R.proj[3].stake):'–'}</div></div>
     <div class="kpi"><div class="l">예상 상속세 (지금)</div><div class="v">${R.inhNow?f1(R.inhNow.lo):'–'}</div><div class="s">보수적으로 ${R.inhNow?f1(R.inhNow.hi):'–'}</div></div>
     <div class="kpi"><div class="l">미처분이익잉여금</div><div class="v">${f1(R.retained)}</div><div class="s">현금성자산 ${f1(a.cash)}</div></div>
-    <div class="kpi"><div class="l">예상 임원 퇴직금</div><div class="v">${R.ret?f1(R.ret.amt):'–'}</div><div class="s">${R.ret?R.ret.ry+'년 퇴직 기준':''}</div></div>
+    <div class="kpi"><div class="l">예상 임원 퇴직금</div><div class="v">${R.ret?f1(R.ret.amt):'–'}</div><div class="s">${R.ret?R.ret.ry+'년 퇴직 기준':''}</div></div>`}
    </div></div>
    <div class="sigs">${S.map(s=>`<div class="sig lv-${s.lv}"><span class="dot"></span><div><div class="t">${esc(s.name)} <span class="d">· ${LVN[s.lv]}</span></div><div class="d">${esc(s.line)}</div></div></div>`).join('')}</div>
    ${top.length?`<p class="note" style="margin-top:14px"><b>이번 AP에서 먼저 꺼낼 이슈:</b> ${top.map(t=>esc(t.name)).join(' → ')}. 목표는 <b>다음 약속</b>과 <b>대표님 Needs 파악</b>입니다.</p>`:''}
   </section>`;
 
   /* 2. 재무 요약 */
-  const h=R.h,row=(l,k,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${l}</td>${h[k].map(v=>`<td>${mw(v)}</td>`).join('')}</tr>`;
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (임원급여·잉여금·가지급금 줄 빼기) */
+  const h=R.h,row=(l,k,cls)=>R.indiv&&['exec','re','loan'].includes(k)?'':`<tr${cls?` class="${cls}"`:''}><td>${l}</td>${h[k].map(v=>`<td>${mw(v)}</td>`).join('')}</tr>`;
   const rate=(n,d)=>[0,1,2].map(i=>h[n][i]!=null&&h[d][i]?pc(h[n][i]/h[d][i]*100):'–');
   /* 재무비율 (메트·KODATA 4종): 회전율·ROA·ROE는 전년이 있으면 평균잔액, 없으면 기말잔액 */
   const g=(k,i)=>h[k]?h[k][i]:null, avg=(k,i)=>{const x=g(k,i),p=i>0?g(k,i-1):null;return x==null?null:p==null?x:(x+p)/2};
@@ -612,10 +629,10 @@ function render(){
   {const x=val('이자보상배율');if(typeof x==='number'&&x<1)L2.push(`이자보상배율 ${(Math.round(x*10)/10)}배: 영업이익으로 이자를 다 못 냅니다.`)}
   {const x=val('매출액증가율');if(x!=null&&x>=.2)L2.push(`매출이 ${pc(x*100)} 늘었습니다: "회사가 빠르게 크고 있네요" 칭찬 포인트.`);else if(x!=null&&x<=-.1)L2.push(`매출이 ${pc(-x*100)} 줄었습니다: 원인을 질문 소재로.`)}
   {const x=val('현금창출기간');if(x!=null&&x>90)L2.push(`현금창출기간 ${Math.round(x)}일: 물건을 팔고 돈이 들어오기까지 오래 걸립니다. 운전자금 부담.`)}
-  {const x=val('ROE');if(x!=null&&x>=.2)L2.push(`ROE ${pc(x*100)}: 자기자본 대비 이익이 높아 주식가치가 빠르게 오르는 회사입니다.`)}
+  {const x=val('ROE');if(x!=null&&x>=.2&&!R.indiv)L2.push(`ROE ${pc(x*100)}: 자기자본 대비 이익이 높아 주식가치가 빠르게 오르는 회사입니다.`)}
   H+=`<section class="card"><h2><span class="n">2</span>재무 요약</h2><p class="lead">단위: 백만원 · 출처: 입력한 재무제표</p>
    <div class="grid2"><div class="tbl"><table class="t"><tr><th>손익</th><th>${yr(0)}</th><th>${yr(1)}</th><th>${yr(2)}</th></tr>
-   ${row('매출액','sales')}${row('영업이익','op')}${row('법인세차감전이익','pretax')}${row('당기순이익','ni','hl')}${row('임원급여','exec')}</table>
+   ${row('매출액','sales')}${row('영업이익','op')}${row(R.indiv?'세전이익':'법인세차감전이익','pretax')}${row('당기순이익','ni','hl')}${row('임원급여','exec')}</table>
    <table class="t" style="margin-top:10px"><tr><th>재무상태</th><th>${yr(0)}</th><th>${yr(1)}</th><th>${yr(2)}</th></tr>
    ${row('자산총계','assets')}${row('현금성자산','cash')}${row('가지급금','loan')}${row('부채총계','debt')}${row('차입금 (단기)','stb')}${row('차입금 (장기)','ltb')}${row('자본총계','eq','hl')}${row('미처분이익잉여금','re')}</table></div>
    <div><div class="note" style="margin-top:0">당기순이익 추이 (백만원)</div>${bars(h.ni.map((v,i)=>({l:yr(i)+'',v})),mw)}
@@ -630,6 +647,9 @@ function render(){
   </section>`;
 
   /* 3. 주식가치 */
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 개인은 3~8을 indivTail 로 따로 그림 (법인은 아래 그대로) */
+  if(R.indiv)H+=indivTail(R,S,C);
+  else{
   if(R.val){const v=R.val;
   H+=`<section class="card"><h2><span class="n">3</span>비상장주식 가치 (상증법 약식)</h2>
    <p class="lead">세무조정 없이 재무제표로 낸 대략값입니다. 정확한 평가는 세무조정계산서·주주명부·정관을 받아서 다시 합니다.</p>
@@ -768,8 +788,48 @@ function render(){
     <ul class="chk-list"><li>세무조정계산서 최근 3년 (주식가치 정확히)</li><li>주주명부 (실제 관계 포함)</li><li>정관 (임원 퇴직금·배당 규정)</li><li>대표 개인 재산 개요 (부동산·금융)</li><li>가족 관계 (배우자, 자녀)</li><li>기존 보험 증권 (법인·개인)</li></ul></div></div>
   </section>
   <p class="warn">내부 검토용 초안입니다. 숫자는 입력한 재무제표 기준 추정치이며, [확인필요] 표시는 최신 세법으로 확인해야 합니다. 고객에게 그대로 제공하지 않습니다.</p>`;
+  }
   $('out').innerHTML=H;
 }
+/* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기.
+   개인사업자는 주식가치·지분·잉여금·배당·임원 퇴직금 대신 «법인으로 바꾼 뒤에 봅니다» 한 줄, 상속세는 사업용 재산 기준 (법인은 render 그대로) */
+function indivTail(R,S,C){const c=R.c,a=R.a,sig=id=>S.find(s=>s.id===id);
+  const pill=s=>`<span class="pill p-${s.lv}">${LVN[s.lv]}</span>`;
+  const iss=(s,body)=>s?`<div class="issue"><h3>${pill(s)}${esc(s.name)}</h3><div>${esc(s.line)}</div>${body||''}${s.ap&&s.lv!=='g'?`<div class="say">${esc(s.ap)}</div>`:''}</div>`:'';
+  const both=personal_label(R)!==' 기준';
+  let H=`<section class="card"><h2><span class="n">3</span>회사 가치 · 지분</h2>
+   <p class="lead">개인사업자는 회사 주식이 없습니다. 회사 가치·지분·잉여금·배당은 법인으로 바꾼 뒤에 봅니다.</p></section>`;
+  H+=`<section class="card"><h2><span class="n">4</span>은퇴 준비</h2><p class="lead">대표님이 일을 줄인 뒤 쓸 돈</p>${iss(sig('ret'))}</section>`;
+  const inhB=R.inhBiz?`<div class="tbl"><table class="t" style="margin-top:8px"><tr><th></th><th>지금</th></tr>
+     <tr><td>상속재산 (사업용 재산${both?' + 개인 재산':''})</td><td>${f1(R.inhBiz.est)}</td></tr>
+     <tr class="hl"><td>상속세 (배우자공제 최대)</td><td>${f1(R.inhBiz.lo)}</td></tr>
+     <tr><td>상속세 (배우자공제 5억)</td><td>${f1(R.inhBiz.hi)}</td></tr></table></div>
+     <p class="note">사업용 재산은 재무상태표의 자본총계(자산에서 부채를 뺀 값)로 봤습니다. 일괄공제 5억${c.spouse==='있음'?`, 배우자공제 5억~${f1(R.inhBiz.spMax)}`:''}, 신고세액공제 3%를 반영한 대략값입니다. 세율·공제 [확인필요]</p>`:'';
+  H+=`<section class="card"><h2><span class="n">5</span>CEO 리스크</h2><p class="lead">대표님에게 일이 생기면 사업과 가족에게 무슨 일이 생기는가</p>
+   ${iss(sig('ceo'),`<p class="note">매입채무 ${f1(a.ap)} + 차입금 ${f1(a.stb+a.ltb)} − 현금성자산 ${f1(a.cash)}</p>`)}
+   ${iss(sig('inh'),inhB)}
+  </section>`;
+  H+=`<section class="card"><h2><span class="n">6</span>계정 점검</h2><p class="lead">재무제표에 숨은 리스크와 담당 자격사</p>
+   ${C.length?`<ul class="chk-list">${C.map(x=>`<li><span>⚠</span><span>${esc(x.t)}</span><span class="who">${esc(x.who)}</span></li>`).join('')}</ul>`:'<p class="note">걸린 항목이 없습니다. 당기 계정을 넣으면 점검합니다.</p>'}
+  </section>`;
+  const P=[];
+  if(R.inhBiz&&R.inhBiz.lo>0){const need=Math.max(0,R.inhBiz.lo-(c.pFin||0));P.push(['상속세 납부 재원',need,'종신 (대표 또는 자녀 계약)',`사업용 재산 기준 ${f1(R.inhBiz.lo)}${c.pFin?` 빼기 개인 금융자산 ${f1(c.pFin)}`:''}`])}
+  if(R.need>0)P.push(['대표 유고 자금',R.need,'종신·정기 보장금액','유고 시 최소 필요자금 (매입채무 + 차입금 − 현금)']);
+  H+=`<section class="card"><h2><span class="n">7</span>보험 제안 연결 <span class="pill p-o">내부용</span></h2>
+   <p class="lead">이슈별 목표 금액 = PC에서 꺼낼 "명분"입니다. 목표가 겹치므로 큰 것부터 하나로 묶습니다.</p>
+   ${P.length?`<div class="tbl"><table class="t"><tr><th>목적</th><th>목표 금액</th><th>계약 구조</th><th>근거</th></tr>
+    ${P.map(p=>`<tr><td><b>${p[0]}</b></td><td><b>${f1(p[1])}</b></td><td style="text-align:left">${p[2]}</td><td style="text-align:left">${p[3]}</td></tr>`).join('')}</table></div>`:'<p class="note">계산된 제안 금액이 없습니다.</p>'}
+   <div class="warn" style="margin-top:12px">재정심사 한도를 먼저 확인하세요. 허브 <b>재정심사 계산기</b>에 대표 연소득을 넣어 "되는 금액"부터 봅니다. AP에서는 상품 이름을 꺼내지 않습니다. 질문으로 Needs를 끌어내고, 금액은 다음 미팅(PC)에서 보여줍니다.</div>
+  </section>`;
+  const Q=S.filter(s=>s.ap&&(s.lv==='r'||s.lv==='o'));
+  H+=`<section class="card"><h2><span class="n">8</span>AP 말할 거리와 다음에 받을 자료</h2>
+   <div class="grid2"><div><div class="note" style="margin-top:0"><b>질문 순서 (빨강 → 주황)</b></div>
+    <ul class="chk-list">${Q.map(q=>`<li><span>${q.lv==='r'?'🔴':'🟠'}</span><span>${esc(q.ap)}</span></li>`).join('')}<li><span>🔵</span><span>"법인으로 바꾸면 세금과 은퇴 준비가 어떻게 달라지는지 정리해서 다음에 보여드릴게요." (다음 약속의 명분)</span></li></ul></div>
+   <div><div class="note" style="margin-top:0"><b>다음에 받을 자료</b></div>
+    <ul class="chk-list"><li>종합소득세 신고서 최근 3년</li><li>재무상태표 (사업용 자산·부채)</li><li>대표 개인 재산 개요 (부동산·금융)</li><li>가족 관계 (배우자, 자녀)</li><li>기존 보험 증권</li></ul></div></div>
+  </section>
+  <p class="warn">내부 검토용 초안입니다. 숫자는 입력한 재무제표 기준 추정치이며, [확인필요] 표시는 최신 세법으로 확인해야 합니다. 고객에게 그대로 제공하지 않습니다.</p>`;
+  return H}
 function personal_label(R){const c=R.c;return (c.pRE||c.pFin||c.pDebt||R.a.suspense)?' + 개인 재산':' 기준'}
 
 /* ===== 자료 불러오기: 위하고·DART·KODATA (엑셀·PDF·붙여넣기) =====
@@ -999,6 +1059,8 @@ const shText=sh=>sh.map(s=>`${s.name} / ${REL[s.code]||s.code} / ${s.birth||''} 
 function parseShList(t){return String(t||'').split(/\n/).map(l=>l.split('/').map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],code:relCode(a[1]),birth:+a[2]||null,n:+(String(a[3]||'').replace(/,/g,''))||0,n0:/\d/.test(a[4]||'')?+String(a[4]).replace(/[^\d]/g,''):null}))}
 function applyInfo(info,notes){
   const set=(id,v)=>{if(v==null||v==='')return;const e=$(id);e.value=e.classList.contains('num')?fmtIn(v):v};
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (사업자등록증 번호로 개인이면 형태도 개인) */
+  if(info.personal){const b=$('bizForm');if(b)b.value='개인'}
   set('co',info.co||info.coReg);set('officers',info.officers);set('ind',info.ind);set('ceoName',info.ceoName);set('founded',info.founded??info.foundedEst);
   if(info.founded==null&&info.foundedEst)notes.push(`설립연도는 등기부가 없어 «제${info.term}기 ${info.fy}년»으로 추정한 ${info.foundedEst}년이에요. 등기부로 확인해 주세요.`);set('birth',info.birth);set('ceoSince',info.ceoSince);set('shares',info.shares);set('execN',info.execN);
   if(info.sh){$('shList').value=shText(info.sh);
@@ -1214,16 +1276,17 @@ $('impPasteBtn').onclick=()=>{const t=$('impText').value;if(!t.trim()){$('impMsg
   const r=parseRows(std?stdSplit(txtRows(t)):txtRows(t),num('lastYear')||2025,sy);applyImport(r.byYear,[`붙여넣기: ${r.found.size}개 과목 · 단위 ${({1:'원',1000:'천원',10000:'만원',1000000:'백만원',100000000:'억원'})[r.unit]||'원'}${r.guess?' (단위 표시가 없어 금액 크기로 천원이라고 봤어요. 아니면 위 «자료 단위»를 원으로 바꿔 다시 넣어 주세요)':''}${std?' (표준재무제표, 당해 1년)':''}`])};
 
 /* ===== 입력 채우기·저장 ===== */
+/* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (사업 형태도 저장·불러오기, 옛 저장은 법인) */
 function fill(d){
   const put=(id,v)=>{const e=$(id);if(!e)return;if(e.tagName==='SELECT'&&(v==null||v==='')){e.selectedIndex=0;return}e.value=e.classList&&e.classList.contains('num')?fmtIn(v??''):(v??'')};
-  ['co','ind','ceoName','officers','shList','reFmv','valMode','founded','emp','execN','birth','ceoSince','retAge','retRule','share','shareRel','others','shares','spouse','kids','lastYear','grow','saveR','pRE','pFin','pDebt'].forEach(k=>put(k,d[k]));
+  ['co','ind','bizForm','ceoName','officers','shList','reFmv','valMode','founded','emp','execN','birth','ceoSince','retAge','retRule','share','shareRel','others','shares','spouse','kids','lastYear','grow','saveR','pRE','pFin','pDebt'].forEach(k=>put(k,d[k]));
   ['nominee','lab','rdDept','venture','innobiz','mainbiz','divOff'].forEach(k=>$(k).checked=!!d[k]);
   FS3.forEach(([k])=>[0,1,2].forEach(i=>put(`${k}_${i}`,d.fs3?.[k]?.[i])));
   FS1.forEach(([k])=>put('f_'+k,d.fs1?.[k]));
   render();
 }
 function snap(){const d={fs3:{},fs1:{}};
-  ['co','ind','ceoName','officers','shList','reFmv','valMode','founded','emp','execN','birth','ceoSince','retAge','retRule','share','shareRel','others','shares','spouse','kids','lastYear','grow','saveR','pRE','pFin','pDebt'].forEach(k=>d[k]=$(k).value);
+  ['co','ind','bizForm','ceoName','officers','shList','reFmv','valMode','founded','emp','execN','birth','ceoSince','retAge','retRule','share','shareRel','others','shares','spouse','kids','lastYear','grow','saveR','pRE','pFin','pDebt'].forEach(k=>d[k]=$(k).value);
   ['nominee','lab','rdDept','venture','innobiz','mainbiz','divOff'].forEach(k=>d[k]=$(k).checked);
   FS3.forEach(([k])=>d.fs3[k]=[0,1,2].map(i=>$(`${k}_${i}`).value));
   FS1.forEach(([k])=>d.fs1[k]=$('f_'+k).value);return d}
@@ -1461,14 +1524,17 @@ fill(saved||SAMPLE);
       top1:dx[0]?dx[0].name:'',top23:dx.slice(1).map(d=>d.name).join(', '),red:IS.filter(i=>i.lv==='r').length,issues:IS.filter(i=>i.lv==='r').map(i=>i.name).join(', '),amount:am,stage}}
   function recCA(stage){const v=id=>{const e=document.getElementById(id);return e?String(e.value||'').replace(/,/g,'').trim():''};const n=id=>{const x=v(id);return x===''||isNaN(+x)?'':Math.round(+x)/100};
     const ly=+v('lastYear')||0,fd=+v('founded')||0,bi=+v('birth')||0;
-    return{tool:'업체 분석 보고서',co:v('co'),ceo:v('ceoName'),ind:v('ind'),form:'법인',years:ly&&fd?ly-fd:'',sales:n('sales_2'),profit:n('ni_2'),equity:n('eq_2'),share:v('share'),age:bi?new Date().getFullYear()-bi:'',stage}}
+    /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기 (형태는 보고서의 «사업 형태» 칸) */
+    return{tool:'업체 분석 보고서',co:v('co'),ceo:v('ceoName'),ind:v('ind'),form:v('bizForm')||'법인',years:ly&&fd?ly-fd:'',sales:n('sales_2'),profit:n('ni_2'),equity:n('eq_2'),share:v('share'),age:bi?new Date().getFullYear()-bi:'',stage}}
   let tmr=null;function send(stage){const m=me();if(!m||!m.name||!m.branch){say('이름과 지점을 넣으면 지점장 기록에 남아요.');return}
     let rec;try{rec=AP?recAP(stage):recCA(stage)}catch(e){return}if(isSample(rec.co))return;
     clearTimeout(tmr);tmr=setTimeout(()=>ep().then(u=>fetch(u,{method:'POST',body:JSON.stringify({action:'aplog',pass:TP(),who:m.name,branch:m.branch,rec})})).then(r=>r.json())
       .then(j=>say(j.ok?`지점장 기록에 남겼어요 (${rec.co} · ${stage}).`:(j.error||'기록을 남기지 못했어요.'))).catch(()=>say('서버에 연결하지 못해 기록을 남기지 못했어요.')),stage==='분석'?1200:200)}
   if(AP){const g=$1('#gen');if(g)g.addEventListener('click',()=>setTimeout(()=>send('분석'),400));
     [['#ppHtml','제안자료(HTML)'],['#ppDown','제안자료(PPT)']].forEach(([id,st])=>{const b=$1(id);if(b)b.addEventListener('click',()=>setTimeout(()=>send(st),300))})}
-  else{const f=$1('#impFile');if(f)f.addEventListener('change',()=>{let k=0;const w=setInterval(()=>{if(f.value===''||++k>300){clearInterval(w);setTimeout(()=>send('보고서'),800)}},1000)})}
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 허브 «업체 분석» 안(frCa)에서는 제안 준비가 형태를 정한 뒤 허브가 window.__caLog 로 부름 */
+  else{window.__caLog=()=>send('보고서');let EMB=false;try{EMB=!!window.frameElement&&window.frameElement.id==='frCa'}catch(e){}
+    const f=$1('#impFile');if(f&&!EMB)f.addEventListener('change',()=>{let k=0;const w=setInterval(()=>{if(f.value===''||++k>300){clearInterval(w);setTimeout(()=>send('보고서'),800)}},1000)})}
 })();
 </script>
 </body>

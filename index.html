@@ -1908,7 +1908,9 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
     inp.dispatchEvent(new w.Event('change',{bubbles:true}));const t0=Date.now();await sleep(300);while(inp.value!==''&&Date.now()-t0<240000)await sleep(400)};
   const apEl=id=>{try{return frAp.contentDocument.getElementById(id)}catch(e){return null}};
   /* 11/25 숫자 하나로: 업체 분석 보고서(계산 근거) 엔진이 읽은 값을 컨셉 진단에 그대로 넘김 */
-  const caExt=()=>{try{const w=frCa.contentWindow;if(!w||!w.calc)return null;const R=w.calc();if(R.stake==null&&R.retained==null&&!R.a.assets)return null;
+  /* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 제안 준비의 «사업 형태»를 업체 분석 보고서에도 넣고 다시 그림 */
+  const caForm=w=>{try{const fm=(apEl('form_')||{}).value,b=w.document.getElementById('bizForm');if(fm&&b&&b.value!==fm){b.value=fm;w.render&&w.render();try{w.localStorage.setItem('4n7-company-analysis-v3',JSON.stringify(w.snap()))}catch(e){}}}catch(e){}};
+  const caExt=()=>{try{const w=frCa.contentWindow;if(!w||!w.calc)return null;caForm(w);const R=w.calc();if(R.stake==null&&R.retained==null&&!R.a.assets)return null;
     return{whole:R.val?R.val.v:null,share:R.c.share??100,stake:R.stake??null,projW:R.proj?R.proj.map(p=>[p.k,p.val]):[],re:R.reRatio>=.5,young:R.years!=null&&R.years<3,mode:R.val&&R.val.mode,gwOff:R.val&&R.val.gwOff,
       yrs:[0,1,2].filter(i=>(R.h.pretax[i]??R.h.ni[i])!=null).length,retained:R.retained,re10:R.proj?R.proj[3].re:null,loan:R.loanKnown?R.a.loan:null,
       need:(R.a.ap||R.a.stb||R.a.ltb||R.a.cash)?R.need:null,inh:R.inhNow||null,ind:R.c.ind||'',ed:EDN.slice(),sal:R.salNow||null,nom:R.nom||null,ipx:{lab:!!(R.c.lab||R.c.rdDept),vent:!!(R.c.venture||R.c.innobiz),rnd:(R.a&&R.a.rnd)||0,ip:(R.a&&R.a.ip)||0,gr:(()=>{try{const h=R.h||{},g=k=>{const x=h[k]||[];return x[2]>0&&x[1]>0?x[2]/x[1]-1:null};return{s:g('sales'),p:g('pretax')!=null?g('pretax'):g('ni')}}catch(e){return null}})()}}}catch(e){return null}};
@@ -1950,7 +1952,7 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
       if(co){const a=apEl('co'),c=frCa.contentDocument.getElementById('co');if(a)a.value=co;if(c){c.value=co;c.dispatchEvent(new Event('input',{bubbles:true}))}const k=apEl('crmCo');if(k)k.value=co}
       EDB=edRead();EDN=[];edDraw();$('#goEdMsg').textContent='';
       const nm=((apEl('co')||{}).value||co||'').trim();let gs='';try{gs=frAp.contentWindow.__guessFromName?frAp.contentWindow.__guessFromName(nm):''}catch(e){}LASTCO=co||nm;RUNF=new Set(FILES);
-      apRun();try{const x=frAp.contentDocument.querySelector('.tab[data-t="dx"]');if(x)x.click()}catch(e){}showRD();s2fill();$('#goS2').hidden=false;$('#goOut').hidden=false;$('#goFr').classList.add('shown');setTimeout(fit,300);
+      apRun();/* 12/13 상권: 개인사업자 보고서에 법인 문장 빼기. 형태를 맞춘 뒤 업체 분석 보고서 기록 */if(FILES.length)setTimeout(()=>{try{sync();frCa.contentWindow.__caLog&&frCa.contentWindow.__caLog()}catch(e){}},800);try{const x=frAp.contentDocument.querySelector('.tab[data-t="dx"]');if(x)x.click()}catch(e){}showRD();s2fill();$('#goS2').hidden=false;$('#goOut').hidden=false;$('#goFr').classList.add('shown');setTimeout(fit,300);
       setTimeout(()=>{try{$('#goNav').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}},700);
       const ex=[],noFs=!caExt()&&!((apEl('sales')||{}).value||(apEl('profit')||{}).value);
       if(noFs)ex.push('재무제표·종합소득세 신고서가 없어 매출·이익·회사 가치 숫자는 비어 있어요. 업종·직원 수·넣은 자료로만 컨셉을 골랐어요. 재무 자료를 넣으면 더 정확해져요.');

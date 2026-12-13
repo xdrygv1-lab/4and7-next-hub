@@ -460,6 +460,8 @@ function result(){
         /* 12/1: 공용 로그인이면 이 이름을 기록 이름표(hub-me)로 기억 → 업체 분석·롤플레이도 같은 이름으로 남음 */
         if (r.ok) try { if (!localStorage.getItem('team_id')) { const o = JSON.parse(localStorage.getItem('hub-me') || '{}') || {}; const n = $('who').value.replace(/\s+/g, ''); if (n && !o.name) { o.name = n; localStorage.setItem('hub-me', JSON.stringify(o)); } } } catch (e) {} }).catch(() => { $('sendMsg').textContent = '서버에 연결하지 못했어요.'; $('send').disabled = false; });
   };
+  /* 12/13 상권 «저장 안 눌러서 관리자 홈에 안 보임»: 아이디로 들어온 기기는 결과가 나오면 팀 기록에 바로 저장 */
+  try { const TP0 = localStorage.getItem('team_pass') || ''; if (TP0.includes(':') && $('who').value.trim()) { $('sendMsg').textContent = '아이디로 들어와 있어 결과를 팀 기록에 바로 저장해요.'; setTimeout(() => $('send').click(), 300); } } catch (e) {}
 }
 $('verbox').addEventListener('click', e => { const b = e.target.closest('button[data-ver]'); if (!b || b.dataset.ver === VER) return;
   VER = b.dataset.ver;

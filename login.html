@@ -1108,6 +1108,12 @@ const TOOLHINT={'tool-cons':'위 탭에서 계산기를 고르고 숫자만 바�
 const UWNAV=[{h:'uw',label:'한눈에 보기'},{h:'tool-uw',label:'재정심사 계산기'},{h:'tool-check',label:'청약 체크리스트'},{h:'tool-lib',label:'상품 자료실'}];
 const ALIAS={improve:'review',contribute:'review',together:'review',concept:'concepts',practice:'tool-rplive',guide:'manual',start:'manual'};
 const ADM=()=>document.documentElement.classList.contains('admin');
+/* 12/13 상권 «저장 버튼 안 누른 분들 전부 반영»: 아이디로 들어온 기기에 보험 MBTI 결과가 남아 있는데 서버에 없으면 한 번 올림 */
+(function(){try{const TP=localStorage.getItem('team_pass')||'';if(TP.indexOf(':')<1)return;const s=JSON.parse(localStorage.getItem('hub-mbti')||'null');if(!s||!/^[A-Z]{4}$/.test(s.code||''))return;if(localStorage.getItem('hub-mbti-up')===s.code)return;
+const o=JSON.parse(localStorage.getItem('mbti-v2')||'{}')||{},me=JSON.parse(localStorage.getItem('hub-me')||'{}')||{},who=String(o.who||me.name||localStorage.getItem('team_name')||'').trim();if(!who)return;
+const A=o.ans||{},ks=Object.keys(A).map(Number),ans=ks.length?Array.from({length:Math.max(...ks)+1},(_,i)=>A[i]||0):[];
+fetch('config.json',{cache:'no-store'}).then(r=>r.json()).then(c=>fetch(c.endpoint,{method:'POST',body:JSON.stringify({action:'mbtime',pass:TP})}).then(r=>r.json()).then(j=>{if(!j||!j.ok)return;if(!j.none){localStorage.setItem('hub-mbti-up',s.code);return}
+return fetch(c.endpoint,{method:'POST',body:JSON.stringify({action:'mbti',pass:TP,who,branch:me.branch||'',cert:o.cert||'',career:o.career||'',code:s.code,nick:s.nick||'',pct:[],gap:0,ans,beh:'기기에 남은 결과 자동 저장',ver:o.ver==='pro'?'지점원':'신입'})}).then(r=>r.json()).then(x=>{if(x&&x.ok)localStorage.setItem('hub-mbti-up',s.code)})})).catch(()=>{})}catch(e){}})();
 const ADMQ=false;   /* 12/9 상권 «관리자 링크 없애고 지점장·단장·관리자는 로그인하면 자동으로»: ?admin 링크로는 안 열림. 운영진 아이디=관리자 메뉴, 지점장·단장 아이디=우리 지점 관리 */
 try{localStorage.removeItem('hub-admin')}catch(e){}const STAFF=(()=>{try{return localStorage.getItem('team_staff')==='1'}catch(e){return false}})();if(ADMQ||STAFF)document.documentElement.classList.add('admin');
 /* 11/29 상권 «지점장들이 들어오면 자기 관리자만»: 지점장 아이디(운영진 아님)는 관리자 화면 대신 «우리 지점 관리» */

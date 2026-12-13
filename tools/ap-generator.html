@@ -1588,6 +1588,8 @@ function preflags(c){const out=[],add=(lv,t)=>out.push([lv,t]);
   if(c.form==='법인'&&nz(c.profit)&&c.profit<0)add('r','재정심사: KB 경영인정기는 직전 당기순손실 법인이면 진행 불가. 메트 달러경정·신한은 법인재정 한도가 0 이하가 되어 어려움 (재정심사 계산기에서 확인)');
   if(c.form==='법인'&&nz(c.years)&&c.years<2)add('o','재정심사(설립 2년 미만): 메트 달러경정·신한 경정은 원칙상 불가(법인전환은 폐업사실증명원 등으로 가능), KB는 최대 월 199만, 신한은 월 200만 미만이면 재정심사 없이, 변액리치정기(MAVERICK)는 제한 없음');
   if(c.form==='법인'&&nz(c.ceoInc)&&nz(c.profit)&&c.profit>c.ceoInc*2)add('o',`재정심사: 대표 연소득(${c.ceoInc}억)이 법인 이익보다 많이 작아요. 소득으로만 보는 곳(메트·신한)에서 먼저 막히고, 법인 이익을 더해 주는 KB가 크게 나올 수 있어요`);
+  /* 12/14 상권 고름: 개인사업자 대표 연소득과 순이익이 크게 다르면 확인 */
+  if(c.form==='개인'&&nz(c.ceoInc)&&nz(c.profit)&&c.ceoInc>0&&c.profit>0&&Math.max(c.ceoInc,c.profit)/Math.min(c.ceoInc,c.profit)>=1.3&&Math.abs(c.ceoInc-c.profit)>=0.1)add('o',`대표 연소득(${c.ceoInc}억)과 순이익(${c.profit}억)이 달라요. 개인사업자는 보통 순이익이 대표 소득입니다. 다른 소득이 있는지, 어느 값이 맞는지 확인해 주세요`);
   if(c.form==='법인'&&!nz(c.ceoInc))add('o','재정심사: 대표 연소득을 모르면 한도를 알 수 없어요. F.F에서 급여·배당(소득금액증명원)과 기계약 사망보험금 합산을 받아 오기');
   add('o','인수·재정심사 한도 확인 전에는 금액을 확정하지 않기 (한도 축소로 철회된 사례)');
   return out}

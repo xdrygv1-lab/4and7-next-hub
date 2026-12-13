@@ -344,12 +344,12 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
   <fieldset><legend>④ 오늘 AP의 목표</legend>
     <label>확인할 니즈 (비우면 진단 결과로 자동)</label><input type="text" id="goal">
     <div class="g3" style="margin-top:8px">
-      <div><label>다음 약속 요일</label><select id="day"><option>화요일</option><option>수요일</option><option selected>목요일</option><option>금요일</option><option>월요일</option></select></div>
-      <div><label>시각</label><input type="text" id="time" value="오후 2시"></div>
-      <div><label>소요시간</label><select id="dur"><option>한 시간</option><option>40분</option><option>30분</option></select></div>
+      <div><label>다음 약속 요일</label><select id="day"><option value="">고르기</option><option>화요일</option><option>수요일</option><option>목요일</option><option>금요일</option><option>월요일</option></select></div>
+      <div><label>시각</label><input type="text" id="time" value="" placeholder="예: 오후 2시"></div>
+      <div><label>소요시간</label><select id="dur"><option value="">고르기</option><option>한 시간</option><option>40분</option><option>30분</option></select></div>
     </div>
     <div class="g2" style="margin-top:8px">
-      <div><label>소개 요청 인원</label><select id="introN"><option value="두">2명</option><option value="세">3명</option><option value="한">1명</option></select></div>
+      <div><label>소개 요청 인원</label><select id="introN"><option value="">고르기</option><option value="두">2명</option><option value="세">3명</option><option value="한">1명</option></select></div>
       <div><label>AP 시간</label><select id="apMin"><option value="20">20분</option><option value="30">30분</option></select></div>
     </div>
   </fieldset>
@@ -499,12 +499,12 @@ function styleBox(c,full){const t=STYLE[c.style];if(!t)return'';return`<div clas
 /* 11/27 베타: 원금형 종신은 보험사 공시 «판매중» 목록에 있을 때만 추천 */
 const SALE=window.__SALE||{wonGeum:[],date:''},WG=SALE.wonGeum[0]||'',WGD=SALE.date||'';
 const SAMPLE={name:'김 대표님',co:'OO정밀',ind:'제조',form_:'개인',years:15,emp:5,sales:12,profit:1.1,age:50,sex:'남',kids:2,heir:'모름',rel:'기장',relYears:5,cert:'세무사',occ:'결산',obs:'지게차가 바쁘네요. 작년엔 안 그랬는데',
-  k1:'예전에 "법인이 유리하냐"고 물어본 적 있음',k2:'자녀 둘에게 각각 2천만원씩 증여한 적 있음',k3:'공장 설비가 대표 개인 명의',goal:'',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',
+  k1:'예전에 "법인이 유리하냐"고 물어본 적 있음',k2:'자녀 둘에게 각각 2천만원씩 증여한 적 있음',k3:'공장 설비가 대표 개인 명의',goal:'',apMin:'20',
   f_askedCorp:1,f_ownerAsset:1,f_noRetire:1,f_giftHistory:1};
 
 /* ---------- 저장 ---------- */
-function read(){const c={};FIELDS.forEach(k=>{const el=$('#'+k);c[k]=el.type==='number'?(el.value===''?null:+el.value):el.value.trim()});FLAGS.forEach(k=>c[k]=$('#'+k).checked);c.form=c.form_;c.rs=$$('.rs:checked').map(e=>e.value);return c}
-function write(c){FIELDS.forEach(k=>{const el=$('#'+k);if(!el)return;el.value=c[k]==null?'':c[k]});FLAGS.forEach(k=>$('#'+k).checked=!!c[k]);if(c.rs)$$('.rs').forEach(e=>e.checked=c.rs.includes(e.value));toggle()}
+function read(){const c={};FIELDS.forEach(k=>{const el=$('#'+k);c[k]=el.type==='number'?(el.value===''?null:+el.value):el.value.trim()});FLAGS.forEach(k=>c[k]=$('#'+k).checked);c.form=c.form_;c.rs=$$('.rs:checked').map(e=>e.value);/* 12/13 약속 칸을 비워 두면 스크립트에 [요일] 처럼 빈칸으로 나옴 */[['day','[요일]'],['time','[시각]'],['dur','[소요시간]'],['introN','[몇]']].forEach(([k,v])=>{if(k in c&&!c[k])c[k]=v});return c}
+function write(c){FIELDS.forEach(k=>{const el=$('#'+k);if(!el)return;el.value=c[k]==null||/^\[/.test(String(c[k]))?'':c[k]});FLAGS.forEach(k=>$('#'+k).checked=!!c[k]);if(c.rs)$$('.rs').forEach(e=>e.checked=c.rs.includes(e.value));toggle()}
 function save(){try{localStorage.setItem('ap-card-v0',JSON.stringify(read()));localStorage.setItem('ap-card-t',String(Date.now()))}catch(e){}}
 function load(){try{const s=localStorage.getItem('ap-card-v0');if(s){write(JSON.parse(s));return true}}catch(e){}return false}
 function toggle(){const f=$('#form_').value,r=$('#rel').value;$('#corpBox').style.display=f==='법인'?'grid':'none';$('#relYBox').hidden=r!=='기장';$('#refBox').hidden=r!=='소개'}
@@ -3074,7 +3074,14 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     var names = CONCEPTS.map(function(k){ return k.name; }), fix = function(x){ x = String(x).trim(); if (!x) return ''; if (names.indexOf(x) >= 0) return x;
       var y = names.filter(function(n){ return n.replace(/\s/g, '').indexOf(x.replace(/\s/g, '').replace(/\(.*$/, '')) === 0; }); return y.length === 1 ? y[0] : ''; };
     var get = function(tag){ var m = String(text).match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')); return m ? m[1].split('|').map(fix).filter(Boolean) : []; };
-    var rank = get('순위').filter(function(x, i, a){ return a.indexOf(x) === i; }).slice(0, 3), defer = get('미룸').filter(function(x){ return rank.indexOf(x) < 0; });
+    var rank = get('순위').filter(function(x, i, a){ return a.indexOf(x) === i; }), defer = get('미룸');
+    /* 12/13 상권 «근거 없는 컨셉 빼기»: 미룸과 겹치면 미룸으로, 규칙 신호가 0이고 업체 이야기도 짧으면 빼고, 직원 5명 미만 · 신호 없는 사근복은 뺀다 */
+    var c0 = (typeof last !== 'undefined' && last && last.c) || {}, base = (typeof diagnose === 'function' && diagnose.__base) || [], baseN = base.map(function(k){ return k.name; });
+    var storyLen = String(c0.notes || '').trim().length + String(c0.k1 || '').length + String(c0.k2 || '').length + String(c0.k3 || '').length;
+    rank = rank.filter(function(n){ if (defer.indexOf(n) >= 0) return false;
+      if (/사내근로복지기금/.test(n) && !(Number(c0.emp) >= 5) && !c0.f_laborHeavy && !c0.f_newWelfare && !c0.f_payDoctor && c0.ind !== '병의원') { defer.push(n); return false; }
+      if (baseN.indexOf(n) < 0 && storyLen < 20) return false; return true; }).slice(0, 3);
+    defer = defer.filter(function(x, i, a){ return rank.indexOf(x) < 0 && a.indexOf(x) === i; });
     return { rank: rank, defer: defer, text: String(text).replace(/<(순위|미룸)>[\s\S]*?<\/(순위|미룸)>/g, '').replace(/\n{3,}/g, '\n\n').trim() }; }
   function md(s){   /* 제목(##) · 목록(- / 1.) · 굵게(**) 만 */
     var out = [], list = '';
@@ -3128,7 +3135,7 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
           try { localStorage.setItem('ai-an:' + String(last.c.co || '').trim(), JSON.stringify({ k: k, t: Date.now(), text: r.text, rank: tg.rank, defer: tg.defer, sig: (window.__aiSig ? window.__aiSig(last.c) : '') })); } catch (e) {}
           /* 규칙 진단 순위가 AI 분석과 어긋나면(1순위가 다르거나 미룬 컨셉이 위에 있으면) AI 순위에 맞춰 진단 · 스크립트 · 제안을 다시 만든다 */
           try { var top3 = (last.dx || []).slice(0, 3).map(function(x){ return x.name; });
-            if (tg.rank.length && typeof run === 'function' && (top3[0] !== tg.rank[0] || tg.defer.some(function(n){ return top3.indexOf(n) >= 0; }))) { REDO = 1; run(); } } catch (e) {} try { if (window.__aiSpread) window.__aiSpread(); } catch (e) {} msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.style.display = 'none'; }
+            if (tg.rank.length && typeof run === 'function' && (top3[0] !== tg.rank[0] || tg.defer.some(function(n){ return top3.indexOf(n) >= 0; }))) { REDO = 1; run(); } } catch (e) {} try { if (window.__aiSpread) window.__aiSpread(); } catch (e) {} try { if (parent !== window) parent.postMessage({ t: 'ai-an-done' }, location.origin); } catch (e) {} msg.textContent = ''; box.querySelector('.aiout').innerHTML = md(r.text); btn.style.display = 'none'; }
       } catch (e) { FAILED[k] = 1; btn.style.display = ''; btn.textContent = '다시 시도'; msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
       BUSY = false; btn.disabled = false;
       if (!document.body.contains(box)) { try { draw(); } catch (e) {} } };   /* 분석하는 사이 입력이 바뀌어 칸이 새로 그려졌으면 그 입력으로 다시 */

@@ -1965,7 +1965,10 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   const byId=()=>!!store.get('team_id')||!!TEAMWHO(),LK='go-saves';
   const lsList=()=>{try{return JSON.parse(localStorage.getItem(LK)||'[]')||[]}catch(e){return []}},lsPut=a=>{try{localStorage.setItem(LK,JSON.stringify(a.slice(0,30)))}catch(e){}};
   const snapAll=()=>{const out={};try{const w=frAp.contentWindow,d=frAp.contentDocument;out.ap=w.read();out.f3={};d.querySelectorAll('[id^="f3_"],[id^="fy"]').forEach(e=>{if(e.value!=='')out.f3[e.id]=e.value})}catch(e){}
-    try{out.ca=frCa.contentWindow.snap()}catch(e){}out.ext=caExt();out.edBase=EDB;out.ed=EDN;out.s2={notes:$('#go_notes').value};return out};
+    try{out.ca=frCa.contentWindow.snap()}catch(e){}out.ext=caExt();out.edBase=EDB;out.ed=EDN;out.s2={notes:$('#go_notes').value};
+    /* 12/13 상권 «AI 분석 서버에 저장»: 지점장 화면·품질 점검에서 같이 보도록 AI 분석 글도 업체 자료에 담음 */
+    try{const co=String((out.ap&&out.ap.co)||'').trim(),a=co&&JSON.parse(localStorage.getItem('ai-an:'+co)||'null');if(a&&a.text)out.ai={t:a.t,text:String(a.text).slice(0,8000),rank:a.rank||[],defer:a.defer||[]}}catch(e){}return out};
+  window.addEventListener('message',e=>{if(e.data&&e.data.t==='ai-an-done'&&e.origin===location.origin)setTimeout(()=>{try{saveNow()}catch(x){}},300)});
 
   /* 11/27 베타: 숫자 고치기 (업체 분석 엔진 입력칸을 바꿔 다시 계산 → 진단·보고서·스크립트·롤플레이까지) */
   const ED=[['pretax_0','세전이익','억',100],['pretax_1','세전이익','억',100],['pretax_2','세전이익','억',100],['eq_2','순자산(자본총계)','억',100],['reFmv','회사 부동산 시가','억',1],['share','대표 지분','%',1],['grow','앞으로 이익 증가율','%/년',1]];

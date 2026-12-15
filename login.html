@@ -2034,11 +2034,16 @@ function showGo(){tpl('tpl-go');document.title='업체 분석 · 4&7 NEXT 허브
   const thinInfo=()=>{const nt=$('#go_notes').value.replace(/\s+/g,' ').trim(),num=!!caExt()||isFinite(numv('sales'))||isFinite(numv('profit')),r=[];
     if(nt.length<40)r.push('업체 이야기가 짧아요.');if(!num&&!FILES.some(f=>!RUNF.has(f)))r.push('매출·이익 숫자가 비어 있어요.');return r};
   const incWarn=()=>{const f=(apEl('form_')||{}).value,a=numv('ceoInc'),p=numv('profit');if(f!=='개인'||!(a>0)||!(p>0))return null;const hi=Math.max(a,p),lo=Math.min(a,p);return hi/lo>=1.3&&hi-lo>=0.1?{a,p}:null};
+  /* 12/16 상권 고름: 업체 이야기에 결혼 전인데 보고서 배우자 칸이 있음이면 노란 알림 */
+  const spEl=()=>{try{return frCa.contentWindow.document.getElementById('spouse')}catch(e){return null}};
+  const spWarn=()=>{const nt=$('#go_notes').value;if(!/결혼\s*(전|안|않|하지)|미혼|싱글|독신/.test(nt))return false;const s=spEl();return !!(s&&s.value==='있음')};
   const showThin=()=>{const el=$('#goThin'),th=thinInfo(),w=incWarn(),ps=[];
+    if(spWarn())ps.push('<div class="small" style="margin-top:6px;padding:8px 12px;border-radius:10px;background:#fff7d6;border:1px solid #f0d36b;color:#5c4a00">업체 이야기에 결혼 전이라고 적혀 있는데 보고서 배우자 칸이 있음이에요. 상속세에 배우자공제가 들어가 작게 보일 수 있어요. <button class="btn sm" type="button" data-sp="n">배우자 없음으로 바꾸기</button> <button class="btn sm" type="button" data-sp="k">있음 그대로</button></div>');
     if(th.length)ps.push('<div class="small" style="padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line,#d5dbe5);color:#6b7280">자료가 적어 얕은 분석입니다. 대표 성향, 가족, 최근 변화, 매출·이익을 더 적으면 분석이 맞아집니다.</div>');
     if(w)ps.push(`<div class="small" style="margin-top:6px;padding:8px 12px;border-radius:10px;background:#fff7d6;border:1px solid #f0d36b;color:#5c4a00">대표 연소득 ${w.a}억과 순이익 ${w.p}억이 달라요. 개인사업자는 보통 순이익이 대표 소득입니다. 다른 소득이 있는지, 어느 값이 맞는지 확인해 주세요. <button class="btn sm" type="button" data-inc="p">순이익 ${w.p}억으로 계산</button> <button class="btn sm" type="button" data-inc="a">연소득 ${w.a}억 그대로</button></div>`);
     el.innerHTML=ps.join('');el.hidden=!ps.length};
-  $('#goThin').addEventListener('click',e=>{const b=e.target.closest('[data-inc]');if(!b)return;if(b.dataset.inc==='p'){const c=apEl('ceoInc');if(c){c.value=String(numv('profit'));c.dispatchEvent(new Event('input',{bubbles:true}))}apRun();setTimeout(saveNow,800)}
+  $('#goThin').addEventListener('click',e=>{const sb=e.target.closest('[data-sp]');if(sb){if(sb.dataset.sp==='n'){const s=spEl();if(s){s.value='없음';s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}setTimeout(saveNow,800)}sb.parentElement.remove();if(!$('#goThin').children.length)$('#goThin').hidden=true;return}
+    const b=e.target.closest('[data-inc]');if(!b)return;if(b.dataset.inc==='p'){const c=apEl('ceoInc');if(c){c.value=String(numv('profit'));c.dispatchEvent(new Event('input',{bubbles:true}))}apRun();setTimeout(saveNow,800)}
     const box=b.parentElement;if(box)box.remove();if(!$('#goThin').children.length)$('#goThin').hidden=true});
   $('#goThinGo').onclick=()=>{thinOk=true;$('#goThinAsk').hidden=true;$('#goAgain').click()};
   $('#goAgain').onclick=async()=>{if(busy)return;

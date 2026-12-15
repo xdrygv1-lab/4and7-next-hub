@@ -617,7 +617,7 @@ const CONCEPTS=[
   pc:'저축성 달러 연금(쿠폰형) → 쿠폰을 다른 보험료 재원으로',ff:['법인 현금 규모와 사용 계획','현재 이자 수준','은퇴 시점과 희망 월 소득']},
  {id:'succession',name:'가업승계 · 제3자 승계',card:'',
   test:c=>{const s=[];if(nz(c.years)&&c.years>=20)s.push([2,`업력 ${c.years}년`]);if(nz(c.age)&&c.age>=60)s.push([2,`대표 ${c.age}세`]);
-    if(c.heir==='없음')s.push([3,'물려받을 자녀 없음: 제3자 승계 특례 검토']);else if(c.heir==='있음')s.push([1,'승계 자녀 있음: 가업상속공제 요건 점검']);return s},
+    if(c.heir==='없음'&&((nz(c.age)&&c.age>=55)||(nz(c.years)&&c.years>=15)))s.push([3,'물려받을 자녀 없음: 제3자 승계 특례 검토']);else if(c.heir==='있음')s.push([1,'승계 자녀 있음: 가업상속공제 요건 점검']);return s},
   need:'회사의 다음 주인 + 승계 비용',alt:'물려줄 사람이 있든 없든, 회사를 제값에 다음 사람에게 넘기는 길을 미리 정해 두셔야 합니다. 그 판단은 빠를수록 선택지가 많습니다.',
   bring:'가업상속공제 요건 점검표와 승계 방법별 비교',intro:'대표님처럼 오래 회사를 키워 오셔서 다음 단계를 생각하셔야 하는',
   pc:'공제 요건 점검(2026 개편안, 확인필요) → 불확실하면 상속세 재원(종신·법인 계약)·가족법인 구조',ff:['회사를 맡길 사람(자녀·임직원)','가업상속공제에 대해 들은 내용','업종과 업무무관자산']},
@@ -890,7 +890,8 @@ function fillFs3(h){if(!h||!h.years)return;const ys=h.years.slice(-3),off=3-ys.l
   ys.forEach((y,i)=>{const n=i+off;$('#fy'+n).value=y;FS3.forEach(k=>{const a=(h[k]||[]).slice(-3);const v=a[i];if(v!=null)$(`#f3_${k}_${n}`).value=Math.round(v*100)/100})})}
 $('#fs3Apply').onclick=()=>{const cols=[0,1,2].filter(n=>FS3.some(k=>$(`#f3_${k}_${n}`).value!==''));
   if(!cols.length){$('#fs3Msg').textContent='숫자를 한 칸 이상 넣어 주세요.';return}
-  const h={years:cols.map(n=>$('#fy'+n).value.trim()||'')};FS3.forEach(k=>{h[k]=cols.map(n=>{const v=$(`#f3_${k}_${n}`).value;return v===''?null:+v})});
+  const h={years:cols.map(n=>$('#fy'+n).value.trim()||'')};
+  {const ys=h.years.map(y=>parseInt(String(y).replace(/[^0-9]/g,''),10)).filter(y=>y>1990);if(ys.length>=2&&ys.some((y,i)=>i>0&&y<ys[i-1])){$('#fs3Msg').innerHTML='<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px">해 순서가 거꾸로예요. 왼쪽이 옛날 해가 되게 바꿔 주세요.</span>';return}}FS3.forEach(k=>{h[k]=cols.map(n=>{const v=$(`#f3_${k}_${n}`).value;return v===''?null:+v})});
   const last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};
   lastFS={...lastFS,hist:h,debt:last(h.debt),retained:last(h.retained),loan:last(h.loan)};
   const set=(id,v)=>{if(v!=null)$('#'+id).value=Math.round(v*100)/100};set('sales',last(h.sales));set('profit',last(h.ni));set('equity',last(h.equity));set('cash',last(h.cash));
@@ -1590,6 +1591,13 @@ function preflags(c){const out=[],add=(lv,t)=>out.push([lv,t]);
   if(c.form==='법인'&&nz(c.ceoInc)&&nz(c.profit)&&c.profit>c.ceoInc*2)add('o',`재정심사: 대표 연소득(${c.ceoInc}억)이 법인 이익보다 많이 작아요. 소득으로만 보는 곳(메트·신한)에서 먼저 막히고, 법인 이익을 더해 주는 KB가 크게 나올 수 있어요`);
   /* 12/14 상권 고름: 개인사업자 대표 연소득과 순이익이 크게 다르면 확인 */
   if(c.form==='개인'&&nz(c.ceoInc)&&nz(c.profit)&&c.ceoInc>0&&c.profit>0&&Math.max(c.ceoInc,c.profit)/Math.min(c.ceoInc,c.profit)>=1.3&&Math.abs(c.ceoInc-c.profit)>=0.1)add('o',`대표 연소득(${c.ceoInc}억)과 순이익(${c.profit}억)이 달라요. 개인사업자는 보통 순이익이 대표 소득입니다. 다른 소득이 있는지, 어느 값이 맞는지 확인해 주세요`);
+  /* 12/15 상권 고름: 연도별 표 순서가 거꾸로이거나 매출 칸과 표의 최근 매출이 크게 다르면 확인 */
+  {const h=(typeof lastFS!=='undefined'&&lastFS&&lastFS.hist)||null;if(h&&Array.isArray(h.years)){
+    const ys=h.years.map(y=>parseInt(String(y).replace(/[^0-9]/g,''),10)).filter(y=>y>1990);
+    const rev=ys.length>=2&&ys.some((y,i)=>i>0&&y<ys[i-1]);
+    let ls=null;(h.sales||[]).forEach(v=>{if(v!=null)ls=v});
+    if(rev)add('o',`연도별 표의 해 순서가 거꾸로예요(${ys.join(', ')}). 왼쪽이 옛날 해, 오른쪽이 최근 해가 되게 넣어 주세요. 최근 숫자가 엉뚱하게 잡힐 수 있어요`);
+    else if(nz(c.sales)&&c.sales>0&&ls!=null&&ls>0&&Math.max(c.sales,ls)/Math.min(c.sales,ls)>=1.5)add('o',`매출 칸(${c.sales}억)과 연도별 표의 최근 매출(${ls}억)이 크게 달라요. 어느 해 숫자인지 확인해 주세요`)}}
   if(c.form==='법인'&&!nz(c.ceoInc))add('o','재정심사: 대표 연소득을 모르면 한도를 알 수 없어요. F.F에서 급여·배당(소득금액증명원)과 기계약 사망보험금 합산을 받아 오기');
   add('o','인수·재정심사 한도 확인 전에는 금액을 확정하지 않기 (한도 축소로 철회된 사례)');
   return out}

@@ -1620,7 +1620,7 @@ const PC_SIGN=['적합성·설명의무 서류 준비 (상품설명서, 해지�
 function renderPC(){const el=$('#t-pc');if(!el||!last)return;const{c,dx,top}=last;
   if(!top){el.innerHTML='<div class="muted">업체를 분석하면 PC 준비가 만들어집니다.</div>';return}
   const a=last.amount||proposeAmount(c,top);const ks=dx.slice(0,2).filter(k=>PCMOD[k.id]);
-  el.innerHTML=`<h2>PC 준비 <span class="badge warn">내부용 · 고객에게 보여주지 않음</span></h2>${styleBox(c,true)}
+  el.innerHTML=`<h2>PC 준비 <span class="badge warn">내부용 · 고객에게 보여주지 않음</span></h2>${(()=>{const L=ks.filter(k=>PCMOD[k.id].close);return L.length?`<div class="pc-close" style="border:2px solid currentColor;border-radius:10px;padding:12px 14px;margin:10px 0"><div class="muted" style="font-size:13px">클로징 한 문장 · 미팅 끝에 이 말로 정합니다</div>${L.map((k,i)=>`<div style="font-size:19px;font-weight:600;line-height:1.5;margin-top:6px">${L.length>1?(i+1)+'. ':''}"${esc(PCMOD[k.id].close)}" <span class="muted" style="font-size:13px;font-weight:400">${esc(k.name)}</span></div>`).join('')}</div>`:''})()}${styleBox(c,true)}
    ${(()=>{const P=preflags(c);return P.length?`<h3>제안 전 신호 <span class="muted" style="font-size:13px">실제 보류·철회 사례 기반</span></h3><ul class="t">${P.map(([lv,t])=>`<li><span class="dot" style="background:${LV[lv][1]}"></span> ${esc(t)}</li>`).join('')}</ul>`:''})()}
    <h3>PC 들어가기 전 확인</h3><div class="cl">${PC_ENTRY.map(t=>`<label><input type="checkbox" data-cl="PC:${esc(t)}" ${clState['PC:'+t]?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
    ${ks.map((k,i)=>{const m=PCMOD[k.id];return`<div class="concept ${i?'':'top'}"><div class="hd"><span class="nm">${i+1}. ${esc(k.name)}</span></div>

@@ -32,7 +32,7 @@ button{font:inherit;cursor:pointer}
 .top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:52px}
 .top .menu{display:none;border:0;background:none;color:var(--ink);font-size:20px}
 .top .ttl{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top .ttl input{font:inherit;font-weight:700;border:0;background:transparent;color:var(--ink);width:100%}
+.top .ttl input{font:inherit;font-weight:700;border:0;border-bottom:1px dashed transparent;background:transparent;color:var(--ink);width:100%;padding:2px 0}.top .ttl input:hover,.top .ttl input:focus{border-bottom-color:var(--line);outline:0}
 .prog{font-size:12px;color:var(--sub)}
 .scroll{flex:1;overflow:auto;padding:18px max(16px,env(safe-area-inset-left)) 30px}
 .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -128,6 +128,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
 /* 입력줄 */
 .bar{border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
 .bar .bigbox{margin:0 auto;max-width:760px;box-shadow:none;border-radius:20px}
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}.gate form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(20,33,61,.08)}.gate h2{margin:0;font-size:22px}.gate p{margin:0;color:var(--sub);font-size:13.5px}.gate input{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;background:var(--bg);color:var(--ink)}.gate .gm{min-height:20px;font-size:13px;color:#c0392b}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;display:none}
 @media (max-width:820px){.side{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.2)}.side.open{transform:none}.top .menu{display:block}}
 </style>
@@ -151,7 +152,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
         <button class="ibtn go" id="go0" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <div class="hints"><button class="hint" data-f="1">재무제표 올리기</button><button class="hint" data-t="법인, 업종 제조, 매출 30억, 순이익 3억, 대표 55세 남, 자녀 2명">예시로 해 보기</button><button class="hint" data-t="">글로만 시작하기</button></div>
-      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 아이디 없이 쓰면 결과는 이 기기에만 남고, 아이디로 들어오면 어느 기기에서나 내 목록으로 보여요.</div>
+      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 만든 결과는 내 아이디 목록에 저절로 저장되고 어느 기기에서나 보여요. 목록 이름은 재무제표 상호로 정해지고, 위쪽 이름을 눌러 바꿀 수 있어요.</div>
     </div>
     <div class="scroll" id="scroll" hidden><div class="wrap" id="thread"></div></div>
     <div class="bar" id="bar" hidden>
@@ -164,6 +165,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
   </main>
 </div>
 <input type="file" id="file" accept=".pdf,image/*,.txt,.csv" multiple hidden>
+<div class="gate" id="gate" hidden><form id="gf"><div class="logo" style="font-size:30px">4&amp;7 <b>NEXT</b></div><h2>물어보기</h2><p>허브와 같은 아이디로 들어와요. 지금은 운영진 10명이 먼저 써 보는 중이에요.</p><input id="gi" placeholder="아이디 (이름+휴대폰 뒤 4자리)" autocomplete="username"><input id="gp" type="password" placeholder="비밀번호" autocomplete="current-password"><div id="gnew" hidden style="display:flex;flex-direction:column;gap:12px"><p>처음 들어오셨어요. 새 비밀번호를 정해 주세요(6자 이상).</p><input id="gn1" type="password" placeholder="새 비밀번호" autocomplete="new-password"><input id="gn2" type="password" placeholder="새 비밀번호 한 번 더" autocomplete="new-password"></div><button class="btn" id="gb">들어가기</button><div class="gm" id="gm"></div></form></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -174,15 +176,20 @@ var EP='';fetch('config.json').then(function(r){return r.json()}).then(function(
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 var DV=(function(){try{var d=localStorage.getItem('iv_dv');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('iv_dv',d)}return d}catch(e){return 'x'+Date.now()}})();
 /* 허브 아이디로 들어온 기기면 그 아이디 이름표로 목록을 나눔 (12/21 «개별 아이디 배정되면 그렇게 관리») */
-var ME=(function(){try{var k=localStorage.getItem('team_pass')||'';var i=k.indexOf(':');return i>0?k.slice(0,i):''}catch(e){return ''}})();
+/* 12/21 상권 «아이디·비번 넣어서 운영진 10명만»: 물어보기 로그인은 iv_pass 에 따로 둠 (허브 로그인이 풀려도 목록이 안 바뀌게) */
+var PASS=(function(){try{var k=localStorage.getItem('iv_pass')||localStorage.getItem('team_pass')||'';return k.indexOf(':')>0?k:''}catch(e){return ''}})();
+var ME=PASS?PASS.slice(0,PASS.indexOf(':')):'';
 var SK='iv_list_'+(ME||'me');
+/* 로그인 전(아이디 없이) 쓴 목록을 내 아이디 목록으로 옮김 · 12/21 «컴터에서 진행한 것이 다시 들어가니 목록에 없네» */
+function mergeAnon(){if(!ME)return;try{var a=JSON.parse(localStorage.getItem('iv_list_me')||'[]');if(!a.length)return;var b=JSON.parse(localStorage.getItem(SK)||'[]');a.forEach(function(x){if(!b.some(function(y){return y.id===x.id}))b.push(x)});localStorage.setItem(SK,JSON.stringify(b));localStorage.removeItem('iv_list_me')}catch(e){}}
+mergeAnon();
 function load(){try{return JSON.parse(localStorage.getItem(SK)||'[]')}catch(e){return []}}
 function persist(){try{localStorage.setItem(SK,JSON.stringify(L))}catch(e){toast('기기 저장 공간이 모자라요. 오래된 업체를 지워 주세요.')}}
 var L=load(),S=null;
 function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function api(sub,body){if(!EP)return Promise.resolve({ok:false,error:'연결 준비 중이에요. 잠시 뒤 다시 해 주세요.'});body=Object.assign({action:'iv',sub:sub,dv:DV},body);
-  return fetch(EP,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()}).catch(function(){return {ok:false,error:'연결하지 못했어요. 잠시 뒤 다시 해 주세요.'}})}
+function api(sub,body){if(!EP)return Promise.resolve({ok:false,error:'연결 준비 중이에요. 잠시 뒤 다시 해 주세요.'});body=Object.assign({action:'iv',sub:sub,dv:DV,pass:PASS},body);
+  return fetch(EP,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j&&(j.code==='login'||j.code==='staff'))showGate(j.error);return j}).catch(function(){return {ok:false,error:'연결하지 못했어요. 잠시 뒤 다시 해 주세요.'}})}
 
 /* ---------- 칸과 질문 ---------- */
 var LAB={form:'형태',ind:'업종',fy:'결산 연도',sales:'연 매출',profit:'당기순이익',equity:'자본총계',retained:'이익잉여금',cash:'현금성자산',loan:'가지급금',debt:'부채총계',borrow:'차입금',land:'토지·건물',years:'업력',emp:'직원 수',age:'대표 나이',sex:'대표 성별',ceoInc:'대표 연소득',share:'대표 지분',kids:'자녀 수',heir:'물려받을 자녀',spouse:'배우자',estate:'개인 부동산',rel:'나와의 관계',decider:'정하는 사람',insure:'지금 든 보험·자문',worry:'대표 고민',style:'대표 성향'};
@@ -219,10 +226,9 @@ $('list').addEventListener('click',function(e){var d=e.target.getAttribute('data
 $('newBtn').onclick=function(){S=null;showHome();renderList();$('side').classList.remove('open')};
 $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
 function showHome(){$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
-function newSession(name){S={id:'s'+Date.now().toString(36),name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:null,deepDone:{},out:{}};L.push(S);save();return S}
+function newSession(name){S={id:'s'+Date.now().toString(36),nameAuto:true,name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:null,deepDone:{},out:{}};L.push(S);save();return S}
 function save(){if(!S)return;S.t=Date.now();persist();renderList();syncPut(S)}
 /* 12/21 상권 고름 «아이디면 서버에도»: 아이디로 들어온 기기는 업체 분석 저장(saves)에 같이 넣어 어느 기기에서나 같은 목록 */
-var PASS=(function(){try{var k=localStorage.getItem('team_pass')||'';return k.indexOf(':')>0?k:''}catch(e){return ''}})();
 function api2(body){if(!EP||!PASS)return Promise.resolve({ok:false});return fetch(EP,{method:'POST',body:JSON.stringify(Object.assign({pass:PASS},body))}).then(function(r){return r.json()}).catch(function(){return {ok:false}})}
 function slim(s){var c=JSON.parse(JSON.stringify(s));if(JSON.stringify(c).length>44000)c.msgs=c.msgs.slice(-12);if(JSON.stringify(c).length>44000)c.msgs=[];return c}
 var syncT={};function syncPut(s){if(!PASS)return;clearTimeout(syncT[s.id]);syncT[s.id]=setTimeout(function(){api2({action:'saves',sub:'put',co:'물어보기 '+s.id,stage:'물어보기',data:{iv:1,s:slim(s)}}).then(function(r){if(r&&r.code==='id')PASS=''})},2500)}
@@ -231,7 +237,7 @@ function syncPull(){if(!PASS)return;api2({action:'saves',sub:'list'}).then(funct
   its.forEach(function(x){api2({action:'saves',sub:'get',co:x.co}).then(function(g){var v=g&&g.ok&&g.data&&g.data.s;if(!v||!v.id)return;var i=L.findIndex(function(y){return y.id===v.id});
     if(i<0)L.push(v);else if((v.t||0)>(L[i].t||0)&&!(S&&S.id===v.id))L[i]=v;else return;persist();renderList()})})})}
 function open(id){S=L.find(function(x){return x.id===id});if(!S)return showHome();$('home').hidden=true;$('scroll').hidden=false;$('bar').hidden=false;
-  $('ttl').innerHTML='<input id="nm" value="'+esc(S.name)+'" aria-label="업체 이름">';$('nm').onchange=function(){S.name=this.value.trim()||S.name;save()};
+  $('ttl').innerHTML='<input id="nm" value="'+esc(S.name)+'" aria-label="업체 이름" title="눌러서 이름 바꾸기">';$('nm').onchange=function(){S.name=this.value.trim()||S.name;S.nameAuto=false;save()};
   $('thread').innerHTML='';S.msgs.forEach(function(m){drawMsg(m)});renderList();next()}
 
 /* ---------- 대화 그리기 ---------- */
@@ -356,6 +362,15 @@ function mask(t){t=String(t||'');PII.forEach(function(p){t=t.replace(p[0],p[1])}
   t=t.replace(/(\(주\)|㈜|주식회사|유한회사|합자회사)\s*[가-힣A-Za-z0-9&]{1,20}/g,'$1 회사').replace(/[가-힣A-Za-z0-9&]{1,20}\s*(\(주\)|㈜|주식회사)/g,'회사 $1')
    .replace(/(상\s*호|회\s*사\s*명|법\s*인\s*명|대\s*표\s*자|성\s*명|대표이사)\s*[:：]?\s*[가-힣A-Za-z0-9&()]{1,20}/g,'$1 [가림]');
   if(S&&S.name&&S.name.length>=2)t=t.split(S.name).join('회사');return t}
+/* 12/21 상권 «목록을 재무제표의 사업자 상호로 기본, 수정 가능» */
+function coName(t){t=String(t||'');var m;
+  if((m=t.match(/(?:상\s*호|회\s*사\s*명|법\s*인\s*명|업\s*체\s*명)\s*[:：]?\s*((?:\(주\)|㈜|주식회사\s*)?[가-힣A-Za-z0-9&·.]{1,20}(?:\s?(?:\(주\)|㈜|주식회사))?)/)))return clean(m[1]);
+  var bad=function(x){return /^(표준|재무|손익|대표|사업자|제\d|결산|이익|현금)/.test(x)};
+  if((m=t.match(/(\(주\)|㈜|주식회사)\s*([가-힣A-Za-z0-9&]{1,20})/))&&!bad(m[2]))return '(주)'+m[2];
+  if((m=t.match(/([가-힣A-Za-z0-9&]{1,20})\s*(\(주\)|㈜|주식회사)/))&&!bad(m[1]))return m[1]+'(주)';
+  return '';function clean(x){x=x.replace(/주식회사\s*/,'(주)').replace(/㈜/,'(주)').trim();return /^(대표|사업자|재무|손익|제\d)/.test(x)?'':x}}
+var pendingCo='';
+function setCo(co){co=String(co||'').replace(/\[가림\]|회사$/g,'').trim();if(!co||co.length<2||!S||S.nameAuto===false||S.coSet)return;S.name=co.slice(0,30);S.coSet=1;var i=$('nm');if(i)i.value=S.name;save()}
 function pdfText(file){return file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise}).then(function(pdf){var n=Math.min(pdf.numPages,15),ps=[];
   for(var i=1;i<=n;i++)ps.push(pdf.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){var rows={},keys=[];tc.items.forEach(function(it){var y=Math.round(it.transform[5]/3);if(!rows[y]){rows[y]=[];keys.push(y)}rows[y].push([it.transform[4],it.str])});keys.sort(function(a,b){return b-a});return keys.map(function(y){return rows[y].sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]}).join(' ')}).join('\n')})}));
   return Promise.all(ps).then(function(t){return {pdf:pdf,text:t.join('\n\n')}})})}
@@ -371,14 +386,14 @@ function handleFiles(files){files=[].slice.call(files||[]).slice(0,4);if(!files.
     if(/^image\//.test(f.type))return imgShrink(f).then(function(x){if(x)imgs.push(x)});
     return f.text().then(function(t){texts.push(t)})})});
   card('<h3>자료를 읽는 중…</h3><p class="why">이름과 번호는 내 화면에서 먼저 가리고 있어요.</p>');
-  ch.then(function(){var text=mask(texts.join('\n\n')).slice(0,30000);
+  ch.then(function(){pendingCo=coName(texts.join('\n'));var text=mask(texts.join('\n\n')).slice(0,30000);
     if(imgs.length)return imgCard(text,imgs.slice(0,4));return sendRead(text,[])}).catch(function(){card('<h3>자료를 열지 못했어요</h3><p class="why">파일이 잠겨 있거나 깨졌을 수 있어요. 숫자를 글로 적어 주셔도 돼요.</p>')})}
 function imgCard(text,imgs){var c=card('<div class="qn">한 번만 확인해 주세요</div><h3>사진(스캔본)은 이름·번호를 가리지 못해요</h3><p class="why">그대로 보내면 숫자를 읽고 바로 버려요. 서버에 남지 않아요. 걱정되면 숫자만 글로 적어 주세요.</p><div class="row"><button class="btn" data-y="1">그대로 읽기</button><button class="btn line" data-n="1">숫자를 글로 적을게요</button></div>');
   c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.y)sendRead(text,imgs);else{clearCards();say('매출, 순이익, 자본, 잉여금, 현금, 가지급금을 아는 대로 아래 칸에 적어 주세요. 예: 매출 42억 순이익 3.1억 잉여금 18억');$('q1').focus()}})}
 function sendRead(text,imgs){card('<h3>숫자를 읽는 중…</h3><p class="why">단위(원·천원·백만원)와 결산 연도를 함께 확인하고 있어요.</p>');
   return api('read',{text:text,images:imgs,facts:S.facts}).then(function(r){if(!r.ok){card('<h3>읽지 못했어요</h3><p class="why">'+esc(r.error)+'</p>');return}
     Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k])S.facts[k]=v});
-    S.read=true;S.said=r.said||'';S.doubt=r.doubt||[];var nmoney=MONEY.filter(function(k){return has(S.facts,k)}).length;S.confirm=nmoney>0||(r.doubt||[]).length>0;
+    setCo(pendingCo||r.co);pendingCo='';S.read=true;S.said=r.said||'';S.doubt=r.doubt||[];var nmoney=MONEY.filter(function(k){return has(S.facts,k)}).length;S.confirm=nmoney>0||(r.doubt||[]).length>0;
     say(esc(r.said||'자료를 읽었어요.'));save();next()})}
 
 /* ---------- 글 입력 ---------- */
@@ -386,7 +401,7 @@ function sendText(t,fromHome){t=String(t||'').trim();if(!t)return;
   if(!S){newSession(null);open(S.id)}
   say(esc(t),true);S.notes=(S.notes?S.notes+'\n':'')+mask(t).slice(0,800);save();
   card('<h3>적은 내용을 읽는 중…</h3>');
-  api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(r.ok){var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k]){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
+  var tco=coName(t);api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k]){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
       S.read=true;if(r.doubt&&r.doubt.length)S.doubt=r.doubt;say(got.length?'알아들은 것: '+got.map(esc).join(', '):'메모로 남겨 둘게요. 스크립트에 반영해요.');
       if(S.out&&(S.out.script||S.out.deck))say('결과를 새 정보로 다시 만들려면 «숫자 고치고 다시 만들기»를 눌러 주세요.')}
     else say(esc(r.error));save();next()})}
@@ -398,7 +413,23 @@ $('att0').onclick=$('att1').onclick=function(){$('file').click()};
 $('file').onchange=function(){handleFiles(this.files);this.value=''};
 [].forEach.call(document.querySelectorAll('.hint'),function(h){h.onclick=function(){if(h.dataset.f)return $('file').click();if(h.dataset.t){sendText(h.dataset.t)}else{newSession(null);open(S.id)}}});
 ['dragover','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();if(ev==='drop'&&e.dataTransfer.files.length)handleFiles(e.dataTransfer.files)})});
-renderList();syncPull();
+function showGate(msg){$('gate').hidden=false;$('gm').textContent=msg||'';setTimeout(function(){$('gi').focus()},50)}
+var mustT='';
+$('gf').addEventListener('submit',function(e){e.preventDefault();var m=$('gm');m.style.color='#c0392b';
+  if(mustT){var a=$('gn1').value,b2=$('gn2').value;if(a.length<6)return m.textContent='6자 이상으로 정해 주세요.';if(a!==b2)return m.textContent='두 칸이 서로 달라요.';if(a.indexOf(':')>=0)return m.textContent=': 는 쓸 수 없어요.';
+    m.style.color='var(--sub)';m.textContent='바꾸는 중…';fetch(EP,{method:'POST',body:JSON.stringify({action:'mypw',pass:mustT,newpw:a})}).then(function(r){return r.json()}).then(function(j){if(!j.ok){m.style.color='#c0392b';m.textContent=j.error||'바꾸지 못했어요.';return}done(mustT.slice(0,mustT.indexOf(':'))+':'+a)}).catch(function(){m.textContent='연결하지 못했어요.'});return}
+  var id=$('gi').value.trim().toLowerCase(),pw=$('gp').value.trim();if(!id||!pw)return m.textContent='아이디와 비밀번호를 넣어 주세요.';var t=id+':'+pw;
+  if(!EP)return m.textContent='연결 준비 중이에요. 잠시 뒤 다시 해 주세요.';m.style.color='var(--sub)';m.textContent='확인 중…';
+  fetch(EP+'?action=passcheck&k=ask&pg=ask&dv='+DV+'&pass='+encodeURIComponent(t)).then(function(r){return r.json()}).then(function(j){
+    if(j.must){mustT=t;$('gnew').hidden=false;$('gb').textContent='새 비밀번호로 들어가기';m.textContent='';$('gn1').focus();return}
+    if(!j.ok||!j.id){m.style.color='#c0392b';m.textContent='아이디 또는 비밀번호가 맞지 않아요.';return}
+    done(t)}).catch(function(){m.style.color='#c0392b';m.textContent='연결하지 못했어요. 잠시 뒤 다시 해 주세요.'})});
+function done(t){var m=$('gm');fetch(EP,{method:'POST',body:JSON.stringify({action:'iv',sub:'who',pass:t,dv:DV})}).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){m.style.color='#c0392b';m.textContent=j.error||'들어가지 못했어요.';return}
+  try{localStorage.setItem('iv_pass',t)}catch(e){}location.reload()})}
+var cfgWait=setInterval(function(){if(!EP)return;clearInterval(cfgWait);if(!PASS)return showGate();
+  api('who',{}).then(function(j){if(j.ok){renderList();syncPull()}})},100);
+renderList();
 var last=L.slice().sort(function(a,b){return b.t-a.t})[0];showHome();
 })();
 </script>

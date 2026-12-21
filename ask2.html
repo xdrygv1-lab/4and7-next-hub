@@ -426,10 +426,10 @@ function confirmCard(){var f=S.facts,keys=MONEY.filter(function(k){return has(f,
     if(b.dataset.ok){[].forEach.call(c.querySelectorAll('input[data-k]'),function(i){var v=i.value.trim();if(v==='')delete S.facts[i.dataset.k];else S.facts[i.dataset.k]=v});S.confirm=false;
       say('숫자 확인: '+keys.filter(function(k){return has(S.facts,k)}).map(function(k){return esc(LAB[k])+' '+esc(S.facts[k])+(UNIT[k]||'')}).join(', '),true);save();next()}})}
 function readyCard(){var f=S.facts;var miss=MUST.filter(function(k){return !has(f,k)});
-  var c=card('<div class="qn">준비 끝</div><h3>이제 만들어 볼게요</h3><p class="why">먼저 진단만 해서 맞는 컨셉 셋을 보여 드려요. 30초쯤 걸려요. 하나를 고르면 한 장 보고서와 보낼 문자가 나와요.'+(miss.length?' 모르는 칸('+miss.map(function(k){return LAB[k]}).join(', ')+')은 미팅에서 물어볼 것으로 비워 둬요.':'')+'</p>'+
+  var c=card('<div class="qn">준비 끝</div><h3>이제 만들어 볼게요</h3><p class="why">먼저 진단만 해서 맞는 컨셉 셋을 보여 드려요. 30초쯤 걸려요. 하나를 고르면 한 장 보고서와 보낼 문자가 나와요. 바쁘면 «1순위로 바로 다 만들기»를 누르세요. 한 장, 문자, 스크립트, 발표 자료까지 한 번에 만들어요.'+(miss.length?' 모르는 칸('+miss.map(function(k){return LAB[k]}).join(', ')+')은 미팅에서 물어볼 것으로 비워 둬요.':'')+'</p>'+
     '<div class="tags">'+Object.keys(f).filter(function(k){return k!=='extra'&&LAB[k]}).map(function(k){return '<span class="tag">'+esc(LAB[k])+' '+esc(f[k])+(UNIT[k]&&/\d$/.test(String(f[k]))?UNIT[k]:'')+'</span>'}).join('')+'</div>'+
-    '<div class="row"><button class="btn" data-go="1">컨셉 셋 보기</button><button class="btn line" data-more="1">질문 더 받고 정확하게</button>'+(S.skipAll&&pending().length?'<button class="btn line" data-back="1">건너뛴 질문 다시 받기</button>':'')+'</div>');
-  c.querySelector('[data-go]').onclick=make2;c.querySelector('[data-more]').onclick=function(){S.moreQ=1;save();next()};var bk=c.querySelector('[data-back]');if(bk)bk.onclick=function(){S.skipAll=0;save();next()}}
+    '<div class="row"><button class="btn" data-go="1">컨셉 골라서 만들기</button><button class="btn line" data-all1="1">1순위로 바로 다 만들기</button><button class="btn line" data-more="1">질문 더 받고 정확하게</button>'+(S.skipAll&&pending().length?'<button class="btn line" data-back="1">건너뛴 질문 다시 받기</button>':'')+'</div>');
+  c.querySelector('[data-go]').onclick=make2;c.querySelector('[data-all1]').onclick=function(){S.auto=1;save();make2()};c.querySelector('[data-more]').onclick=function(){S.moreQ=1;save();next()};var bk=c.querySelector('[data-back]');if(bk)bk.onclick=function(){S.skipAll=0;save();next()}}
 function make(){var items=[['report','업체 진단 보고서'],['script','첫 미팅 스크립트'],['deck','제안 발표 자료']];
   var c=card('<div class="qn">만드는 중</div><h3>잠깐만요, 세 가지를 동시에 만들고 있어요</h3><div class="making">'+items.map(function(x){return '<div class="mk" id="mk_'+x[0]+'"><span class="dot run"></span>'+x[1]+'</div>'}).join('')+'</div>');
   var s0=S,body={facts:S.facts,notes:notesFull()},left=items.length,okN=0;
@@ -456,7 +456,10 @@ function pickCard(){var r=S.out.report,cs=(r.concepts||[]).slice().sort(function
     S.pick=x.name;S.pickWhy=x.why||'';say(LET[+b.dataset.i]+'안 «'+esc(x.name)+'»으로 갈게요.',true);
     var s0=S;api('onepage',{facts:S.facts,notes:notesFull(),pick:x.name,pickWhy:S.pickWhy}).then(function(r2){if(S!==s0){if(r2.ok){s0.out.one=r2.one;delete s0.out.script;delete s0.out.deck;var k0=S;S=s0;save();verPush();S=k0}else s0.pick='';saveFor(s0);return toast(s0.name+(r2.ok?' 한 장 만들기가 끝났어요. 목록에서 열어 보세요.':' 한 장을 못 만들었어요.'))}
       if(!r2.ok){S.pick='';toast(r2.error||'한 장을 만들지 못했어요.');[].forEach.call(c.querySelectorAll('[data-i]'),function(y){y.disabled=false});b.textContent='다시 누르기';return}
-      S.out.one=r2.one;delete S.out.script;delete S.out.deck;save();verPush();say('한 장 보고서와 보낼 문자를 만들었어요. 스크립트와 발표 자료는 필요할 때 탭에서 누르면 만들어요.');showResults()})})}
+      S.out.one=r2.one;delete S.out.script;delete S.out.deck;save();verPush();var au=S.auto;delete S.auto;save();say(au?'한 장 보고서와 보낼 문자를 만들었어요. 스크립트와 발표 자료도 지금 만들고 있어요. 1분쯤 걸려요.':'한 장 보고서와 보낼 문자를 만들었어요. 스크립트와 발표 자료는 필요할 때 탭에서 누르면 만들어요.');showResults();if(au)autoRest(s0)})});
+  var sA=S;if(S.auto)setTimeout(function(){var b0=c.querySelector('[data-i="0"]');if(b0&&S===sA&&S.auto&&document.body.contains(c))b0.click()},400)}
+/* 1순위로 바로 다 만들기: 한 장 다음에 스크립트 · 발표 자료도 */
+function autoRest(s0){['script','deck'].forEach(function(k){var k0=S;S=s0;var body={facts:s0.facts,notes:notesFull(),rank:rankOf()};S=k0;api(k,body).then(function(r){if(r.ok&&k==='script'&&String(r.text||'').trim().length<300)r={ok:false,error:'스크립트가 비어서 왔어요. 다시 만들기를 눌러 주세요.'};if(r.ok){s0.out[k]=k==='script'?r.text:r.deck;delete s0.out[k+'_err']}else s0.out[k+'_err']=r.error;saveFor(s0);if(S===s0){var on=document.querySelector('.tab.on');if(on&&on.dataset.t===k)pane(k);toast((k==='script'?'스크립트':'발표 자료')+(r.ok?'가 준비됐어요.':'를 못 만들었어요. 탭에서 다시 눌러 주세요.'))}})})}
 function oneText(o){var c=o.client||{};return [c.title,'',' 오늘 상담 목적',c.purpose,'',' 확인된 현황',c.status,'',' 우선 과제',c.task,'',' 검토 방향'].concat((c.directions||[]).map(function(x,i){return (i+1)+'. '+x})).concat(['',' 함께 확인할 질문']).concat((c.questions||[]).map(function(x){return '· '+x})).concat(['',' 다음 행동',c.next,'',' 자료 출처와 아직 모르는 것',c.source]).join('\n')}
 function copyT(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('복사했어요.')},function(){toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요.')})}
 function num(v){var n=parseFloat(String(v||'').replace(/,/g,''));return isNaN(n)?0:n}
@@ -476,23 +479,25 @@ function pane2(t,p){var o=S.out;
     p.onclick=function(e){if(e.target.closest('[data-cs]'))copyT(ta.value)};return}
   /* 보험료 세 안: 대표님이 말한 필요액·월 부담액으로 화면에서 계산 (인공지능이 짓는 숫자 없음) */
   var f=S.facts,need=num(f.need),aff=num(f.afford),yrs=S.payY||10;
-  var plans=aff?[['보수',Math.round(aff*0.5/10)*10],['기준',Math.round(aff*0.75/10)*10],['확대',aff]]:[];
-  p.innerHTML='<p class="why">제안 미팅에서 대표님이 직접 말한 금액만 넣어요. 부담 가능액을 넘는 안은 만들지 않아요.</p>'+
-    '<div class="facts"><label>필요한 돈 (억)<input id="pNeed" value="'+esc(f.need||'')+'" inputmode="decimal"></label><label>월 부담 가능액 (만 원)<input id="pAff" value="'+esc(f.afford||'')+'" inputmode="numeric"></label><label>내는 기간<select id="pY">'+[5,7,10,15,20].map(function(y){return '<option'+(y===yrs?' selected':'')+'>'+y+'</option>'}).join('')+'</select></label></div>'+
-    (plans.length?'<div class="prem">'+plans.map(function(x,i){var tot=x[1]*12*yrs/10000,pc=need?Math.min(100,Math.round(tot/need*100)):0;
-      return '<div class="c'+(i===1?' mid':'')+'"><span class="why">'+x[0]+'안 · 납입 예산</span><b>월 '+x[1].toLocaleString()+'만 원</b><span class="why">'+yrs+'년 동안 내는 돈 합계 '+(Math.round(tot*100)/100)+'억</span>'+(need?'<div class="pbar"><i style="width:'+pc+'%"></i></div><span class="why">'+'내는 돈 합계가 필요한 돈 '+need+'억의 '+pc+'%예요</span>':'')+'</div>'}).join('')+'</div>'+
+  var rd=function(x){return Math.max(1,Math.min(aff,Math.round(x/10)*10||Math.round(x)))};var plans=aff?[['보수',rd(aff*0.5)],['기준',rd(aff*0.75)],['확대',aff]]:[];
+  /* 12/22 상권 «넣어야 하는구나 느끼게 빨간색으로» */
+  var req=function(lab,id,val,mode){var no=!String(val||'').trim();return '<label class="'+(no?'preq':'')+'">'+lab+(no?' <em>꼭 넣어 주세요</em>':'')+'<input id="'+id+'" value="'+esc(val||'')+'" inputmode="'+mode+'"></label>'};
+  p.innerHTML=(!aff||!need?'<div class="pwarn"><b>숫자 두 개를 넣어야 세 안이 나와요.</b><br>제안 미팅에서 대표님이 직접 말한 <u>필요한 돈</u>과 <u>월 부담 가능액</u>을 아래 빨간 칸에 넣고 «세 안 계산하기»를 눌러 주세요. 모르면 미팅에서 꼭 여쭤보세요.</div>':'<p class="why">제안 미팅에서 대표님이 직접 말한 금액만 넣어요. 부담 가능액을 넘는 안은 만들지 않아요.</p>')+
+    '<div class="facts">'+req('필요한 돈 (억)','pNeed',f.need,'decimal')+req('월 부담 가능액 (만 원)','pAff',f.afford,'numeric')+'<label>내는 기간<select id="pY">'+[5,7,10,15,20].map(function(y){return '<option'+(y===yrs?' selected':'')+'>'+y+'</option>'}).join('')+'</select></label></div><div class="row"><button class="btn" id="pCalc">세 안 계산하기</button></div>'+
+    (plans.length?'<div class="prem">'+plans.map(function(x,i){var tot=x[1]*12*yrs/10000,pc=need?Math.round(tot/need*100):0;
+      return '<div class="c'+(i===1?' mid':'')+'"><span class="why">'+x[0]+'안 · 납입 예산</span><b>월 '+x[1].toLocaleString()+'만 원</b><span class="why">'+yrs+'년 동안 내는 돈 합계 '+(Math.round(tot*100)/100)+'억</span>'+(need?'<div class="pbar"><i style="width:'+Math.min(100,pc)+'%"></i></div><span class="why">'+'내는 돈 합계가 필요한 돈 '+need+'억의 '+pc+'%예요</span>':'')+'</div>'}).join('')+'</div>'+
       '<p class="done" style="margin-top:10px">이것은 납입 예산이에요. 내는 돈 합계일 뿐 나중에 받을 돈이 아니에요. 퇴직 때 받을 돈(해약환급금), 보장 금액, 보증되는 것과 안 되는 것, 중간에 그만둘 때 손해는 상품 설계서로 따로 확인해 필요한 돈과 견주세요. 대표님 개인이 낼지 법인이 낼지에 따라 부담 가능액도 달라요.</p>'
-      :'<div class="lint no">대표님이 말한 월 부담 가능액을 넣으면 세 안이 나와요.</div>');
+      :'');
   var upd=function(){var a=$('pNeed').value.trim(),b=$('pAff').value.trim().replace(/,/g,'');if(a)f.need=a;else delete f.need;if(b)f.afford=b;else delete f.afford;S.payY=+$('pY').value;save();pane2('prem',p)};
-  $('pNeed').onchange=upd;$('pAff').onchange=upd;$('pY').onchange=upd;p.onclick=null}
+  $('pNeed').onchange=upd;$('pAff').onchange=upd;$('pY').onchange=upd;$('pCalc').onclick=upd;p.onclick=null;premDot()}
 
 /* ---------- 12/22 상권 «정리했던 것 다시 볼 수 있게» · «여러 버전 저장하고 비교» ---------- */
 var VMAX=6;
-function verPush_2(){S.vers=S.vers||[];var n=(S.vn||0)+1;S.vn=n;var v={id:'v'+Date.now().toString(36),n:n,label:verLabel(),pick:S.pick||'',t:Date.now(),facts:JSON.parse(JSON.stringify(S.facts)),notes:S.notes,out:JSON.parse(JSON.stringify(S.out))};
-  S.vers.push(v);if(S.vers.length>VMAX)S.vers=S.vers.slice(-VMAX);S.vi=S.vers.length-1;S.changed='';
+function verPush_2(){S.vers=S.vers||[];var n=(S.vn||0)+1;S.vn=n;var v={id:'v'+Date.now().toString(36),n:n,label:verLabel(),pick:S.pick||'',payY:S.payY||0,t:Date.now(),facts:JSON.parse(JSON.stringify(S.facts)),notes:S.notes,out:JSON.parse(JSON.stringify(S.out))};
+  S.vers.push(v);S.vid=v.id;if(S.vers.length>VMAX)S.vers=S.vers.slice(-VMAX);S.vi=S.vers.length-1;S.changed='';
   say('<b>'+n+'안을 저장했어요.</b> '+esc(v.pick?'컨셉 '+v.pick:v.label)+'<div class="row" style="margin-top:6px"><button class="btn line sm vchip" data-vid="'+v.id+'">'+n+'안 다시 보기</button>'+(S.vers.length>1?'<button class="btn line sm vcmp">안 나란히 비교</button>':'')+'</div>');save()}
 function verFind(id){var a=S.vers||[];for(var i=0;i<a.length;i++)if(a[i].id===id)return i;return -1}
-function verUse_2(i){var v=(S.vers||[])[i];if(!v)return toast('이 안은 오래돼서 지워졌어요. 안은 '+VMAX+'개까지 남아요.');S.vi=i;S.facts=JSON.parse(JSON.stringify(v.facts));S.notes=v.notes||'';S.out=JSON.parse(JSON.stringify(v.out));S.pick=v.pick||'';save();showResults()}
+function verUse_2(i){var v=(S.vers||[])[i];if(!v)return toast('이 안은 오래돼서 지워졌어요. 안은 '+VMAX+'개까지 남아요.');S.vi=i;S.facts=JSON.parse(JSON.stringify(v.facts));S.notes=v.notes||'';S.out=JSON.parse(JSON.stringify(v.out));S.pick=v.pick||'';S.payY=v.payY||S.payY;S.vid=v.id;save();showResults()}
 function verBar_2(){var v=S.vers||[];if(!v.length)return '';return '<div class="vers">'+v.map(function(x,i){var nm=(x.n||i+1)+'안 · '+(x.pick||x.label);return '<button class="ver'+(i===S.vi?' on':'')+'" data-i="'+i+'" title="'+esc(nm)+'">'+esc(nm.length>18?nm.slice(0,18)+'…':nm)+'</button>'}).join('')+(v.length>1?'<button class="vcmp vbtn">나란히 비교</button>':'')+'</div>'}
 function verCompare(){var v=S.vers||[];if(v.length<2)return toast('안이 두 개 넘게 있어야 비교할 수 있어요.');
   var keys=[];v.forEach(function(x){Object.keys(x.facts||{}).forEach(function(k){if(LAB[k]&&keys.indexOf(k)<0)keys.push(k)})});
@@ -534,6 +539,11 @@ function ansEdit(k){var q=Q.find(function(x){return x.k===k});if(!q)return;var c
     else{say(esc(LAB[k]||k)+': <b>'+esc(v||'모름')+'</b> (고침)',true);save();next()}})}
 document.addEventListener('click',function(e){var b=e.target.closest('.bub.fkb');if(!b||!S)return;ansEdit(b.dataset.fk)});
 (function(){var st=document.createElement('style');st.textContent='.bub.fkb{cursor:pointer}.bub.fkb:hover{outline:2px dashed var(--line);outline-offset:2px}.bub.fkb:after{content:" 고치기";font-size:11px;opacity:.55;margin-left:6px}';document.head.appendChild(st)})();
+/* 보험료 세 안 탭에 빨간 점: 숫자가 비면 */
+function premDot(){var b=document.querySelector('.tab[data-t="prem"]');if(!b||!S)return;var no=!num(S.facts.need)||!num(S.facts.afford);b.classList.toggle('tred',no);b.title=no?'필요한 돈과 월 부담 가능액을 넣어야 해요':''}
+var showResults_0=showResults;showResults=function(){showResults_0();premDot()};
+(function(){var st=document.createElement('style');st.textContent='.pwarn{background:#fde8e8;border:2px solid #d92d20;color:#8a1c12;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14.5px;line-height:1.6}.preq{color:#d92d20;font-weight:700}.preq em{font-style:normal;font-size:12px;background:#d92d20;color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px}.preq input{border:2px solid #d92d20!important;background:#fff6f5}.tab.tred{color:#d92d20}.tab.tred:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#d92d20;margin-left:5px;vertical-align:middle}';document.head.appendChild(st)})();/* 나중에 만든 스크립트 · 발표 자료도 지금 안에 같이 남김 */
+var save_0=save;save=function(){if(S&&S.vers&&S.vid&&S.out&&S.out.one){var i=verFind(S.vid),v=S.vers[i];if(v&&v.out&&v.pick===(S.pick||'')){v.payY=S.payY||v.payY;['one','script','deck','script_err','deck_err'].forEach(function(k){if(S.out[k]!==undefined)v.out[k]=S.out[k];else delete v.out[k]})}}save_0()};
 
 
 

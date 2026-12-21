@@ -32,6 +32,12 @@ button{font:inherit;cursor:pointer}
 .stabs{display:flex;gap:4px;margin:14px 2px 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
 .stab{flex:1;border:0;background:transparent;color:var(--sub);border-radius:9px;padding:7px 0;font-weight:600;font-size:14px;position:relative}
 .stab.on{background:var(--acc2);color:var(--acc)}
+.stab .dot{position:absolute;top:2px;right:10px;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:700}
+.croom .dot{background:#e5484d;color:#fff;min-width:20px;height:20px;line-height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:700;text-align:center}
+#nbell{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:40;background:#e5484d;color:#fff;border:0;border-radius:14px;padding:4px 10px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.ntoast{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;max-width:320px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid #e5484d;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:opacity .35s,transform .35s}
+.ntoast b{font-size:13px}.ntoast span{font-size:13px;color:var(--sub)}
+.ntoast.out{opacity:0;transform:translateY(8px)}
 .dot{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;padding:0 5px;margin-left:4px;vertical-align:1px}
 .clist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px}
 .clist h5{margin:12px 8px 4px;font-size:12px;color:var(--sub);font-weight:600}
@@ -53,6 +59,12 @@ button{font:inherit;cursor:pointer}
 .cbar textarea{flex:1;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;padding:10px 12px;resize:none;max-height:140px}
 .cempty{color:var(--sub);font-size:14px;text-align:center;margin:auto}
 .pick{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+/* 12/21 기타 입력·안 비교·더 넣을 자료 */
+.other{display:flex;gap:6px;margin-top:8px}.other input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;padding:8px 12px}
+.vers{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.ver{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px}.ver.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.more{border:1px dashed var(--acc);border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--acc2)}.more ul{margin:6px 0 8px;padding-left:18px}.more li{margin:2px 0}
+.tag.ed{cursor:pointer;border-style:dashed}.tag.ed:hover{border-color:var(--acc);color:var(--acc)}
+.fedit{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--card)}
 /* 본문 */
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:52px}
@@ -93,7 +105,7 @@ button{font:inherit;cursor:pointer}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .chip.skip{color:var(--sub)}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.btn{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600}
+.btn{text-decoration:none;display:inline-block;border:0;background:var(--acc);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600}
 .btn.line{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .done{font-size:13px;color:var(--sub)}
 .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -165,7 +177,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
 <div class="app">
   <aside class="side" id="side">
     <button class="new" id="newBtn">＋ 새 업체</button>
-    <div class="stabs" id="stabs" hidden><button class="stab on" data-v="co">업체</button><button class="stab" data-v="chat">대화<span class="dot" id="cdot" hidden></span></button></div>
+    <button id="nbell" hidden title="새 대화"></button><div class="stabs" id="stabs" hidden><button class="stab on" data-v="co">업체</button><button class="stab" data-v="chat">대화<span class="dot" id="cdot" hidden></span></button></div>
     <h4 id="coH">내 업체</h4>
     <div class="list" id="list"></div>
     <div class="clist" id="clist" hidden></div>
@@ -223,11 +235,13 @@ function api(sub,body){if(!EP)return Promise.resolve({ok:false,error:'연결 준
   return fetch(EP,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j&&(j.code==='login'||j.code==='staff'))showGate(j.error);return j}).catch(function(){return {ok:false,error:'연결하지 못했어요. 잠시 뒤 다시 해 주세요.'}})}
 
 /* ---------- 칸과 질문 ---------- */
-var LAB={form:'형태',ind:'업종',fy:'결산 연도',sales:'연 매출',profit:'당기순이익',equity:'자본총계',retained:'이익잉여금',cash:'현금성자산',loan:'가지급금',debt:'부채총계',borrow:'차입금',land:'토지·건물',years:'업력',emp:'직원 수',age:'대표 나이',sex:'대표 성별',ceoInc:'대표 연소득',share:'대표 지분',kids:'자녀 수',heir:'물려받을 자녀',spouse:'배우자',estate:'개인 부동산',rel:'나와의 관계',decider:'정하는 사람',insure:'지금 든 보험·자문',worry:'대표 고민',style:'대표 성향'};
+var LAB={me:'내 자격·상황',stage:'미팅 단계',form:'형태',ind:'업종',fy:'결산 연도',sales:'연 매출',profit:'당기순이익',equity:'자본총계',retained:'이익잉여금',cash:'현금성자산',loan:'가지급금',debt:'부채총계',borrow:'차입금',land:'토지·건물',years:'업력',emp:'직원 수',age:'대표 나이',sex:'대표 성별',ceoInc:'대표 연소득',share:'대표 지분',kids:'자녀 수',heir:'물려받을 자녀',spouse:'배우자',estate:'개인 부동산',rel:'나와의 관계',decider:'정하는 사람',insure:'지금 든 보험·자문',worry:'대표 고민',style:'대표 성향'};
 var UNIT={sales:'억',profit:'억',equity:'억',retained:'억',cash:'억',loan:'억',debt:'억',borrow:'억',land:'억',ceoInc:'억',estate:'억',share:'%',age:'세',emp:'명',years:'년',kids:'명'};
 var MONEY=['fy','sales','profit','equity','retained','cash','loan','borrow'];
 var Q=[
  {k:'rel',t:'이 대표님과는 어떤 사이세요?',w:'첫 인사와 명분이 달라져요.',o:['기장 거래처','소개받음','처음 만남']},
+ {k:'me',t:'나는 어떤 자격으로 만나요?',w:'첫 5분 내 소개와 명분이 달라져요. 기타에 경력이나 대표님과 사연을 적어도 돼요.',o:['세무사','회계사','노무사','변리사','설계사']},
+ {k:'stage',t:'이번 미팅은 어떤 자리예요?',w:'첫 미팅과 제안 미팅은 준비 자료가 달라요.',o:['첫 미팅','제안 미팅','계약 마무리','계약 뒤 관리·소개']},
  {k:'form',t:'법인인가요, 개인사업자인가요?',o:['법인','개인']},
  {k:'ind',t:'어떤 일을 하는 회사예요?',o:['제조','도소매','건설','병의원','음식·서비스','정보통신','부동산임대','운수·물류']},
  {k:'sales',t:'1년 매출은 대략 얼마예요?',o:[['10억 미만','10억 미만(대략)'],['10~30억','10~30억(대략)'],['30~100억','30~100억(대략)'],['100억 넘음','100억 이상(대략)']]},
@@ -244,7 +258,7 @@ var Q=[
  {k:'emp',t:'직원은 몇 명쯤이에요?',o:[['5명 미만','5명 미만'],['5~20명','5~20명'],['20~50명','20~50명'],['50명 넘음','50명 이상']]},
  {k:'style',t:'대표님은 어떤 분이세요?',w:'말의 빠르기와 깊이를 맞춰요.',o:['숫자·근거를 따짐','결론부터 원함','관계와 정을 중시','조심스럽고 의심 많음']}
 ];
-var MUST=['rel','form','ind','sales','profit','age','kids'];
+var MUST=['rel','stage','form','ind','sales','profit','age','kids'];
 function has(f,k){return f[k]!==undefined&&f[k]!==null&&f[k]!==''}
 function pending(){var f=S.facts;return Q.filter(function(q){return !has(f,q.k)&&!(S.skip||{})[q.k]&&(!q.when||q.when(f))})}
 
@@ -286,9 +300,18 @@ function roomName(r){if(!CINFO)return r;if(r==='team')return '운영진 방';if(
 function unread(r){return CM.filter(function(m){return m.room===r&&m.from!==CINFO.me&&m.t>(CSEEN[r]||0)}).length}
 function chatInit(){if(!PASS)return;api('m_rooms',{}).then(function(r){if(!r||!r.ok)return;CINFO=r;$('stabs').hidden=false;poll();setInterval(function(){if(!document.hidden||Date.now()-(poll.t||0)>60000)poll()},15000)})}
 function poll(){if(!CINFO||poll.busy)return;poll.busy=1;poll.t=Date.now();api('m_poll',{since:CT}).then(function(r){poll.busy=0;if(!r||!r.ok)return;
-  if(r.items&&r.items.length){r.items.forEach(function(m){if(!CM.some(function(x){return x.t===m.t&&x.from===m.from}))CM.push(m)});CT=Math.max(CT,r.items[r.items.length-1].t);if(CR)drawRoom(true)}
+  if(r.items&&r.items.length){var fresh=[];r.items.forEach(function(m){if(!CM.some(function(x){return x.t===m.t&&x.from===m.from})){CM.push(m);fresh.push(m)}});if(poll.first)notify(fresh);poll.first=1;CT=Math.max(CT,r.items[r.items.length-1].t);if(CR)drawRoom(true)}
   chatBadge();if(!$('clist').hidden)renderChat()})}
-function chatBadge(){if(!CINFO)return;var n=0;var rs={};CM.forEach(function(m){rs[m.room]=1});Object.keys(rs).forEach(function(r){if(r!==CR)n+=unread(r)});var d=$('cdot');d.hidden=!n;d.textContent=n>99?'99+':n}
+function chatBadge(){if(!CINFO)return;var n=0;var rs={};CM.forEach(function(m){rs[m.room]=1});Object.keys(rs).forEach(function(r){if(r!==CR||$('chatv').hidden)n+=unread(r)});var d=$('cdot');d.hidden=!n;d.textContent=n>99?'99+':n;
+  var b=$('nbell');if(b)b.hidden=!n;if(b)b.textContent=n>99?'99+':n;document.title=(n?'('+n+') ':'')+'4&7 NEXT 물어보기'}
+/* 12/21 상권 «누가 보내면 알림창으로 뜨고 빨간불, 방마다 카톡처럼 숫자» */
+function notify(ms){ms=ms.filter(function(m){return m.from!==CINFO.me&&!(m.room===CR&&!$('chatv').hidden&&!document.hidden)});if(!ms.length)return;
+  var m=ms[ms.length-1],who=m.name||'지점원',tx=(m.text||(m.share?'업체 자료를 보냈어요':'새 글')).slice(0,80),title=roomName(m.room)+' · '+who;
+  showToastMsg(title,tx,m.room);
+  try{if(window.Notification&&Notification.permission==='granted'&&(document.hidden||!document.hasFocus())){var no=new Notification(title,{body:tx,tag:'iv-'+m.room});no.onclick=function(){window.focus();openRoom(m.room);no.close()}}}catch(e){}}
+function showToastMsg(t,b,room){var el=document.createElement('div');el.className='ntoast';el.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';el.onclick=function(){openRoom(room);showTab('chat');el.remove()};document.body.appendChild(el);setTimeout(function(){el.classList.add('out')},5200);setTimeout(function(){el.remove()},5600)}
+function showTab(v){var b=document.querySelector('.stab[data-v="'+v+'"]');if(b&&!b.classList.contains('on'))b.click()}
+function askNoti(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
 function lastOf(r){var m=null;CM.forEach(function(x){if(x.room===r)m=x});return m}
 function renderChat(){if(!CINFO)return;var h='<h5>방</h5>';
   CINFO.rooms.forEach(function(r){h+=roomBtn(r.id,r.name)});
@@ -297,8 +320,9 @@ function renderChat(){if(!CINFO)return;var h='<h5>방</h5>';
   $('clist').innerHTML=h}
 function roomBtn(id,name,sub){var u=unread(id),l=lastOf(id);return '<button class="croom'+(CR===id?' on':'')+'" data-room="'+esc(id)+'"><span class="nm">'+esc(name)+(sub?' <span class="sb">'+esc(sub)+'</span>':'')+'</span>'+(u?'<span class="dot">'+u+'</span>':l?'<span class="sb">'+tm(l.t)+'</span>':'')+'</button>'}
 function tm(t){var d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?(d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')):((d.getMonth()+1)+'/'+d.getDate())}
+$('nbell').addEventListener('click',function(){$('side').classList.add('open');showTab('chat')});
 $('stabs').addEventListener('click',function(e){var b=e.target.closest('.stab');if(!b)return;var v=b.dataset.v;[].forEach.call(document.querySelectorAll('.stab'),function(x){x.classList.toggle('on',x===b)});
-  var chat=v==='chat';$('list').hidden=chat;$('coH').hidden=chat;$('newBtn').hidden=chat;$('clist').hidden=!chat;if(chat){renderChat();poll()}});
+  var chat=v==='chat';if(chat)askNoti();$('list').hidden=chat;$('coH').hidden=chat;$('newBtn').hidden=chat;$('clist').hidden=!chat;if(chat){renderChat();poll()}});
 $('clist').addEventListener('click',function(e){var b=e.target.closest('.croom');if(!b)return;openRoom(b.dataset.room);$('side').classList.remove('open')});
 function openRoom(r){CR=r;$('home').hidden=true;$('scroll').hidden=true;$('bar').hidden=true;$('chatv').hidden=false;$('ttl').textContent=roomName(r);$('prog').textContent='';drawRoom();renderChat();setTimeout(function(){$('cin').focus()},50)}
 function drawRoom(keep){var box=$('cmsgs'),atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-40;var ms=CM.filter(function(m){return m.room===CR});
@@ -335,32 +359,41 @@ function progress(){var p=pending().filter(function(q){return MUST.indexOf(q.k)>
 function next(){progress();
   if(S.out&&(S.out.script||S.out.deck||S.out.report))return showResults();
   if(S.read&&S.confirm)return confirmCard();
-  if(S.skipAll)return readyCard();
+  if(S.skipAll)return !S.coAsked?coCard():S.lastAsked?readyCard():lastCard();
   var p=pending();
   if(p.length)return askSlot(p[0]);
+  if(!S.coAsked)return coCard();
   if(!S.deep){card('<div class="qn">이 업체만 더 여쭤볼게요</div><h3>마지막 질문을 고르는 중…</h3>');
     return api('deep',{facts:S.facts,notes:S.notes}).then(function(r){S.deep=(r.ok&&r.q)||[];save();next()})}
   var dq=S.deep.filter(function(q){return !S.deepDone[q.key]});
   if(dq.length)return askDeep(dq[0]);
+  if(!S.lastAsked)return lastCard();
   readyCard()}
 function chipOpts(q){return q.o.map(function(o){var lab=Array.isArray(o)?o[0]:o,val=Array.isArray(o)?o[1]:o;return '<button class="chip" data-v="'+esc(val)+'">'+esc(lab)+'</button>'}).join('')}
 function askSlot(q){var n=Q.indexOf(q)+1;
-  var c=card('<div class="qn">'+(MUST.indexOf(q.k)>=0?'꼭 필요해요':'있으면 더 정확해요')+'</div><h3>'+esc(q.t)+'</h3>'+(q.w?'<p class="why">'+esc(q.w)+'</p>':'')+'<div class="chips">'+chipOpts(q)+'<button class="chip skip" data-skip="1">모름 · 건너뛰기</button></div>'+(q.multi?'<div class="row"><button class="btn" data-ok="1">골랐어요</button></div>':'')+'<div class="row allskip"><button class="btn line sm" data-all="1">남은 질문 건너뛰고 바로 만들기</button></div>');
+  var c=card('<div class="qn">'+(MUST.indexOf(q.k)>=0?'꼭 필요해요':'있으면 더 정확해요')+'</div><h3>'+esc(q.t)+'</h3>'+(q.w?'<p class="why">'+esc(q.w)+'</p>':'')+'<div class="chips">'+chipOpts(q)+'<button class="chip skip" data-skip="1">모름 · 건너뛰기</button></div>'+'<div class="other"><input data-oth="1" placeholder="기타: 직접 적기" maxlength="80"><button class="btn line sm" data-othok="1">넣기</button></div>'+(q.multi?'<div class="row"><button class="btn" data-ok="1">골랐어요</button></div>':'')+'<div class="row allskip"><button class="btn line sm" data-all="1">남은 질문 건너뛰고 바로 만들기</button></div>');
   c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     if(b.dataset.all)return skipAll();
+    if(b.dataset.othok){var ov=c.querySelector('[data-oth]').value.trim();if(!ov)return toast('적어 주세요.');S.facts[q.k]=ov;say(esc(LAB[q.k])+': <b>'+esc(ov)+'</b>',true);save();return next()}
     if(b.dataset.skip){S.skip[q.k]=1;say(esc(q.t)+' <b>모름</b>',true);save();return next()}
     if(q.multi&&b.dataset.v){b.classList.toggle('on');return}
     if(q.multi&&b.dataset.ok){var v=[].map.call(c.querySelectorAll('.chip.on'),function(x){return x.textContent});if(!v.length)return toast('하나 이상 골라 주세요.');S.facts[q.k]=v.join(' · ');say(esc(LAB[q.k])+': <b>'+esc(S.facts[q.k])+'</b>',true);save();return next()}
     if(b.dataset.v){S.facts[q.k]=b.dataset.v;say(esc(LAB[q.k])+': <b>'+esc(b.textContent)+'</b>',true);save();next()}})}
-function askDeep(q){var c=card('<div class="qn">이 업체만 더 여쭤볼게요</div><h3>'+esc(q.text)+'</h3>'+(q.why?'<p class="why">'+esc(q.why)+'</p>':'')+'<div class="chips">'+(q.opts||[]).map(function(o){return '<button class="chip" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'<button class="chip skip" data-skip="1">건너뛰기</button></div>'+(q.multi?'<div class="row"><button class="btn" data-ok="1">골랐어요</button></div>':'')+'<div class="row allskip"><button class="btn line sm" data-all="1">남은 질문 건너뛰고 바로 만들기</button></div>');
+function askDeep(q){var c=card('<div class="qn">이 업체만 더 여쭤볼게요</div><h3>'+esc(q.text)+'</h3>'+(q.why?'<p class="why">'+esc(q.why)+'</p>':'')+'<div class="chips">'+(q.opts||[]).map(function(o){return '<button class="chip" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'<button class="chip skip" data-skip="1">건너뛰기</button></div>'+'<div class="other"><input data-oth="1" placeholder="기타: 직접 적기" maxlength="80"><button class="btn line sm" data-othok="1">넣기</button></div>'+(q.multi?'<div class="row"><button class="btn" data-ok="1">골랐어요</button></div>':'')+'<div class="row allskip"><button class="btn line sm" data-all="1">남은 질문 건너뛰고 바로 만들기</button></div>');
   c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     var put=function(v){S.deepDone[q.key]=1;if(v&&v!=='모름'){S.facts.extra=S.facts.extra||{};S.facts.extra[q.text]=v}say(esc(q.text)+' <b>'+esc(v||'넘김')+'</b>',true);save();next()};
     if(b.dataset.all)return skipAll();
+    if(b.dataset.othok){var ov=c.querySelector('[data-oth]').value.trim();if(!ov)return toast('적어 주세요.');return put(ov)}
     if(b.dataset.skip)return put('');
     if(q.multi&&b.dataset.v){b.classList.toggle('on');return}
     if(q.multi&&b.dataset.ok){var v=[].map.call(c.querySelectorAll('.chip.on'),function(x){return x.textContent});return put(v.join(' · '))}
     if(b.dataset.v)put(b.dataset.v)})}
 /* 12/21 상권 «질문을 하다가 건너뛰기 버튼»: 남은 질문을 모두 건너뛰고 바로 만들기 (모르는 칸은 미팅에서 물을 것으로 비움) */
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.oth&&!e.isComposing){e.preventDefault();var b=e.target.parentNode.querySelector('[data-othok]');if(b)b.click()}});
+/* 12/21 상권 «개별적으로 기재할 수 있는 최종 물음: 업체 특이사항이나 본인이 생각하는 방향» */
+function lastCard(){var c=card('<div class="qn">마지막으로</div><h3>업체 특이사항이나 생각하시는 방향이 있으면 적어 주세요</h3><p class="why">예: 대표님이 지난번에 한 말, 회사 사정, 피하고 싶은 이야기, 밀고 싶은 컨셉, 이번 미팅에서 꼭 얻고 싶은 것. 적은 그대로 스크립트와 자료에 반영해요.</p><textarea id="lastTx" rows="4" style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;padding:10px 12px;resize:vertical" maxlength="1500" placeholder="자유롭게 적어 주세요"></textarea><div class="row"><button class="btn" data-ok="1">넣고 만들기</button><button class="btn line" data-no="1">없어요</button></div>');
+  c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var t=b.dataset.ok?$('lastTx').value.trim():'';
+    S.lastAsked=1;if(t){S.notes=(S.notes?S.notes+'\n':'')+'[특이사항·생각하는 방향] '+t;say('특이사항·방향: '+esc(t),true)}else say('특이사항 없음',true);save();next()})}
 function skipAll(){S.skipAll=1;say('남은 질문은 건너뛰고 바로 만들게요.',true);save();next()}
 function fmtV(k,v){return v===undefined||v===null||v===''?'':String(v)}
 function confirmCard(){var f=S.facts,keys=MONEY.filter(function(k){return has(f,k)});['form','ind','emp','years'].forEach(function(k){if(has(f,k))keys.push(k)});
@@ -380,20 +413,62 @@ function readyCard(){var f=S.facts;var miss=MUST.filter(function(k){return !has(
   c.querySelector('[data-go]').onclick=make;var bk=c.querySelector('[data-back]');if(bk)bk.onclick=function(){S.skipAll=0;save();next()}}
 function make(){var items=[['report','업체 진단 보고서'],['script','첫 미팅 스크립트'],['deck','제안 발표 자료']];
   var c=card('<div class="qn">만드는 중</div><h3>잠깐만요, 세 가지를 동시에 만들고 있어요</h3><div class="making">'+items.map(function(x){return '<div class="mk" id="mk_'+x[0]+'"><span class="dot run"></span>'+x[1]+'</div>'}).join('')+'</div>');
-  var body={facts:S.facts,notes:S.notes},left=items.length;
+  var body={facts:S.facts,notes:notesFull()},left=items.length;
   /* 보고서가 먼저 순위를 정하고 스크립트·발표 자료가 그 순위를 따름 */
   var one=function(x){return api(x[0],body).then(function(r){var d=document.querySelector('#mk_'+x[0]+' .dot');
     if(r.ok){S.out[x[0]]=x[0]==='script'?r.text:x[0]==='deck'?r.deck:r.report;if(d)d.className='dot ok'}else{S.out[x[0]+'_err']=r.error;if(d){d.className='dot bad';d.parentNode.insertAdjacentHTML('beforeend',' <span class="done">'+esc(r.error)+'</span>')}}
-    save();if(--left===0){if(S.out.script||S.out.deck||S.out.report){say('세 가지를 만들었어요. 아래에서 확인하세요. 노란 표시는 고객 앞에 내기 전에 한 번 확인할 곳이에요.');showResults()}else{var b=document.createElement('div');b.className='row';b.innerHTML='<button class="btn">다시 만들기</button>';b.firstChild.onclick=make;c.appendChild(b)}}})};
+    save();if(--left===0){if(S.out.script||S.out.deck||S.out.report){verPush();say('세 가지를 만들었어요. 아래에서 확인하세요. 노란 표시는 고객 앞에 내기 전에 한 번 확인할 곳이에요.'+(S.vers&&S.vers.length>1?' 위쪽 안 단추로 앞의 안과 비교할 수 있어요.':''));showResults()}else{var b=document.createElement('div');b.className='row';b.innerHTML='<button class="btn">다시 만들기</button>';b.firstChild.onclick=make;c.appendChild(b)}}})};
   one(items[0]).then(function(){body.rank=rankOf();one(items[1]);one(items[2])})}
 function rankOf(){var r=S.out&&S.out.report;return r&&r.concepts?r.concepts.slice().sort(function(a,b){return a.rank-b.rank}).map(function(x){return x.name}):[]}
 
+
+/* ---------- 12/21 상권 «답 하나씩 바꿔서 다시 돌리기» · «3개 정도» : 안 3개까지 남겨 비교 ---------- */
+function verLabel(){var ch=S.changed;return ch?ch:'처음 안'}
+function verPush(){S.vers=S.vers||[];S.vers.push({label:verLabel(),t:Date.now(),facts:JSON.parse(JSON.stringify(S.facts)),notes:S.notes,out:JSON.parse(JSON.stringify(S.out))});if(S.vers.length>3)S.vers=S.vers.slice(-3);S.vi=S.vers.length-1;S.changed='';save()}
+function verBar(){var v=S.vers||[];if(v.length<2)return '';return '<div class="vers">'+v.map(function(x,i){return '<button class="ver'+(i===S.vi?' on':'')+'" data-i="'+i+'" title="'+esc(x.label)+'">'+(i+1)+'안 · '+esc(x.label.length>16?x.label.slice(0,16)+'…':x.label)+'</button>'}).join('')+'</div>'}
+function verUse(i){var v=(S.vers||[])[i];if(!v)return;S.vi=i;S.facts=JSON.parse(JSON.stringify(v.facts));S.notes=v.notes||'';S.out=JSON.parse(JSON.stringify(v.out));save();showResults()}
+function factEdit(k,p){var old=p.querySelector('.fedit');if(old)old.remove();var q=Q.find(function(x){return x.k===k});var cur=has(S.facts,k)?String(S.facts[k]):'';
+  var d=document.createElement('div');d.className='fedit';
+  d.innerHTML='<div class="qn">'+esc(LAB[k]||k)+' 바꾸기</div>'+(q?'<div class="chips" style="margin-top:6px">'+chipOpts(q)+'<button class="chip" data-v="">모름</button></div>':'')+'<div class="other"><input data-fv="1" value="'+esc(cur)+'" placeholder="'+(q?'기타: 직접 적기':'값 적기')+'" maxlength="80"><button class="btn sm" data-fok="1">이 답으로 다시 만들기</button></div>';
+  p.appendChild(d);
+  d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var v;
+    if(b.dataset.v!==undefined&&!b.dataset.fok)v=b.dataset.v;else if(b.dataset.fok)v=d.querySelector('[data-fv]').value.trim();else return;
+    if(v===cur)return toast('지금 답과 같아요.');
+    S.changed=(LAB[k]||k)+' '+(cur||'모름')+' → '+(v||'모름');
+    if(v==='')delete S.facts[k];else S.facts[k]=v;delete (S.skip||{})[k];
+    say('답 바꿈: '+esc(S.changed)+'. 이 답으로 다시 만들게요.',true);S.out={};save();make()})}
+/* 더 넣어 주시면 정확해지는 자료 (보고서가 고름, 없으면 빈 칸으로 짐작) */
+function moreBox(){var r=S.out&&S.out.report,m=(r&&r.more)||[];
+  if(!m.length){var f=S.facts,g=[];if(!has(f,'retained')&&!has(f,'sales'))g.push({what:'최근 2~3년 재무제표',why:'매출·이익·잉여금 흐름을 숫자로 볼 수 있어요'});if(f.form==='법인'&&!has(f,'share'))g.push({what:'주주명부',why:'지분과 물려줄 몫을 정확히 볼 수 있어요'});if(f.form==='법인')g.push({what:'정관(임원 퇴직금 규정 포함)',why:'퇴직금으로 꺼낼 수 있는 돈의 크기를 확인해요'});if(!has(f,'insure')||/모름/.test(String(f.insure)))g.push({what:'지금 든 보험 목록이나 증권',why:'겹치는 제안을 빼고 빈 곳만 짚어요'});m=g.slice(0,3)}
+  if(!m.length)return '';
+  return '<div class="more"><b>이런 자료를 더 넣어 주시면 더 정확하게 분석하고 좋은 자료를 드릴 수 있어요</b><ul>'+m.slice(0,4).map(function(x){return '<li>'+esc(x.what)+(x.why?' <span class="why" style="display:inline">'+esc(x.why)+'</span>':'')+'</li>'}).join('')+'</ul><button class="btn line sm" data-more="1">자료 더 올리기</button></div>'}
+
+/* ---------- 12/21 상권 «정성적인 부분도: 상호·사업자번호를 알면 공개 자료로» ----------
+   허브의 인터넷 조사(research)를 그대로 씀. 회사 이름은 AI 에 보낼 때 «회사»로 바꿈. */
+function coCard(){var guess=S.coSet&&okName(S.name)?S.name:'';
+  var c=card('<div class="qn">있으면 더 정확해요</div><h3>업체 상호나 사업자번호를 아시면 적어 주세요</h3><p class="why">인터넷에 공개된 회사 소식, 업종 형편, 평판을 찾아 숫자로 못 보는 부분까지 반영해요. 30초쯤 걸리고 그동안 다음 질문을 이어 가요.</p>'+
+   '<div class="other"><input id="coN" placeholder="상호 (예: 한빛정밀)" value="'+esc(guess)+'" maxlength="60"></div><div class="other"><input id="coB" placeholder="사업자번호 (모르면 비워 두세요)" inputmode="numeric" maxlength="12"></div>'+
+   '<div class="row"><button class="btn" data-ok="1">찾아 주세요</button><button class="btn line" data-no="1">모름 · 건너뛰기</button></div>');
+  c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.no){S.coAsked=1;say('상호 모름',true);save();return next()}
+    var co=$('coN').value.trim(),biz=$('coB').value.replace(/\D/g,'');if(co.length<2)return toast('상호를 두 글자 이상 적어 주세요.');if(biz&&biz.length!==10)return toast('사업자번호는 숫자 10자리예요.');
+    S.coAsked=1;S.coQ=co;if(!S.coSet||!okName(S.name)){S.name=co.slice(0,30);S.coSet=1;var i=$('nm');if(i)i.value=S.name}
+    say('상호 '+esc(co)+(biz?' · 사업자번호 넣음':'')+' 로 공개 자료를 찾는 중이에요.',true);save();research(co,biz,S.id);next()})}
+function research(co,biz,sid){api2({action:'research',co:co,biz:biz}).then(function(r){var s=L.find(function(x){return x.id===sid});if(!s)return;
+  if(!r||!r.ok){s.webErr=(r&&r.error)||'찾지 못했어요';persist();if(S&&S.id===sid)toast('공개 자료를 찾지 못했어요. 숫자와 답만으로 만들게요.');return}
+  var t=String(r.text||'');[co,co.replace(/\(주\)|㈜|주식회사/g,'').trim()].forEach(function(nm){if(nm&&nm.length>=2)t=t.split(nm).join('회사')});
+  s.web=mask(t).slice(0,2500);s.webSrc=(r.sources||[]).slice(0,5);persist();syncPut(s);
+  if(S&&S.id===sid){var first=s.web.replace(/[#*>]/g,'').split(/\n+/).filter(function(x){return x.trim().length>8}).slice(0,2).join(' ');say('공개 자료를 찾았어요. '+esc(first.slice(0,160))+'… 이 내용도 반영해요.')}})}
+function notesFull(){var n=S.notes||'';if(S.web)n+=(n?'\n':'')+'[인터넷 공개 정보 요약, 확인 안 된 것은 참고만]\n'+S.web;return n}
+/* 결과 뒤 다음 단계: 롤플레이 연습 · 상품 확인 · 지점원에게 보내기 */
+var HUB='https://xdrygv1-lab.github.io/4and7-next-hub/';
+function nextSteps(){return '<div class="more" style="background:var(--card)"><b>다음 단계</b><div class="row" style="margin-top:8px"><a class="btn line sm" target="_blank" rel="noopener" href="'+HUB+'#tool-rplive">이 스크립트로 롤플레이 연습</a><a class="btn line sm" target="_blank" rel="noopener" href="'+HUB+'#tool-rp">글로 연습하고 채점받기</a><a class="btn line sm" target="_blank" rel="noopener" href="'+HUB+'#learn-prod">상품 비교 보기</a><a class="btn line sm" target="_blank" rel="noopener" href="'+HUB+'#tool-uw">재정심사 계산기</a></div><p class="why" style="margin:6px 0 0">롤플레이는 노트북 크롬에서 이어폰을 끼고 해요. 스크립트 «글 복사»를 눌러 두면 연습 화면에 붙여 넣을 수 있어요.</p></div>'}
 /* ---------- 검수: 금지어 + 근거 없는 숫자 ---------- */
 var BAN=['경영인정기','경정기','종신','연금보험','달러보험','달러 보험','변액','저축성','사내근로복지기금','사근복','직무발명','유상감자','이익소각','상속감자'];var PROMISE=['확정 수익','수익 확정','확정적으로','무조건','원금 보장','원금보장','반드시 절세','보장해 드','수익 보장','100% 절세'];
 var PUBLIC=['49.5','50','45','40','38','35','24','15','6','10','20','30','1','2','3','4','5','7','8','12','100'];
 function knownNums(){var s=JSON.stringify(S.facts),m=s.match(/\d+(?:\.\d+)?/g)||[];return m.concat(PUBLIC)}
 function lintText(t,isScript){var body=t;if(isScript){var i=t.indexOf('다음 미팅 준비 메모');if(i>0)body=t.slice(0,i)}body=body.split('약속 확정').join('약속')
-  var ban=(isScript==='report'?[]:BAN).concat(PROMISE).filter(function(w){return body.indexOf(w)>=0});
+  var ban=(isScript==='report'||/제안|계약/.test(String(S.facts.stage||''))?[]:BAN).concat(PROMISE).filter(function(w){return body.indexOf(w)>=0});
   var kn=knownNums(),odd=[];(body.match(/\d[\d,]*(?:\.\d+)?\s?(?:억|만 ?원|원|%)/g)||[]).forEach(function(x){var n=x.replace(/[^\d.]/g,'');if(kn.indexOf(n)<0&&odd.indexOf(x)<0)odd.push(x)});
   return {ban:ban,odd:odd}}
 function markOdd(h,lt){lt.odd.forEach(function(x){h=h.split(esc(x)).join('<mark class="chk" title="받은 숫자에 없어요. 확인하세요">'+esc(x)+'</mark>')});lt.ban.forEach(function(w){h=h.split(esc(w)).join('<mark class="chk" title="첫 미팅에서 쓰지 않는 말">'+esc(w)+'</mark>')});return h}
@@ -406,17 +481,21 @@ function md(t){var L2=String(t||'').split('\n'),h='',inl=false;var il=function(s
     if((m=l.match(/^###\s+(.*)/)))h+='<h3>'+il(m[1])+'</h3>';else if((m=l.match(/^##\s+(.*)/)))h+='<h2>'+il(m[1])+'</h2>';else if((m=l.match(/^#\s+(.*)/)))h+='<h2>'+il(m[1])+'</h2>';else if(l.trim())h+='<p>'+il(l)+'</p>'});
   if(inl)h+='</ul>';return h}
 function showResults(){clearCards();var o=S.out;progress();
-  var c=card('<div class="qn">결과</div><h3>'+esc(S.name)+' 준비 자료</h3><div class="tabs"><button class="tab on" data-t="report">업체 진단 보고서</button><button class="tab" data-t="script">첫 미팅 스크립트</button><button class="tab" data-t="deck">제안 발표 자료</button><button class="tab" data-t="facts">받은 정보</button></div><div class="pane" id="pane"></div><div class="row"><button class="btn line" id="redo">숫자 고치고 다시 만들기</button><button class="btn" id="shareBtn">지점원에게 보내기</button></div>');
+  var c=card('<div class="qn">결과</div><h3>'+esc(S.name)+' 준비 자료</h3>'+verBar()+moreBox()+'<div class="tabs"><button class="tab on" data-t="report">업체 진단 보고서</button><button class="tab" data-t="script">첫 미팅 스크립트</button><button class="tab" data-t="deck">제안 발표 자료</button><button class="tab" data-t="facts">받은 정보</button></div><div class="pane" id="pane"></div><div class="row"><button class="btn line" id="redo">숫자 고치고 다시 만들기</button><button class="btn" id="shareBtn">지점원에게 보내기</button></div>'+nextSteps());
   var tabs=c.querySelectorAll('.tab');[].forEach.call(tabs,function(t){t.onclick=function(){[].forEach.call(tabs,function(x){x.classList.toggle('on',x===t)});pane(t.dataset.t)}});
-  $('redo').onclick=function(){S.out={};S.confirm=true;save();next()};$('shareBtn').onclick=function(){sharePick(c)};pane('report')}
+  $('redo').onclick=function(){S.out={};S.confirm=true;S.changed='숫자 고침';save();next()};$('shareBtn').onclick=function(){sharePick(c)};
+  [].forEach.call(c.querySelectorAll('.ver'),function(v){v.onclick=function(){verUse(+v.dataset.i)}});
+  var mb=c.querySelector('[data-more]');if(mb)mb.onclick=function(){$('file').click()};
+  pane(S.paneT||'report');if(S.paneT){[].forEach.call(tabs,function(x){x.classList.toggle('on',x.dataset.t===S.paneT)})}S.paneT=''}
 function errOr(k,fn){var o=S.out;if(o[k])return fn(o[k]);return '<div class="lint no">'+esc(o[k+'_err']||'아직 없어요.')+'</div><div class="row"><button class="btn" data-remake="'+k+'">이것만 다시 만들기</button></div>'}
 function pane(t){var p=$('pane'),o=S.out;
   if(t==='script')p.innerHTML=errOr('script',function(x){var lt=lintText(x,true);return lintBox(lt)+'<div class="doc">'+markOdd(md(x),lt)+'</div><div class="row"><button class="btn line" data-copy="1">글 복사</button><button class="btn line" data-dl="script">파일로 받기</button></div>'});
   else if(t==='report')p.innerHTML=errOr('report',function(r){var txt=JSON.stringify(r),lt=lintText(txt,'report');return lintBox(lt)+markOdd(repHtml(r),lt)+'<div class="row"><button class="btn line" data-dl="report">파일로 받기</button></div>'});
   else if(t==='deck')p.innerHTML=errOr('deck',function(d){if(!d.S)return '<div class="lint no">예전 꼴로 만든 자료예요. 유상연 지점장님 짜임으로 다시 만들어 주세요.</div><div class="row"><button class="btn" data-remake="deck">발표 자료 다시 만들기</button></div>';
     var lt=lintText(JSON.stringify(d.S),false);return lintBox(lt)+(lt.odd.length||lt.ban.length?'<div class="doubt">확인할 곳: '+lt.ban.concat(lt.odd).map(esc).join(', ')+'</div>':'')+'<div class="yuwrap"><iframe id="yuf" title="제안 발표 자료"></iframe></div><div class="ctrl"><span class="n">화면을 누르거나 → 키로 넘겨요. N 발표 메모</span><button class="btn line" id="yfs">크게 보기</button><button class="btn line" id="ypt">PPT로 받기</button><button class="btn" data-dl="deck">발표 파일 받기</button></div><p class="why" id="ppMsg"></p>'});
-  else p.innerHTML='<div class="tags">'+Object.keys(S.facts).filter(function(k){return k!=='extra'}).map(function(k){return '<span class="tag">'+esc(LAB[k]||k)+' '+esc(S.facts[k])+'</span>'}).join('')+Object.keys(S.facts.extra||{}).map(function(k){return '<span class="tag">'+esc(k)+' '+esc(S.facts.extra[k])+'</span>'}).join('')+'</div>'+(S.notes?'<p class="why" style="margin-top:10px">적은 이야기: '+esc(S.notes)+'</p>':'');
+  else p.innerHTML='<p class="why">답 하나를 눌러 바꾸고 다시 만들면 새 안이 생겨요. 안은 3개까지 남아 비교할 수 있어요.</p><div class="tags">'+Object.keys(LAB).filter(function(k){return has(S.facts,k)||Q.some(function(q){return q.k===k})}).map(function(k){return '<span class="tag ed" data-fk="'+k+'">'+esc(LAB[k]||k)+' '+(has(S.facts,k)?esc(S.facts[k])+(UNIT[k]&&/\d$/.test(String(S.facts[k]))?UNIT[k]:''):'<i>모름</i>')+'</span>'}).join('')+Object.keys(S.facts.extra||{}).map(function(k){return '<span class="tag">'+esc(k)+' '+esc(S.facts.extra[k])+'</span>'}).join('')+'</div>'+(S.notes?'<p class="why" style="margin-top:10px">적은 이야기: '+esc(S.notes)+'</p>':'')+(S.web?'<details style="margin-top:8px"><summary class="why">인터넷 공개 자료 (반영함)</summary><div class="why" style="white-space:pre-wrap">'+esc(S.web)+'</div>'+(S.webSrc||[]).map(function(x){return '<div><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title||x.url)+'</a></div>'}).join('')+'</details>':'');
   if(t==='deck'&&o.deck&&o.deck.S)yuShow();
+  if(t==='facts')[].forEach.call(p.querySelectorAll('[data-fk]'),function(x){x.onclick=function(){factEdit(x.dataset.fk,p)}});
   p.onclick=function(e){var b=e.target.closest('button');if(!b)return;
     if(b.dataset.copy){var tx=o.script;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('복사했어요.')},function(){toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요.')})}
     if(b.dataset.dl)download(b.dataset.dl);

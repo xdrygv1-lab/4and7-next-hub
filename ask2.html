@@ -545,6 +545,47 @@ var showResults_0=showResults;showResults=function(){showResults_0();premDot()};
 (function(){var st=document.createElement('style');st.textContent='.pwarn{background:#fde8e8;border:2px solid #d92d20;color:#8a1c12;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14.5px;line-height:1.6}.preq{color:#d92d20;font-weight:700}.preq em{font-style:normal;font-size:12px;background:#d92d20;color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px}.preq input{border:2px solid #d92d20!important;background:#fff6f5}.tab.tred{color:#d92d20}.tab.tred:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#d92d20;margin-left:5px;vertical-align:middle}';document.head.appendChild(st)})();/* 나중에 만든 스크립트 · 발표 자료도 지금 안에 같이 남김 */
 var save_0=save;save=function(){if(S&&S.vers&&S.vid&&S.out&&S.out.one){var i=verFind(S.vid),v=S.vers[i];if(v&&v.out&&v.pick===(S.pick||'')){v.payY=S.payY||v.payY;['one','script','deck','script_err','deck_err'].forEach(function(k){if(S.out[k]!==undefined)v.out[k]=S.out[k];else delete v.out[k]})}}save_0()};
 
+/* ---------- 12/22 상권 «안 누르면 밑으로 내려가지 말고 내용만» ---------- */
+var verUse_k=verUse;verUse=function(i){var sc=$('scroll'),c=document.querySelector('.qcard.live'),y=sc.scrollTop,top=c?c.getBoundingClientRect().top:0;verUse_k(i);setTimeout(function(){var c2=document.querySelector('.qcard.live');if(c&&c2&&c.querySelector('.vers'))sc.scrollTop=y+(c2.getBoundingClientRect().top-top);else if(c2)c2.scrollIntoView({block:'start'})},40)};
+
+/* ---------- 12/22 상권 «누르면 다른 탭을 보고 있어도 무조건 돌아가게» ---------- */
+var BUSY={};function busyK(s,k){return s.id+':'+k}
+var errOr_0=errOr;errOr=function(k,fn){if(S&&BUSY[busyK(S,k)])return '<div class="lint">만드는 중이에요. 다른 탭이나 다른 업체를 봐도 계속 만들어요. 다 되면 알려 드릴게요.</div>';return errOr_0(k,fn)};
+function runMake(k){var s0=S,key=busyK(s0,k);if(BUSY[key])return toast('이미 만드는 중이에요.');BUSY[key]=1;pane(k);
+  api(k,{facts:s0.facts,notes:(function(){var a=S;S=s0;var n=notesFull();S=a;return n})(),rank:(function(){var a=S;S=s0;var r=rankOf();S=a;return r})()}).then(function(r){delete BUSY[key];
+    if(r.ok&&k==='script'&&String(r.text||'').trim().length<300)r={ok:false,error:'스크립트가 비어서 왔어요. 다시 만들기를 눌러 주세요.'};
+    if(r.ok){s0.out[k]=k==='script'?r.text:k==='deck'?r.deck:r.report;delete s0.out[k+'_err']}else s0.out[k+'_err']=r.error;saveFor(s0);
+    var nm={script:'스크립트',deck:'발표 자료',report:'진단'}[k]||'자료';
+    if(S===s0){var on=document.querySelector('.tab.on');if(on&&on.dataset.t===k)pane(k);else{var tb=document.querySelector('.tab[data-t="'+k+'"]');if(tb)tb.classList.add('tnew')}toast(nm+(r.ok?' 준비됐어요.':' 만들기가 안 됐어요. 다시 눌러 주세요.'))}
+    else toast(s0.name+' '+nm+(r.ok?' 준비됐어요. 목록에서 열어 보세요.':' 만들기가 안 됐어요.'))})}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-remake]');if(!b||!S)return;e.stopPropagation();e.preventDefault();runMake(b.dataset.remake)},true);
+document.addEventListener('click',function(e){var t=e.target.closest('.tab');if(t)t.classList.remove('tnew')});
+function autoRest(s0){var a=S;S=s0;['script','deck'].forEach(function(k){runMake(k)});S=a}
+
+/* ---------- 12/22 상권 «3번 슬라이드 순이익 2억으로», «몇 번 슬라이드 글이 많아» 같은 말로 고치기 ---------- */
+function slideMap(){var d=S.out.deck;if(!d||!d.S)return [];var D;try{D=yuData(d)}catch(e){D={S:d.S}}var L2=[];try{L2=yuSlides(D)}catch(e){L2=D.S.map(function(x,i){return {i:i,k:x.type,t:(x.h||[]).join(' ')}})}
+  return L2.map(function(x,n){var ai=(typeof x.i==='number'&&D.S[x.i])?d.S.indexOf(d.S.filter(function(y){return JSON.stringify(y.h)===JSON.stringify(D.S[x.i].h)&&String(y.label||'')===String(D.S[x.i].label||'')})[0]):-1;return {n:n+1,kind:x.k,title:String(x.t||x.lead||'').replace(/<[^>]+>/g,''),ai:ai}})}
+function editBox(k){return '<div class="ebox"><b>말로 고쳐 달라고 하세요</b><textarea id="eTx" rows="2" placeholder="'+(k==='deck'?'예: 3번 슬라이드 순이익을 2억으로 바꿔 줘 / 5번 슬라이드 글이 많아 / 전체를 더 설득력 있게':'예: 소개 부탁 부분을 더 짧게 / 반론 대응을 하나 더 / 말투를 더 편하게')+'" maxlength="400"></textarea><div class="row"><button class="btn" data-edit="'+k+'">이대로 고치기</button></div></div>'}
+var pane_e=pane;pane=function(t){if(S&&BUSY[busyK(S,t)]){var pp=$('pane');if(pp){pp.innerHTML='<div class="lint">'+(t==='deck'||t==='script'?'만들거나 고치는 중이에요.':'만드는 중이에요.')+' 다른 탭이나 다른 업체를 봐도 계속해요. 다 되면 알려 드릴게요.</div>';pp.onclick=null}return}pane_e(t);if((t==='deck'||t==='script')&&S&&S.out&&S.out[t]&&!BUSY[busyK(S,t)]){var p=$('pane');p.insertAdjacentHTML('beforeend',editBox(t))}};
+function runEdit(k,req){req=String(req||'').trim();if(!req)return toast('고칠 내용을 적어 주세요.');var s0=S,key=busyK(s0,k);if(BUSY[key])return toast('이미 고치는 중이에요.');if(!s0.out[k])return toast((k==='deck'?'발표 자료':'스크립트')+'를 먼저 만들어 주세요.');
+  BUSY[key]=1;say(esc(req),true);var body={facts:s0.facts,req:mask(req)};if(k==='deck'){body.deck=s0.out.deck;body.map=slideMap()}else body.text=s0.out.script;
+  if(S===s0){S.paneT=k;showResults()}
+  api(k==='deck'?'deckedit':'scriptedit',body).then(function(r){delete BUSY[key];
+    if(!r.ok){if(S===s0){say(esc(r.error||'고치지 못했어요. 다시 말해 주세요.'));S.paneT=k;showResults()}else toast(s0.name+' 고치기가 안 됐어요.');return}
+    var a=S;S=s0;var fc=r.facts||{},ch=[];Object.keys(fc).forEach(function(x){if(LAB[x]&&fc[x]!==null&&fc[x]!==''&&String(S.facts[x])!==String(fc[x])){ch.push(LAB[x]+' '+(S.facts[x]||'모름')+' → '+fc[x]);S.facts[x]=fc[x]}});
+    if(k==='deck')S.out.deck=Object.assign({},S.out.deck,{S:r.deck.S});else S.out.script=r.text;
+    S.changed='고침: '+req.slice(0,18);verPush();say('고쳤어요. '+esc(String(r.reply||'').replace(/([^.!?])$/,'$1.'))+(ch.length?' 바뀐 숫자: '+esc(ch.join(', '))+'. 숫자 장과 계산기도 이 숫자로 바뀌어요.':''));S=a;
+    if(S===s0){S.paneT=k;showResults()}else toast(s0.name+' 고친 안이 준비됐어요.')})}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-edit]');if(!b||!S)return;runEdit(b.dataset.edit,($('eTx')||{}).value)});
+/* 대화창에 쳐도 결과가 있으면 고치기 요청으로 알아들음 */
+var sendText_0=sendText;sendText=function(t,fromHome){var x=String(t||'').trim();if(S&&S.out&&x){var on=document.querySelector('.tab.on'),tab=on&&on.dataset.t;
+    var isEdit=/(고쳐|바꿔|줄여|늘려|빼\s*줘|넣어\s*줘|다듬|고도화|수정|많아|길어|짧게|쉽게|더\s*\S+하게)/.test(x);
+    var k=/(슬라이드|장\b|\d+\s*장|발표|자료)/.test(x)?'deck':/(스크립트|대본|멘트)/.test(x)?'script':(tab==='deck'||tab==='script')?tab:'';
+    if(isEdit&&k&&S.out[k])return runEdit(k,x)}
+  return sendText_0(t,fromHome)};
+(function(){var st=document.createElement('style');st.textContent='.ebox{margin-top:14px;border:2px solid var(--acc,#2f5bff);border-radius:14px;padding:12px 14px;background:var(--acc2,#eef2ff)}.ebox b{display:block;margin-bottom:6px}.ebox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);resize:vertical}.tab.tnew:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-left:5px;vertical-align:middle}'+
+ '.more{border:2px solid #f59e0b!important;background:#fff7e6!important;color:#3d2a00;box-shadow:0 4px 14px rgba(245,158,11,.18)}.more>b{display:block;font-size:16px;color:#9a5b00;margin-bottom:2px}.more>b:before{content:"더 좋아지는 방법";display:block;font-size:12px;font-weight:800;color:#fff;background:#f59e0b;border-radius:6px;padding:2px 8px;width:max-content;margin-bottom:6px}.more li{font-weight:700;color:#3d2a00}.more li .why{font-weight:400;color:#6b5a33!important}.more [data-more]{background:#f59e0b!important;color:#fff!important;border-color:#f59e0b!important;font-weight:800}';document.head.appendChild(st)})();
+
 
 
 /* ---------- 12/21 상권 «답 하나씩 바꿔서 다시 돌리기» · «3개 정도» : 안 3개까지 남겨 비교 ---------- */

@@ -486,6 +486,41 @@ function pane2(t,p){var o=S.out;
   var upd=function(){var a=$('pNeed').value.trim(),b=$('pAff').value.trim().replace(/,/g,'');if(a)f.need=a;else delete f.need;if(b)f.afford=b;else delete f.afford;S.payY=+$('pY').value;save();pane2('prem',p)};
   $('pNeed').onchange=upd;$('pAff').onchange=upd;$('pY').onchange=upd;p.onclick=null}
 
+/* ---------- 12/22 상권 «정리했던 것 다시 볼 수 있게» · «여러 버전 저장하고 비교» ---------- */
+var VMAX=6;
+function verPush_2(){S.vers=S.vers||[];var n=(S.vn||0)+1;S.vn=n;var v={id:'v'+Date.now().toString(36),n:n,label:verLabel(),pick:S.pick||'',t:Date.now(),facts:JSON.parse(JSON.stringify(S.facts)),notes:S.notes,out:JSON.parse(JSON.stringify(S.out))};
+  S.vers.push(v);if(S.vers.length>VMAX)S.vers=S.vers.slice(-VMAX);S.vi=S.vers.length-1;S.changed='';
+  say('<b>'+n+'안을 저장했어요.</b> '+esc(v.pick?'컨셉 '+v.pick:v.label)+'<div class="row" style="margin-top:6px"><button class="btn line sm vchip" data-vid="'+v.id+'">'+n+'안 다시 보기</button>'+(S.vers.length>1?'<button class="btn line sm vcmp">안 나란히 비교</button>':'')+'</div>');save()}
+function verFind(id){var a=S.vers||[];for(var i=0;i<a.length;i++)if(a[i].id===id)return i;return -1}
+function verUse_2(i){var v=(S.vers||[])[i];if(!v)return toast('이 안은 오래돼서 지워졌어요. 안은 '+VMAX+'개까지 남아요.');S.vi=i;S.facts=JSON.parse(JSON.stringify(v.facts));S.notes=v.notes||'';S.out=JSON.parse(JSON.stringify(v.out));S.pick=v.pick||'';save();showResults()}
+function verBar_2(){var v=S.vers||[];if(!v.length)return '';return '<div class="vers">'+v.map(function(x,i){var nm=(x.n||i+1)+'안 · '+(x.pick||x.label);return '<button class="ver'+(i===S.vi?' on':'')+'" data-i="'+i+'" title="'+esc(nm)+'">'+esc(nm.length>18?nm.slice(0,18)+'…':nm)+'</button>'}).join('')+(v.length>1?'<button class="vcmp vbtn">나란히 비교</button>':'')+'</div>'}
+function verCompare(){var v=S.vers||[];if(v.length<2)return toast('안이 두 개 넘게 있어야 비교할 수 있어요.');
+  var keys=[];v.forEach(function(x){Object.keys(x.facts||{}).forEach(function(k){if(LAB[k]&&keys.indexOf(k)<0)keys.push(k)})});
+  var diff=keys.filter(function(k){var s=v.map(function(x){return String((x.facts||{})[k]||'')});return s.some(function(y){return y!==s[0]})});
+  var row=function(h,f){return '<tr><th>'+h+'</th>'+v.map(function(x){return '<td>'+f(x)+'</td>'}).join('')+'</tr>'};
+  var one=function(x){var c=(x.out.one&&x.out.one.client)||{};return c};
+  var c=card('<div class="qn">안 비교</div><h3>저장한 안을 나란히 봐요</h3><p class="why">바뀐 답만 보여 줘요. 마음에 드는 안의 «이 안 열기»를 누르면 그 안으로 돌아가요.</p><div class="cmpw"><table class="cmp">'+
+    row('',function(x){return '<b>'+(x.n||'')+'안</b><br><span class="done">'+esc(x.label)+'</span>'})+
+    diff.map(function(k){return row(esc(LAB[k]),function(x){var y=(x.facts||{})[k];return y===undefined||y===''?'<span class="done">모름</span>':esc(y)+(UNIT[k]&&/\d$/.test(String(y))?UNIT[k]:'')})}).join('')+
+    row('고른 컨셉',function(x){return esc(x.pick||(x.out.report&&x.out.report.concepts&&x.out.report.concepts[0]&&x.out.report.concepts[0].name)||'')})+
+    row('진단 한 줄',function(x){return esc((x.out.report&&x.out.report.headline)||'')})+
+    row('우선 과제',function(x){return esc(one(x).task||'')})+
+    row('보낼 문자',function(x){return esc(String((x.out.one&&x.out.one.sms)||'').slice(0,90))})+
+    row('만든 것',function(x){return ['one','script','deck'].filter(function(k){return x.out[k]}).map(function(k){return {one:'한 장',script:'스크립트',deck:'발표 자료'}[k]}).join(', ')||'진단만'})+
+    row('',function(x){return '<button class="btn sm vchip" data-vid="'+x.id+'">이 안 열기</button>'})+
+    '</table></div><div class="row"><button class="btn line" data-back="1">지금 안으로 돌아가기</button></div>');
+  c.querySelector('[data-back]').onclick=function(){next()}}
+document.addEventListener('click',function(e){var b=e.target.closest('.vchip,.vcmp');if(!b||!S)return;
+  if(b.classList.contains('vcmp'))return verCompare();var i=verFind(b.dataset.vid);verUse(i)});
+/* 서버 저장 크기 넘지 않게: 오래된 안의 발표 자료부터 덜어 냄 */
+function slim_2(s){var c=JSON.parse(JSON.stringify(s)),z=function(){return JSON.stringify(c).length>44000};
+  if(z())c.msgs=c.msgs.slice(-20);var vs=c.vers||[];
+  for(var i=0;i<vs.length-1&&z();i++){delete vs[i].out.deck}for(i=0;i<vs.length-1&&z();i++){delete vs[i].out.script}
+  if(z())c.msgs=c.msgs.slice(-6);return c}
+(function(){var st=document.createElement('style');st.textContent='.vbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.cmpw{overflow-x:auto;margin-top:10px}.cmp{border-collapse:collapse;font-size:13.5px;min-width:100%}.cmp th,.cmp td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left;min-width:150px}.cmp th{white-space:nowrap;min-width:84px;background:var(--bg)}';document.head.appendChild(st)})();
+/* 원래 함수가 뒤에 있어 선언이 이기므로, 실행 때 바꿔 끼움 */
+verPush=verPush_2;verUse=verUse_2;verBar=verBar_2;slim=slim_2;
+
 
 
 /* ---------- 12/21 상권 «답 하나씩 바꿔서 다시 돌리기» · «3개 정도» : 안 3개까지 남겨 비교 ---------- */

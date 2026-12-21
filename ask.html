@@ -27,6 +27,32 @@ button{font:inherit;cursor:pointer}
 .item .x{opacity:0;border:0;background:none;color:var(--sub);padding:0 2px}
 .item:hover .x{opacity:1}
 .side .foot{font-size:12px;color:var(--sub);padding:10px 8px 0;border-top:1px solid var(--line);margin-top:8px}
+
+/* 12/21 메신저 */
+.stabs{display:flex;gap:4px;margin:14px 2px 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.stab{flex:1;border:0;background:transparent;color:var(--sub);border-radius:9px;padding:7px 0;font-weight:600;font-size:14px;position:relative}
+.stab.on{background:var(--acc2);color:var(--acc)}
+.dot{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;padding:0 5px;margin-left:4px;vertical-align:1px}
+.clist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.clist h5{margin:12px 8px 4px;font-size:12px;color:var(--sub);font-weight:600}
+.croom{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--ink);text-align:left;padding:9px 10px;border-radius:10px}
+.croom:hover,.croom.on{background:var(--card)}
+.croom .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.croom .sb{font-size:11px;color:var(--sub)}
+.chatv{flex:1;display:flex;flex-direction:column;min-height:0}
+.cmsgs{flex:1;overflow:auto;padding:16px max(16px,env(safe-area-inset-left)) 20px;display:flex;flex-direction:column;gap:10px}
+.cm{max-width:min(560px,85%);display:flex;flex-direction:column;gap:3px}
+.cm .who{font-size:12px;color:var(--sub)}
+.cm .tx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;white-space:pre-wrap;word-break:break-word}
+.cm.me{align-self:flex-end;align-items:flex-end}
+.cm.me .tx{background:var(--acc2);border-color:transparent}
+.cm .att{border:1px solid var(--acc);background:var(--card);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.cm .att b{color:var(--acc)}
+.cm .att .row{margin:0}
+.cbar{padding:10px max(16px,env(safe-area-inset-left));border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end}
+.cbar textarea{flex:1;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;padding:10px 12px;resize:none;max-height:140px}
+.cempty{color:var(--sub);font-size:14px;text-align:center;margin:auto}
+.pick{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
 /* 본문 */
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:52px}
@@ -139,8 +165,10 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
 <div class="app">
   <aside class="side" id="side">
     <button class="new" id="newBtn">＋ 새 업체</button>
-    <h4>내 업체</h4>
+    <div class="stabs" id="stabs" hidden><button class="stab on" data-v="co">업체</button><button class="stab" data-v="chat">대화<span class="dot" id="cdot" hidden></span></button></div>
+    <h4 id="coH">내 업체</h4>
     <div class="list" id="list"></div>
+    <div class="clist" id="clist" hidden></div>
     <div class="foot" id="who">이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.</div>
   </aside>
   <main class="main">
@@ -156,6 +184,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
       <div class="hints"><button class="hint" data-f="1">재무제표 올리기</button><button class="hint" data-t="법인, 업종 제조, 매출 30억, 순이익 3억, 대표 55세 남, 자녀 2명">예시로 해 보기</button><button class="hint" data-t="">글로만 시작하기</button></div>
       <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 만든 결과는 내 아이디 목록에 저절로 저장되고 어느 기기에서나 보여요. 목록 이름은 재무제표 상호로 정해지고, 목록의 ✎ 나 위쪽 이름을 눌러 바꿀 수 있어요.</div>
     </div>
+    <div class="chatv" id="chatv" hidden><div class="cmsgs" id="cmsgs"></div><div class="cbar"><textarea id="cin" rows="1" placeholder="글을 적고 엔터. 줄바꿈은 쉬프트 엔터"></textarea><button class="btn" id="csend">보내기</button></div></div>
     <div class="scroll" id="scroll" hidden><div class="wrap" id="thread"></div></div>
     <div class="bar" id="bar" hidden>
       <div class="bigbox">
@@ -230,7 +259,7 @@ function renameItem(id,el){var s=L.find(function(x){return x.id===id});if(!s||!e
 function okName(x){x=String(x||'').replace(/[\s,.·_\-()]+/g,' ').trim();return (x.match(/[가-힣A-Za-z]/g)||[]).length>=2&&!/^(년|월|일|제?\s*\d*\s*기)(\s|$)/.test(x)}
 $('newBtn').onclick=function(){S=null;showHome();renderList();$('side').classList.remove('open')};
 $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
-function showHome(){$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
+function showHome(){$('chatv').hidden=true;CR='';$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
 function newSession(name){S={id:'s'+Date.now().toString(36),nameAuto:true,name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:null,deepDone:{},out:{}};L.push(S);save();return S}
 function save(){if(!S)return;S.t=Date.now();persist();renderList();syncPut(S)}
 /* 12/21 상권 고름 «아이디면 서버에도»: 아이디로 들어온 기기는 업체 분석 저장(saves)에 같이 넣어 어느 기기에서나 같은 목록 */
@@ -241,10 +270,59 @@ function syncDel(id){if(PASS)api2({action:'saves',sub:'del',co:'물어보기 '+i
 function syncPull(){if(!PASS)return;api2({action:'saves',sub:'list'}).then(function(r){if(!r||!r.ok||!r.items)return;var its=r.items.filter(function(x){return x.co.indexOf('물어보기 ')===0}).slice(0,30);
   its.forEach(function(x){api2({action:'saves',sub:'get',co:x.co}).then(function(g){var v=g&&g.ok&&g.data&&g.data.s;if(!v||!v.id)return;var i=L.findIndex(function(y){return y.id===v.id});
     if(i<0)L.push(v);else if((v.t||0)>(L[i].t||0)&&!(S&&S.id===v.id))L[i]=v;else return;persist();renderList()})})})}
-function open(id){S=L.find(function(x){return x.id===id});if(!S)return showHome();$('home').hidden=true;$('scroll').hidden=false;$('bar').hidden=false;
+function open(id){S=L.find(function(x){return x.id===id});if(!S)return showHome();$('chatv').hidden=true;CR='';$('home').hidden=true;$('scroll').hidden=false;$('bar').hidden=false;
   $('ttl').innerHTML='<input id="nm" value="'+esc(S.name)+'" aria-label="업체 이름" title="눌러서 이름 바꾸기">';$('nm').onchange=function(){S.name=this.value.trim()||S.name;S.nameAuto=false;save()};
   $('thread').innerHTML='';S.msgs.forEach(function(m){drawMsg(m)});renderList();next()}
 
+
+/* ---------- 12/21 상권 «지점원들끼리 메신저» (운영진 방·지점 방·일대일·업체 보내기와 댓글) ----------
+   서버 msg.gs. 휴대폰 울림은 없고 열어 두면 15초마다 새 글을 가져온다. */
+var CM=[],CT=0,CR='',CINFO=null,CSEEN=(function(){try{return JSON.parse(localStorage.getItem('iv_cseen_'+(ME||'me'))||'{}')}catch(e){return {}}})();
+function cseenSave(){try{localStorage.setItem('iv_cseen_'+(ME||'me'),JSON.stringify(CSEEN))}catch(e){}}
+function dmId(pid){return 'dm:'+[CINFO.me,pid].sort().join('|')}
+function roomName(r){if(!CINFO)return r;if(r==='team')return '운영진 방';if(r.indexOf('br:')===0)return r.slice(3)+' 방';
+  if(r.indexOf('dm:')===0){var o=r.slice(3).split('|').filter(function(x){return x!==CINFO.me})[0];var p=(CINFO.people||[]).find(function(x){return x.id===o});return p?p.name:o}
+  if(r.indexOf('co:')===0){var a=CM.find(function(m){return m.att&&m.att.share===r.slice(3)});return (a?a.att.name:'업체')+' 댓글'}return r}
+function unread(r){return CM.filter(function(m){return m.room===r&&m.from!==CINFO.me&&m.t>(CSEEN[r]||0)}).length}
+function chatInit(){if(!PASS)return;api('m_rooms',{}).then(function(r){if(!r||!r.ok)return;CINFO=r;$('stabs').hidden=false;poll();setInterval(function(){if(!document.hidden||Date.now()-(poll.t||0)>60000)poll()},15000)})}
+function poll(){if(!CINFO||poll.busy)return;poll.busy=1;poll.t=Date.now();api('m_poll',{since:CT}).then(function(r){poll.busy=0;if(!r||!r.ok)return;
+  if(r.items&&r.items.length){r.items.forEach(function(m){if(!CM.some(function(x){return x.t===m.t&&x.from===m.from}))CM.push(m)});CT=Math.max(CT,r.items[r.items.length-1].t);if(CR)drawRoom(true)}
+  chatBadge();if(!$('clist').hidden)renderChat()})}
+function chatBadge(){if(!CINFO)return;var n=0;var rs={};CM.forEach(function(m){rs[m.room]=1});Object.keys(rs).forEach(function(r){if(r!==CR)n+=unread(r)});var d=$('cdot');d.hidden=!n;d.textContent=n>99?'99+':n}
+function lastOf(r){var m=null;CM.forEach(function(x){if(x.room===r)m=x});return m}
+function renderChat(){if(!CINFO)return;var h='<h5>방</h5>';
+  CINFO.rooms.forEach(function(r){h+=roomBtn(r.id,r.name)});
+  var co={};CM.forEach(function(m){if(m.room.indexOf('co:')===0)co[m.room]=1});if(Object.keys(co).length){h+='<h5>업체 댓글</h5>';Object.keys(co).forEach(function(r){h+=roomBtn(r,roomName(r))})}
+  h+='<h5>일대일</h5>';(CINFO.people||[]).forEach(function(p){h+=roomBtn(dmId(p.id),p.name,p.branch)});
+  $('clist').innerHTML=h}
+function roomBtn(id,name,sub){var u=unread(id),l=lastOf(id);return '<button class="croom'+(CR===id?' on':'')+'" data-room="'+esc(id)+'"><span class="nm">'+esc(name)+(sub?' <span class="sb">'+esc(sub)+'</span>':'')+'</span>'+(u?'<span class="dot">'+u+'</span>':l?'<span class="sb">'+tm(l.t)+'</span>':'')+'</button>'}
+function tm(t){var d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?(d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')):((d.getMonth()+1)+'/'+d.getDate())}
+$('stabs').addEventListener('click',function(e){var b=e.target.closest('.stab');if(!b)return;var v=b.dataset.v;[].forEach.call(document.querySelectorAll('.stab'),function(x){x.classList.toggle('on',x===b)});
+  var chat=v==='chat';$('list').hidden=chat;$('coH').hidden=chat;$('newBtn').hidden=chat;$('clist').hidden=!chat;if(chat){renderChat();poll()}});
+$('clist').addEventListener('click',function(e){var b=e.target.closest('.croom');if(!b)return;openRoom(b.dataset.room);$('side').classList.remove('open')});
+function openRoom(r){CR=r;$('home').hidden=true;$('scroll').hidden=true;$('bar').hidden=true;$('chatv').hidden=false;$('ttl').textContent=roomName(r);$('prog').textContent='';drawRoom();renderChat();setTimeout(function(){$('cin').focus()},50)}
+function drawRoom(keep){var box=$('cmsgs'),atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-40;var ms=CM.filter(function(m){return m.room===CR});
+  box.innerHTML=ms.length?ms.map(function(m){var me=m.from===CINFO.me;var body=m.text?'<div class="tx">'+esc(m.text)+'</div>':'';
+    if(m.att&&m.att.share){var nc=CM.filter(function(x){return x.room==='co:'+m.att.share}).length;body+='<div class="att"><div>업체 자료 <b>'+esc(m.att.name)+'</b></div><div class="row"><button class="btn line" data-take="'+esc(m.att.share)+'">내 목록에 받아 보기</button><button class="btn line" data-cmt="'+esc(m.att.share)+'">댓글'+(nc?' '+nc:'')+'</button></div></div>'}
+    return '<div class="cm'+(me?' me':'')+'"><div class="who">'+(me?'':esc(m.name)+' · ')+tm(m.t)+'</div>'+body+'</div>'}).join(''):'<div class="cempty">'+(CR.indexOf('co:')===0?'이 업체에 대한 의견을 남겨 주세요.':'아직 글이 없어요. 먼저 인사를 남겨 보세요.')+'</div>';
+  if(!keep||atEnd)box.scrollTop=box.scrollHeight;CSEEN[CR]=Date.now();cseenSave();chatBadge()}
+function csend(){var t=$('cin').value.trim();if(!t||!CR)return;$('cin').value='';var tmp={t:Date.now(),room:CR,from:CINFO.me,name:CINFO.name,text:t,tmp:1};CM.push(tmp);drawRoom();
+  api('m_send',{room:CR,text:t}).then(function(r){CM=CM.filter(function(x){return x!==tmp});if(!r||!r.ok){toast((r&&r.error)||'못 보냈어요.');$('cin').value=t}poll()})}
+$('csend').onclick=csend;$('cin').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();csend()}});
+$('cmsgs').addEventListener('click',function(e){var tk=e.target.getAttribute('data-take'),cm=e.target.getAttribute('data-cmt');
+  if(cm)return openRoom('co:'+cm);
+  if(tk){e.target.disabled=true;e.target.textContent='받는 중';api('m_get',{share:tk}).then(function(r){e.target.disabled=false;e.target.textContent='내 목록에 받아 보기';if(!r||!r.ok||!r.data||!r.data.id)return toast((r&&r.error)||'받지 못했어요.');
+    var have=L.find(function(x){return x.shareFrom===tk});if(have){open(have.id);return}
+    var v=r.data;v.id='s'+Date.now().toString(36);v.name=(r.name||v.name||'업체')+' ('+(r.fromName||'받음')+')';v.nameAuto=false;v.coSet=1;v.shareFrom=tk;v.t=Date.now();v.msgs=v.msgs||[];L.push(v);S=v;save();open(v.id);
+    [].forEach.call(document.querySelectorAll('.stab'),function(x){x.classList.toggle('on',x.dataset.v==='co')});$('list').hidden=false;$('coH').hidden=false;$('newBtn').hidden=false;$('clist').hidden=true;toast('내 목록에 받았어요. 바꿔도 보낸 사람 것은 그대로예요.')})}});
+function sharePick(c){if(!CINFO)return toast('아이디로 들어와야 보낼 수 있어요.');var old=c.querySelector('.pickbox');if(old){old.remove();return}
+  var d=document.createElement('div');d.className='pickbox';d.style.marginTop='12px';
+  var opts=CINFO.rooms.map(function(r){return [r.id,r.name]}).concat((CINFO.people||[]).map(function(p){return [dmId(p.id),p.name+(p.branch?' · '+p.branch:'')]}));
+  d.innerHTML='<div class="qn">어디로 보낼까요?</div><input id="shareTx" placeholder="같이 보낼 말 (안 적어도 돼요)" style="width:100%;margin:8px 0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit"><div class="pick">'+opts.map(function(o){return '<button class="chip" data-to="'+esc(o[0])+'">'+esc(o[1])+'</button>'}).join('')+'</div>';
+  c.appendChild(d);scrollEnd();
+  d.addEventListener('click',function(e){var to=e.target.getAttribute('data-to');if(!to)return;e.target.disabled=true;e.target.textContent='보내는 중';
+    var data=JSON.parse(JSON.stringify(S));data.msgs=[];delete data.shareFrom;
+    api('m_share',{room:to,name:S.name,text:$('shareTx').value.trim(),data:data}).then(function(r){if(!r||!r.ok){e.target.disabled=false;e.target.textContent='다시';return toast((r&&r.error)||'못 보냈어요.')}d.remove();toast(roomName(to)+'에 보냈어요.');poll()})})}
 /* ---------- 대화 그리기 ---------- */
 function drawMsg(m){var d=document.createElement('div');d.className='msg'+(m.me?' me':'');d.innerHTML='<div class="av">'+(m.me?'나':'4&7')+'</div><div class="bub">'+m.h+'</div>';$('thread').appendChild(d);scrollEnd()}
 function say(h,me){var m={me:!!me,h:h};S.msgs.push(m);drawMsg(m);save()}
@@ -328,9 +406,9 @@ function md(t){var L2=String(t||'').split('\n'),h='',inl=false;var il=function(s
     if((m=l.match(/^###\s+(.*)/)))h+='<h3>'+il(m[1])+'</h3>';else if((m=l.match(/^##\s+(.*)/)))h+='<h2>'+il(m[1])+'</h2>';else if((m=l.match(/^#\s+(.*)/)))h+='<h2>'+il(m[1])+'</h2>';else if(l.trim())h+='<p>'+il(l)+'</p>'});
   if(inl)h+='</ul>';return h}
 function showResults(){clearCards();var o=S.out;progress();
-  var c=card('<div class="qn">결과</div><h3>'+esc(S.name)+' 준비 자료</h3><div class="tabs"><button class="tab on" data-t="report">업체 진단 보고서</button><button class="tab" data-t="script">첫 미팅 스크립트</button><button class="tab" data-t="deck">제안 발표 자료</button><button class="tab" data-t="facts">받은 정보</button></div><div class="pane" id="pane"></div><div class="row"><button class="btn line" id="redo">숫자 고치고 다시 만들기</button></div>');
+  var c=card('<div class="qn">결과</div><h3>'+esc(S.name)+' 준비 자료</h3><div class="tabs"><button class="tab on" data-t="report">업체 진단 보고서</button><button class="tab" data-t="script">첫 미팅 스크립트</button><button class="tab" data-t="deck">제안 발표 자료</button><button class="tab" data-t="facts">받은 정보</button></div><div class="pane" id="pane"></div><div class="row"><button class="btn line" id="redo">숫자 고치고 다시 만들기</button><button class="btn" id="shareBtn">지점원에게 보내기</button></div>');
   var tabs=c.querySelectorAll('.tab');[].forEach.call(tabs,function(t){t.onclick=function(){[].forEach.call(tabs,function(x){x.classList.toggle('on',x===t)});pane(t.dataset.t)}});
-  $('redo').onclick=function(){S.out={};S.confirm=true;save();next()};pane('report')}
+  $('redo').onclick=function(){S.out={};S.confirm=true;save();next()};$('shareBtn').onclick=function(){sharePick(c)};pane('report')}
 function errOr(k,fn){var o=S.out;if(o[k])return fn(o[k]);return '<div class="lint no">'+esc(o[k+'_err']||'아직 없어요.')+'</div><div class="row"><button class="btn" data-remake="'+k+'">이것만 다시 만들기</button></div>'}
 function pane(t){var p=$('pane'),o=S.out;
   if(t==='script')p.innerHTML=errOr('script',function(x){var lt=lintText(x,true);return lintBox(lt)+'<div class="doc">'+markOdd(md(x),lt)+'</div><div class="row"><button class="btn line" data-copy="1">글 복사</button><button class="btn line" data-dl="script">파일로 받기</button></div>'});
@@ -450,7 +528,7 @@ function done(t){var m=$('gm');fetch(EP,{method:'POST',body:JSON.stringify({acti
   if(!j.ok){m.style.color='#c0392b';m.textContent=j.error||'들어가지 못했어요.';return}
   try{localStorage.setItem('iv_pass',t)}catch(e){}location.reload()})}
 var cfgWait=setInterval(function(){if(!EP)return;clearInterval(cfgWait);if(!PASS)return showGate();
-  api('who',{}).then(function(j){if(j.ok){renderList();syncPull()}})},100);
+  api('who',{}).then(function(j){if(j.ok){renderList();syncPull();chatInit()}})},100);
 renderList();
 var last=L.slice().sort(function(a,b){return b.t-a.t})[0];showHome();
 })();

@@ -329,7 +329,10 @@ function drawRoom(keep){var box=$('cmsgs'),atEnd=box.scrollTop+box.clientHeight>
   box.innerHTML=ms.length?ms.map(function(m){var me=m.from===CINFO.me;var body=m.text?'<div class="tx">'+esc(m.text)+'</div>':'';
     if(m.att&&m.att.share){var nc=CM.filter(function(x){return x.room==='co:'+m.att.share}).length;body+='<div class="att"><div>업체 자료 <b>'+esc(m.att.name)+'</b></div><div class="row"><button class="btn line" data-take="'+esc(m.att.share)+'">내 목록에 받아 보기</button><button class="btn line" data-cmt="'+esc(m.att.share)+'">댓글'+(nc?' '+nc:'')+'</button></div></div>'}
     return '<div class="cm'+(me?' me':'')+'"><div class="who">'+(me?'':esc(m.name)+' · ')+tm(m.t)+'</div>'+body+'</div>'}).join(''):'<div class="cempty">'+(CR.indexOf('co:')===0?'이 업체에 대한 의견을 남겨 주세요.':'아직 글이 없어요. 먼저 인사를 남겨 보세요.')+'</div>';
-  if(!keep||atEnd)box.scrollTop=box.scrollHeight;CSEEN[CR]=Date.now();cseenSave();chatBadge()}
+  if(!keep||atEnd)box.scrollTop=box.scrollHeight;markRead();chatBadge()}
+/* 12/22 상권 «읽으면 카톡처럼 숫자가 없어져야»: 서버 시계와 기기 시계가 어긋나도 읽은 글이 남지 않게 그 방 마지막 글 시각까지 읽음으로. 화면을 보고 있을 때만 */
+function markRead(){if(!CR||document.hidden||$('chatv').hidden)return;var mx=Date.now();CM.forEach(function(m){if(m.room===CR&&m.t>mx)mx=m.t});CSEEN[CR]=mx;cseenSave()}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&CR&&!$('chatv').hidden){markRead();chatBadge();if(!$('clist').hidden)renderChat()}});
 function csend(){var t=$('cin').value.trim();if(!t||!CR)return;$('cin').value='';var tmp={t:Date.now(),room:CR,from:CINFO.me,name:CINFO.name,text:t,tmp:1};CM.push(tmp);drawRoom();
   api('m_send',{room:CR,text:t}).then(function(r){CM=CM.filter(function(x){return x!==tmp});if(!r||!r.ok){toast((r&&r.error)||'못 보냈어요.');$('cin').value=t}poll()})}
 $('csend').onclick=csend;$('cin').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();csend()}});

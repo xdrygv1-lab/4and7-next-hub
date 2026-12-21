@@ -300,13 +300,13 @@ function roomName(r){if(!CINFO)return r;if(r==='team')return '운영진 방';if(
 function unread(r){return CM.filter(function(m){return m.room===r&&m.from!==CINFO.me&&m.t>(CSEEN[r]||0)}).length}
 function chatInit(){if(!PASS)return;api('m_rooms',{}).then(function(r){if(!r||!r.ok)return;CINFO=r;$('stabs').hidden=false;poll();setInterval(function(){if(!document.hidden||Date.now()-(poll.t||0)>60000)poll()},15000)})}
 function poll(){if(!CINFO||poll.busy)return;poll.busy=1;poll.t=Date.now();api('m_poll',{since:CT}).then(function(r){poll.busy=0;if(!r||!r.ok)return;
-  if(r.items&&r.items.length){var fresh=[];r.items.forEach(function(m){if(!CM.some(function(x){return x.t===m.t&&x.from===m.from})){CM.push(m);fresh.push(m)}});if(poll.first)notify(fresh);poll.first=1;CT=Math.max(CT,r.items[r.items.length-1].t);if(CR)drawRoom(true)}
-  chatBadge();if(!$('clist').hidden)renderChat()})}
+  if(r.items&&r.items.length){var fresh=[];r.items.forEach(function(m){if(!CM.some(function(x){return x.t===m.t&&x.from===m.from})){CM.push(m);fresh.push(m)}});if(poll.first)notify(fresh);CT=Math.max(CT,r.items[r.items.length-1].t);if(CR)drawRoom(true)}
+  poll.first=1;chatBadge();if(!$('clist').hidden)renderChat()})}
 function chatBadge(){if(!CINFO)return;var n=0;var rs={};CM.forEach(function(m){rs[m.room]=1});Object.keys(rs).forEach(function(r){if(r!==CR||$('chatv').hidden)n+=unread(r)});var d=$('cdot');d.hidden=!n;d.textContent=n>99?'99+':n;
   var b=$('nbell');if(b)b.hidden=!n;if(b)b.textContent=n>99?'99+':n;document.title=(n?'('+n+') ':'')+'4&7 NEXT 물어보기'}
 /* 12/21 상권 «누가 보내면 알림창으로 뜨고 빨간불, 방마다 카톡처럼 숫자» */
 function notify(ms){ms=ms.filter(function(m){return m.from!==CINFO.me&&!(m.room===CR&&!$('chatv').hidden&&!document.hidden)});if(!ms.length)return;
-  var m=ms[ms.length-1],who=m.name||'지점원',tx=(m.text||(m.share?'업체 자료를 보냈어요':'새 글')).slice(0,80),title=roomName(m.room)+' · '+who;
+  var m=ms[ms.length-1],who=m.name||'지점원',tx=(m.text||(m.share?'업체 자료를 보냈어요':'새 글')).slice(0,80),title=m.room.indexOf('dm:')===0?who+' · 일대일':roomName(m.room)+' · '+who;
   showToastMsg(title,tx,m.room);
   try{if(window.Notification&&Notification.permission==='granted'&&(document.hidden||!document.hasFocus())){var no=new Notification(title,{body:tx,tag:'iv-'+m.room});no.onclick=function(){window.focus();openRoom(m.room);no.close()}}}catch(e){}}
 function showToastMsg(t,b,room){var el=document.createElement('div');el.className='ntoast';el.innerHTML='<b>'+esc(t)+'</b><span>'+esc(b)+'</span>';el.onclick=function(){openRoom(room);showTab('chat');el.remove()};document.body.appendChild(el);setTimeout(function(){el.classList.add('out')},5200);setTimeout(function(){el.remove()},5600)}

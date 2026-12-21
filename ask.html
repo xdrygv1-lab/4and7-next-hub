@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--sub:#5b6474;--line:#e3e6ec;--acc:#1f4fd1;--acc2:#e8eefc;--warn:#fff4c2;--warnInk:#7a5a00;--ok:#1d7a4f;--side:#eef1f6;--navy:#0f2347}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2d;--ink:#e8ecf4;--sub:#9aa4b8;--line:#2a3347;--acc:#7aa2ff;--acc2:#1d2a48;--warn:#3a3210;--warnInk:#ffd970;--ok:#5fd39a;--side:#131a28;color-scheme:dark}}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;word-break:keep-all}
 button{font:inherit;cursor:pointer}
@@ -147,7 +147,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
       <p>어떤 대표님을 만나세요? 재무제표만 올리면 나머지는 차례로 여쭤볼게요.</p>
       <div class="bigbox">
         <button class="ibtn" id="att0" title="재무제표 올리기" aria-label="재무제표 올리기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L15 8.5"/></svg></button>
-        <textarea id="q0" rows="1" placeholder="재무제표를 올리거나 대충 적어 주세요. 예: 제조업 법인, 매출 40억, 대표 58세, 아들이 같이 일함"></textarea>
+        <textarea id="q0" rows="1" placeholder="재무제표를 올리거나 대충 적어 주세요"></textarea>
         <button class="ibtn go" id="go0" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <div class="hints"><button class="hint" data-f="1">재무제표 올리기</button><button class="hint" data-t="법인, 업종 제조, 매출 30억, 순이익 3억, 대표 55세 남, 자녀 2명">예시로 해 보기</button><button class="hint" data-t="">글로만 시작하기</button></div>
@@ -286,11 +286,11 @@ function make(){var items=[['report','업체 진단 보고서'],['script','첫 �
 function rankOf(){var r=S.out&&S.out.report;return r&&r.concepts?r.concepts.slice().sort(function(a,b){return a.rank-b.rank}).map(function(x){return x.name}):[]}
 
 /* ---------- 검수: 금지어 + 근거 없는 숫자 ---------- */
-var BAN=['경영인정기','경정기','종신','연금보험','달러보험','달러 보험','변액','저축성','사내근로복지기금','사근복','직무발명','유상감자','이익소각','상속감자','확정','무조건','원금 보장','원금보장','반드시 절세','보장해 드','수익 보장'];
+var BAN=['경영인정기','경정기','종신','연금보험','달러보험','달러 보험','변액','저축성','사내근로복지기금','사근복','직무발명','유상감자','이익소각','상속감자'];var PROMISE=['확정 수익','수익 확정','확정적으로','무조건','원금 보장','원금보장','반드시 절세','보장해 드','수익 보장','100% 절세'];
 var PUBLIC=['49.5','50','45','40','38','35','24','15','6','10','20','30','1','2','3','4','5','7','8','12','100'];
 function knownNums(){var s=JSON.stringify(S.facts),m=s.match(/\d+(?:\.\d+)?/g)||[];return m.concat(PUBLIC)}
 function lintText(t,isScript){var body=t;if(isScript){var i=t.indexOf('다음 미팅 준비 메모');if(i>0)body=t.slice(0,i)}body=body.split('약속 확정').join('약속')
-  var ban=BAN.filter(function(w){return body.indexOf(w)>=0});
+  var ban=(isScript==='report'?[]:BAN).concat(PROMISE).filter(function(w){return body.indexOf(w)>=0});
   var kn=knownNums(),odd=[];(body.match(/\d[\d,]*(?:\.\d+)?\s?(?:억|만 ?원|원|%)/g)||[]).forEach(function(x){var n=x.replace(/[^\d.]/g,'');if(kn.indexOf(n)<0&&odd.indexOf(x)<0)odd.push(x)});
   return {ban:ban,odd:odd}}
 function markOdd(h,lt){lt.odd.forEach(function(x){h=h.split(esc(x)).join('<mark class="chk" title="받은 숫자에 없어요. 확인하세요">'+esc(x)+'</mark>')});lt.ban.forEach(function(w){h=h.split(esc(w)).join('<mark class="chk" title="첫 미팅에서 쓰지 않는 말">'+esc(w)+'</mark>')});return h}
@@ -309,7 +309,7 @@ function showResults(){clearCards();var o=S.out;progress();
 function errOr(k,fn){var o=S.out;if(o[k])return fn(o[k]);return '<div class="lint no">'+esc(o[k+'_err']||'아직 없어요.')+'</div><div class="row"><button class="btn" data-remake="'+k+'">이것만 다시 만들기</button></div>'}
 function pane(t){var p=$('pane'),o=S.out;
   if(t==='script')p.innerHTML=errOr('script',function(x){var lt=lintText(x,true);return lintBox(lt)+'<div class="doc">'+markOdd(md(x),lt)+'</div><div class="row"><button class="btn line" data-copy="1">글 복사</button><button class="btn line" data-dl="script">파일로 받기</button></div>'});
-  else if(t==='report')p.innerHTML=errOr('report',function(r){var txt=JSON.stringify(r),lt=lintText(txt,false);return lintBox(lt)+markOdd(repHtml(r),lt)+'<div class="row"><button class="btn line" data-dl="report">파일로 받기</button></div>'});
+  else if(t==='report')p.innerHTML=errOr('report',function(r){var txt=JSON.stringify(r),lt=lintText(txt,'report');return lintBox(lt)+markOdd(repHtml(r),lt)+'<div class="row"><button class="btn line" data-dl="report">파일로 받기</button></div>'});
   else if(t==='deck')p.innerHTML=errOr('deck',function(d){var lt=lintText(JSON.stringify(d),false);return lintBox(lt)+'<div class="stage" id="stage">'+markOdd(deckHtml(d),lt)+'</div><div class="ctrl"><button class="btn line" id="pv">이전</button><button class="btn line" id="nx">다음</button><span class="n" id="pn"></span><button class="btn line" id="fs">크게 보기</button><button class="btn" data-dl="deck">파일로 받기</button></div>'});
   else p.innerHTML='<div class="tags">'+Object.keys(S.facts).filter(function(k){return k!=='extra'}).map(function(k){return '<span class="tag">'+esc(LAB[k]||k)+' '+esc(S.facts[k])+'</span>'}).join('')+Object.keys(S.facts.extra||{}).map(function(k){return '<span class="tag">'+esc(k)+' '+esc(S.facts.extra[k])+'</span>'}).join('')+'</div>'+(S.notes?'<p class="why" style="margin-top:10px">적은 이야기: '+esc(S.notes)+'</p>':'');
   if(t==='deck'&&o.deck)deckNav();

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>4&amp;7 NEXT 물어보기</title>
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noai,noimageai">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--sub:#5b6474;--line:#e3e6ec;--acc:#1f4fd1;--acc2:#e8eefc;--warn:#fff4c2;--warnInk:#7a5a00;--ok:#1d7a4f;--side:#eef1f6;--navy:#0f2347}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2d;--ink:#e8ecf4;--sub:#9aa4b8;--line:#2a3347;--acc:#7aa2ff;--acc2:#1d2a48;--warn:#3a3210;--warnInk:#ffd970;--ok:#5fd39a;--side:#131a28;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;word-break:keep-all}
+button{font:inherit;cursor:pointer}
+.app{display:flex;height:100vh;height:100dvh}
+/* 목록 */
+.side{width:260px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px}
+.side .new{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font-weight:600}
+.side h4{margin:18px 8px 6px;font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.04em}
+.list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--ink);text-align:left;padding:9px 10px;border-radius:10px}
+.item:hover{background:var(--card)}
+.item.on{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .st{font-size:11px;color:var(--sub)}
+.item .x{opacity:0;border:0;background:none;color:var(--sub);padding:0 2px}
+.item:hover .x{opacity:1}
+.side .foot{font-size:12px;color:var(--sub);padding:10px 8px 0;border-top:1px solid var(--line);margin-top:8px}
+/* 본문 */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:52px}
+.top .menu{display:none;border:0;background:none;color:var(--ink);font-size:20px}
+.top .ttl{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .ttl input{font:inherit;font-weight:700;border:0;background:transparent;color:var(--ink);width:100%}
+.prog{font-size:12px;color:var(--sub)}
+.scroll{flex:1;overflow:auto;padding:18px max(16px,env(safe-area-inset-left)) 30px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+/* 첫 화면 */
+.home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;gap:22px}
+.logo{font-size:40px;font-weight:800;letter-spacing:-.02em}
+.logo b{color:var(--acc)}
+.home p{margin:0;color:var(--sub);text-align:center}
+.bigbox{width:min(680px,100%);background:var(--card);border:1px solid var(--line);border-radius:28px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 18px rgba(20,33,61,.07)}
+.bigbox textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:10px 0;max-height:160px}
+.ibtn{width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:var(--sub);display:grid;place-items:center;flex:none}
+.ibtn:hover{background:var(--acc2);color:var(--acc)}
+.ibtn.go{background:var(--acc);color:#fff}
+.hints{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hint{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px}
+.safe{font-size:12.5px;color:var(--sub);text-align:center;max-width:560px}
+/* 대화 */
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg .av{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.msg .bub{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0;flex:1}
+.msg.me{flex-direction:row-reverse}
+.msg.me .bub{background:var(--acc2);border-color:transparent;flex:0 1 auto;max-width:85%}
+.msg.me .av{background:var(--acc)}
+.qcard{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 22px rgba(20,33,61,.06);animation:up .25s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.qcard .qn{font-size:12px;color:var(--acc);font-weight:700}
+.qcard h3{margin:4px 0 4px;font-size:17px}
+.qcard .why{font-size:13px;color:var(--sub);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 14px}
+.chip:hover{border-color:var(--acc)}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip.skip{color:var(--sub)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600}
+.btn.line{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.done{font-size:13px;color:var(--sub)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.facts label{display:flex;flex-direction:column;font-size:12px;color:var(--sub);background:var(--bg);border-radius:10px;padding:8px 10px}
+.facts input{border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:600;padding:2px 0;width:100%}
+.doubt{background:var(--warn);color:var(--warnInk);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.making{display:flex;flex-direction:column;gap:8px}
+.mk{display:flex;align-items:center;gap:10px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dot.run{background:var(--acc);animation:pl 1s infinite}
+.dot.ok{background:var(--ok)}
+.dot.bad{background:#d9443a}
+@keyframes pl{50%{opacity:.3}}
+/* 결과 */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-top:6px;overflow-x:auto}
+.tab{border:0;background:none;color:var(--sub);padding:10px 12px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--ink);border-color:var(--acc)}
+.pane{padding-top:12px}
+.lint{font-size:13px;border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.lint.ok{background:rgba(29,122,79,.1);color:var(--ok)}
+.lint.no{background:var(--warn);color:var(--warnInk)}
+mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0 3px}
+.doc h2{font-size:18px;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.doc h2:first-child{border-top:0;margin-top:0;padding-top:0}
+.doc h3{font-size:15px;margin:16px 0 6px;color:var(--acc)}
+.doc p{margin:6px 0}
+.doc ul{margin:6px 0;padding-left:20px}
+.rep{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.rep .hl{font-size:20px;font-weight:800;line-height:1.4;margin:0 0 14px}
+.rep .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.rep .num{background:var(--bg);border-radius:12px;padding:10px 12px}
+.rep .num b{display:block;font-size:20px}
+.rep .num span{font-size:12px;color:var(--sub)}
+.rep h4{margin:18px 0 6px;font-size:14px;color:var(--sub)}
+.rep .cc{border-left:4px solid var(--acc);padding:6px 12px;margin:8px 0;background:var(--bg);border-radius:0 10px 10px 0}
+.rep .cc .r{font-weight:800;color:var(--acc)}
+/* 슬라이드 */
+.stage{position:relative;aspect-ratio:16/9;max-width:100%;background:var(--navy);border-radius:14px;overflow:hidden;color:#fff}
+.sl{position:absolute;inset:0;padding:6% 7%;display:none;flex-direction:column}
+.sl.on{display:flex}
+.sl .k{font-size:clamp(9px,1.4vw,13px);letter-spacing:.12em;color:#8fb0ff;font-weight:700}
+.sl h2{font-size:clamp(16px,3vw,32px);line-height:1.3;margin:.4em 0 .6em;font-weight:800}
+.sl .big{font-size:clamp(28px,7vw,72px);font-weight:800;color:#ffd54a;line-height:1.1}
+.sl .sb{font-size:clamp(11px,1.7vw,17px);color:#c9d4ee}
+.sl .g{display:grid;gap:2.2%;flex:1;align-content:start}
+.sl .bx{background:rgba(255,255,255,.07);border-radius:10px;padding:3% 4%;font-size:clamp(10px,1.6vw,16px)}
+.sl .bx b{display:block;font-size:clamp(14px,2.6vw,28px);color:#ffd54a}
+.sl .ans{margin-top:auto;background:#ffd54a;color:#0f2347;border-radius:10px;padding:2% 3%;font-weight:800;font-size:clamp(11px,1.8vw,18px)}
+.sl ol,.sl ul{margin:0;padding-left:1.2em;font-size:clamp(11px,1.9vw,19px);display:flex;flex-direction:column;gap:.5em}
+.sl .pg{position:absolute;right:3%;bottom:3%;font-size:clamp(8px,1.1vw,11px);color:#8fa0c6}
+.sl.cover{justify-content:center;background:linear-gradient(135deg,#0f2347 0%,#1a3a7a 100%)}
+.sl.cover h2{font-size:clamp(20px,4.4vw,46px)}
+.ctrl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ctrl .n{font-size:13px;color:var(--sub);flex:1}
+.foot2{font-size:12px;color:var(--sub);text-align:center;padding:4px 0 10px}
+/* 입력줄 */
+.bar{border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
+.bar .bigbox{margin:0 auto;max-width:760px;box-shadow:none;border-radius:20px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;display:none}
+@media (max-width:820px){.side{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.2)}.side.open{transform:none}.top .menu{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <button class="new" id="newBtn">＋ 새 업체</button>
+    <h4>내 업체</h4>
+    <div class="list" id="list"></div>
+    <div class="foot" id="who">이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.</div>
+  </aside>
+  <main class="main">
+    <div class="top"><button class="menu" id="menuBtn" aria-label="목록">☰</button><div class="ttl" id="ttl">4&amp;7 NEXT 물어보기</div><span class="prog" id="prog"></span></div>
+    <div class="home" id="home">
+      <div class="logo">4&amp;7 <b>NEXT</b></div>
+      <p>어떤 대표님을 만나세요? 재무제표만 올리면 나머지는 차례로 여쭤볼게요.</p>
+      <div class="bigbox">
+        <button class="ibtn" id="att0" title="재무제표 올리기" aria-label="재무제표 올리기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L15 8.5"/></svg></button>
+        <textarea id="q0" rows="1" placeholder="재무제표를 올리거나 대충 적어 주세요. 예: 제조업 법인, 매출 40억, 대표 58세, 아들이 같이 일함"></textarea>
+        <button class="ibtn go" id="go0" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="hints"><button class="hint" data-f="1">재무제표 올리기</button><button class="hint" data-t="법인, 업종 제조, 매출 30억, 순이익 3억, 대표 55세 남, 자녀 2명">예시로 해 보기</button><button class="hint" data-t="">글로만 시작하기</button></div>
+      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 서버에는 아무것도 남지 않고, 만든 결과는 이 기기 목록에만 저장돼요.</div>
+    </div>
+    <div class="scroll" id="scroll" hidden><div class="wrap" id="thread"></div></div>
+    <div class="bar" id="bar" hidden>
+      <div class="bigbox">
+        <button class="ibtn" id="att1" title="자료 더 올리기" aria-label="자료 더 올리기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L15 8.5"/></svg></button>
+        <textarea id="q1" rows="1" placeholder="고르기 어려우면 글로 적어도 돼요"></textarea>
+        <button class="ibtn go" id="go1" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </main>
+</div>
+<input type="file" id="file" accept=".pdf,image/*,.txt,.csv" multiple hidden>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var EP='';fetch('config.json').then(function(r){return r.json()}).then(function(c){EP=c.endpoint||''}).catch(function(){});
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+var DV=(function(){try{var d=localStorage.getItem('iv_dv');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('iv_dv',d)}return d}catch(e){return 'x'+Date.now()}})();
+/* 허브 아이디로 들어온 기기면 그 아이디 이름표로 목록을 나눔 (12/21 «개별 아이디 배정되면 그렇게 관리») */
+var ME=(function(){try{var k=localStorage.getItem('team_pass')||'';var i=k.indexOf(':');return i>0?k.slice(0,i):''}catch(e){return ''}})();
+var SK='iv_list_'+(ME||'me');
+function load(){try{return JSON.parse(localStorage.getItem(SK)||'[]')}catch(e){return []}}
+function persist(){try{localStorage.setItem(SK,JSON.stringify(L))}catch(e){toast('기기 저장 공간이 모자라요. 오래된 업체를 지워 주세요.')}}
+var L=load(),S=null;
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(sub,body){if(!EP)return Promise.resolve({ok:false,error:'연결 준비 중이에요. 잠시 뒤 다시 해 주세요.'});body=Object.assign({action:'iv',sub:sub,dv:DV},body);
+  return fetch(EP,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()}).catch(function(){return {ok:false,error:'연결하지 못했어요. 잠시 뒤 다시 해 주세요.'}})}
+
+/* ---------- 칸과 질문 ---------- */
+var LAB={form:'형태',ind:'업종',fy:'결산 연도',sales:'연 매출',profit:'당기순이익',equity:'자본총계',retained:'이익잉여금',cash:'현금성자산',loan:'가지급금',debt:'부채총계',borrow:'차입금',land:'토지·건물',years:'업력',emp:'직원 수',age:'대표 나이',sex:'대표 성별',ceoInc:'대표 연소득',share:'대표 지분',kids:'자녀 수',heir:'물려받을 자녀',spouse:'배우자',estate:'개인 부동산',rel:'나와의 관계',decider:'정하는 사람',insure:'지금 든 보험·자문',worry:'대표 고민',style:'대표 성향'};
+var UNIT={sales:'억',profit:'억',equity:'억',retained:'억',cash:'억',loan:'억',debt:'억',borrow:'억',land:'억',ceoInc:'억',estate:'억',share:'%',age:'세',emp:'명',years:'년',kids:'명'};
+var MONEY=['fy','sales','profit','equity','retained','cash','loan','borrow'];
+var Q=[
+ {k:'rel',t:'이 대표님과는 어떤 사이세요?',w:'첫 인사와 명분이 달라져요.',o:['기장 거래처','소개받음','처음 만남']},
+ {k:'form',t:'법인인가요, 개인사업자인가요?',o:['법인','개인']},
+ {k:'ind',t:'어떤 일을 하는 회사예요?',o:['제조','도소매','건설','병의원','음식·서비스','정보통신','부동산임대','운수·물류']},
+ {k:'sales',t:'1년 매출은 대략 얼마예요?',o:[['10억 미만','10억 미만(대략)'],['10~30억','10~30억(대략)'],['30~100억','30~100억(대략)'],['100억 넘음','100억 이상(대략)']]},
+ {k:'profit',t:'1년 순이익은 대략 얼마예요?',o:[['적자','적자(대략)'],['1억 미만','1억 미만(대략)'],['1~3억','1~3억(대략)'],['3~10억','3~10억(대략)'],['10억 넘음','10억 이상(대략)']]},
+ {k:'age',t:'대표님 나이는요?',w:'나이에 따라 은퇴·승계·가입 조건이 갈려요.',o:[['40세 미만','40세 미만'],['40대','40대'],['50대','50대'],['60대','60대'],['70세 이상','70세 이상']]},
+ {k:'kids',t:'자녀가 있으세요?',o:[['없음','0'],['1명','1'],['2명','2'],['3명 이상','3명 이상']]},
+ {k:'heir',t:'회사를 물려받을 자녀가 있나요?',w:'없으면 승계 이야기는 빼요.',o:['있음','없음','아직 모름'],when:function(f){return f.kids&&f.kids!=='0'&&f.kids!==0}},
+ {k:'ceoInc',t:'대표님이 1년에 가져가는 돈은요?',w:'급여·배당·사업소득을 합친 대략.',o:[['1억 미만','1억 미만(대략)'],['1~2억','1~2억(대략)'],['2~5억','2~5억(대략)'],['5억 넘음','5억 이상(대략)']]},
+ {k:'share',t:'대표님 지분은 얼마나 돼요?',o:[['100%','100'],['50~99%','50~99%(대략)'],['50% 미만','50% 미만(대략)']],when:function(f){return f.form==='법인'}},
+ {k:'retained',t:'회사에 쌓인 이익(잉여금)은 대략?',o:[['거의 없음','거의 없음'],['10억 미만','10억 미만(대략)'],['10~30억','10~30억(대략)'],['30억 넘음','30억 이상(대략)']],when:function(f){return f.form==='법인'}},
+ {k:'worry',t:'대표님이 요즘 신경 쓰는 건 뭐예요?',w:'여러 개 골라도 돼요.',multi:1,o:['세금이 많음','은퇴 후 생활비','자녀에게 물려주기','회사 돈 꺼내기','가지급금','직원 비용·복지','상속세','대출·자금']},
+ {k:'insure',t:'지금 든 보험이나 맡긴 자문은요?',w:'겹치는 제안을 피하려고요.',o:['많이 들어 있음','조금 있음','거의 없음']},
+ {k:'decider',t:'돈 쓰는 결정은 누가 하세요?',o:['대표님 혼자','배우자와 같이','다른 임원·가족']},
+ {k:'emp',t:'직원은 몇 명쯤이에요?',o:[['5명 미만','5명 미만'],['5~20명','5~20명'],['20~50명','20~50명'],['50명 넘음','50명 이상']]},
+ {k:'style',t:'대표님은 어떤 분이세요?',w:'말의 빠르기와 깊이를 맞춰요.',o:['숫자·근거를 따짐','결론부터 원함','관계와 정을 중시','조심스럽고 의심 많음']}
+];
+var MUST=['rel','form','ind','sales','profit','age','kids'];
+function has(f,k){return f[k]!==undefined&&f[k]!==null&&f[k]!==''}
+function pending(){var f=S.facts;return Q.filter(function(q){return !has(f,q.k)&&!(S.skip||{})[q.k]&&(!q.when||q.when(f))})}
+
+/* ---------- 목록 ---------- */
+function renderList(){var h='';L.slice().sort(function(a,b){return b.t-a.t}).forEach(function(s){var st=s.out&&s.out.script?'완성':s.read?'묻는 중':'시작';h+='<button class="item'+(S&&S.id===s.id?' on':'')+'" data-id="'+s.id+'"><span class="nm">'+esc(s.name)+'</span><span class="st">'+st+'</span><span class="x" data-del="'+s.id+'" title="지우기">✕</span></button>'});
+  $('list').innerHTML=h||'<div style="font-size:13px;color:var(--sub);padding:8px">아직 없어요. 재무제표를 올리면 여기에 저절로 쌓여요.</div>';
+  $('who').textContent=(ME?'아이디 '+ME+' 목록 · ':'')+'이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.'}
+$('list').addEventListener('click',function(e){var d=e.target.getAttribute('data-del');if(d){e.stopPropagation();if(S&&S.id===d&&!$('del_ok')){}var s=L.find(function(x){return x.id===d});if(!s)return;if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='지울까요?';setTimeout(function(){if(e.target){e.target.dataset.sure='';e.target.textContent='✕'}},2500);return}L=L.filter(function(x){return x.id!==d});persist();if(S&&S.id===d){S=null;showHome()}renderList();return}
+  var b=e.target.closest('.item');if(b){open(b.dataset.id);$('side').classList.remove('open')}});
+$('newBtn').onclick=function(){S=null;showHome();renderList();$('side').classList.remove('open')};
+$('menuBtn').onclick=function(){$('side').classList.toggle('open')};
+function showHome(){$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
+function newSession(name){S={id:'s'+Date.now().toString(36),name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:null,deepDone:{},out:{}};L.push(S);save();return S}
+function save(){if(!S)return;S.t=Date.now();persist();renderList()}
+function open(id){S=L.find(function(x){return x.id===id});if(!S)return showHome();$('home').hidden=true;$('scroll').hidden=false;$('bar').hidden=false;
+  $('ttl').innerHTML='<input id="nm" value="'+esc(S.name)+'" aria-label="업체 이름">';$('nm').onchange=function(){S.name=this.value.trim()||S.name;save()};
+  $('thread').innerHTML='';S.msgs.forEach(function(m){drawMsg(m)});renderList();next()}
+
+/* ---------- 대화 그리기 ---------- */
+function drawMsg(m){var d=document.createElement('div');d.className='msg'+(m.me?' me':'');d.innerHTML='<div class="av">'+(m.me?'나':'4&7')+'</div><div class="bub">'+m.h+'</div>';$('thread').appendChild(d);scrollEnd()}
+function say(h,me){var m={me:!!me,h:h};S.msgs.push(m);drawMsg(m);save()}
+function scrollEnd(){var s=$('scroll');setTimeout(function(){s.scrollTop=s.scrollHeight},30)}
+function clearCards(){Array.prototype.forEach.call(document.querySelectorAll('.qcard.live'),function(c){c.remove()})}
+function card(h){clearCards();var d=document.createElement('div');d.className='qcard live';d.innerHTML=h;$('thread').appendChild(d);scrollEnd();return d}
+function progress(){var p=pending().filter(function(q){return MUST.indexOf(q.k)>=0}).length;$('prog').textContent=S.out&&S.out.script?'완성':p?'꼭 필요한 것 '+p+'개 남음':'거의 다 됐어요'}
+
+/* ---------- 흐름 ---------- */
+function next(){progress();
+  if(S.out&&(S.out.script||S.out.deck||S.out.report))return showResults();
+  if(S.read&&S.confirm)return confirmCard();
+  var p=pending();
+  if(p.length)return askSlot(p[0]);
+  if(!S.deep){card('<div class="qn">이 업체만 더 여쭤볼게요</div><h3>마지막 질문을 고르는 중…</h3>');
+    return api('deep',{facts:S.facts,notes:S.notes}).then(function(r){S.deep=(r.ok&&r.q)||[];save();next()})}
+  var dq=S.deep.filter(function(q){return !S.deepDone[q.key]});
+  if(dq.length)return askDeep(dq[0]);
+  readyCard()}
+function chipOpts(q){return q.o.map(function(o){var lab=Array.isArray(o)?o[0]:o,val=Array.isArray(o)?o[1]:o;return '<button class="chip" data-v="'+esc(val)+'">'+esc(lab)+'</button>'}).join('')}
+function askSlot(q){var n=Q.indexOf(q)+1;
+  var c=card('<div class="qn">'+(MUST.indexOf(q.k)>=0?'꼭 필요해요':'있으면 더 정확해요')+'</div><h3>'+esc(q.t)+'</h3>'+(q.w?'<p class="why">'+esc(q.w)+'</p>':'')+'<div class="chips">'+chipOpts(q)+'<button class="chip skip" data-skip="1">모름 · 넘기기</button></div>'+(q.multi?'<div class="row"><button class="btn" data-ok="1">골랐어요</button></div>':''));
+  c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.skip){S.skip[q.k]=1;say(esc(q.t)+' <b>모름</b>',true);save();return next()}
+    if(q.multi&&b.dataset.v){b.classList.toggle('on');return}
+    if(q.multi&&b.dataset.ok){var v=[].map.call(c.querySelectorAll('.chip.on'),function(x){return x.textContent});if(!v.length)return toast('하나 이상 골라 주세요.');S.facts[q.k]=v.join(' · ');say(esc(LAB[q.k])+': <b>'+esc(S.facts[q.k])+'</b>',true);save();return next()}
+    if(b.dataset.v){S.facts[q.k]=b.dataset.v;say(esc(LAB[q.k])+': <b>'+esc(b.textContent)+'</b>',true);save();next()}})}
+function askDeep(q){var c=card('<div class="qn">이 업체만 더 여쭤볼게요</div><h3>'+esc(q.text)+'</h3>'+(q.why?'<p class="why">'+esc(q.why)+'</p>':'')+'<div class="chips">'+(q.opts||[]).map(function(o){return '<button class="chip" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'<button class="chip skip" data-skip="1">넘기기</button></div>'+(q.multi?'<div class="row"><button class="btn" data-ok="1">골랐어요</button></div>':''));
+  c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    var put=function(v){S.deepDone[q.key]=1;if(v&&v!=='모름'){S.facts.extra=S.facts.extra||{};S.facts.extra[q.text]=v}say(esc(q.text)+' <b>'+esc(v||'넘김')+'</b>',true);save();next()};
+    if(b.dataset.skip)return put('');
+    if(q.multi&&b.dataset.v){b.classList.toggle('on');return}
+    if(q.multi&&b.dataset.ok){var v=[].map.call(c.querySelectorAll('.chip.on'),function(x){return x.textContent});return put(v.join(' · '))}
+    if(b.dataset.v)put(b.dataset.v)})}
+function fmtV(k,v){return v===undefined||v===null||v===''?'':String(v)}
+function confirmCard(){var f=S.facts,keys=MONEY.filter(function(k){return has(f,k)});['form','ind','emp','years'].forEach(function(k){if(has(f,k))keys.push(k)});
+  var c=card('<div class="qn">숫자가 맞는지 먼저 봐 주세요</div><h3>재무제표에서 이렇게 읽었어요</h3><p class="why">틀린 칸은 눌러서 고치세요. 금액은 억 원이에요. 이 숫자로 스크립트와 자료를 만들어요.</p>'+
+    (S.said?'<div class="done">'+esc(S.said)+'</div>':'')+
+    '<div class="facts">'+keys.map(function(k){return '<label>'+esc(LAB[k]||k)+(UNIT[k]?' ('+UNIT[k]+')':'')+'<input data-k="'+k+'" value="'+esc(fmtV(k,f[k]))+'"></label>'}).join('')+'</div>'+
+    (S.doubt&&S.doubt.length?'<div class="doubt">확인해 주세요: '+S.doubt.map(esc).join(' / ')+'</div>':'')+
+    '<div class="row"><button class="btn" data-ok="1">맞아요, 계속</button><button class="btn line" data-again="1">다른 자료 올리기</button></div>');
+  c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.again)return $('file').click();
+    if(b.dataset.ok){[].forEach.call(c.querySelectorAll('input[data-k]'),function(i){var v=i.value.trim();if(v==='')delete S.facts[i.dataset.k];else S.facts[i.dataset.k]=v});S.confirm=false;
+      say('숫자 확인: '+keys.filter(function(k){return has(S.facts,k)}).map(function(k){return esc(LAB[k])+' '+esc(S.facts[k])+(UNIT[k]||'')}).join(', '),true);save();next()}})}
+function readyCard(){var f=S.facts;var miss=MUST.filter(function(k){return !has(f,k)});
+  var c=card('<div class="qn">준비 끝</div><h3>이제 만들어 볼게요</h3><p class="why">업체 진단 보고서, 첫 미팅 스크립트, 제안 발표 자료 세 가지를 한 번에 만들어요. 1분 안팎 걸려요.'+(miss.length?' 모르는 칸('+miss.map(function(k){return LAB[k]}).join(', ')+')은 미팅에서 물어볼 것으로 비워 둬요.':'')+'</p>'+
+    '<div class="tags">'+Object.keys(f).filter(function(k){return k!=='extra'&&LAB[k]}).map(function(k){return '<span class="tag">'+esc(LAB[k])+' '+esc(f[k])+(UNIT[k]&&/\d$/.test(String(f[k]))?UNIT[k]:'')+'</span>'}).join('')+'</div>'+
+    '<div class="row"><button class="btn" data-go="1">세 가지 만들기</button></div>');
+  c.querySelector('[data-go]').onclick=make}
+function make(){var items=[['report','업체 진단 보고서'],['script','첫 미팅 스크립트'],['deck','제안 발표 자료']];
+  var c=card('<div class="qn">만드는 중</div><h3>잠깐만요, 세 가지를 동시에 만들고 있어요</h3><div class="making">'+items.map(function(x){return '<div class="mk" id="mk_'+x[0]+'"><span class="dot run"></span>'+x[1]+'</div>'}).join('')+'</div>');
+  var body={facts:S.facts,notes:S.notes},left=items.length;
+  /* 보고서가 먼저 순위를 정하고 스크립트·발표 자료가 그 순위를 따름 */
+  var one=function(x){return api(x[0],body).then(function(r){var d=document.querySelector('#mk_'+x[0]+' .dot');
+    if(r.ok){S.out[x[0]]=x[0]==='script'?r.text:x[0]==='deck'?r.deck:r.report;if(d)d.className='dot ok'}else{S.out[x[0]+'_err']=r.error;if(d){d.className='dot bad';d.parentNode.insertAdjacentHTML('beforeend',' <span class="done">'+esc(r.error)+'</span>')}}
+    save();if(--left===0){if(S.out.script||S.out.deck||S.out.report){say('세 가지를 만들었어요. 아래에서 확인하세요. 노란 표시는 고객 앞에 내기 전에 한 번 확인할 곳이에요.');showResults()}else{var b=document.createElement('div');b.className='row';b.innerHTML='<button class="btn">다시 만들기</button>';b.firstChild.onclick=make;c.appendChild(b)}}})};
+  one(items[0]).then(function(){body.rank=rankOf();one(items[1]);one(items[2])})}
+function rankOf(){var r=S.out&&S.out.report;return r&&r.concepts?r.concepts.slice().sort(function(a,b){return a.rank-b.rank}).map(function(x){return x.name}):[]}
+
+/* ---------- 검수: 금지어 + 근거 없는 숫자 ---------- */
+var BAN=['경영인정기','경정기','종신','연금보험','달러보험','달러 보험','변액','저축성','사내근로복지기금','사근복','직무발명','유상감자','이익소각','상속감자','확정','무조건','원금 보장','원금보장','반드시 절세','보장해 드','수익 보장'];
+var PUBLIC=['49.5','50','45','40','38','35','24','15','6','10','20','30','1','2','3','4','5','7','8','12','100'];
+function knownNums(){var s=JSON.stringify(S.facts),m=s.match(/\d+(?:\.\d+)?/g)||[];return m.concat(PUBLIC)}
+function lintText(t,isScript){var body=t;if(isScript){var i=t.indexOf('다음 미팅 준비 메모');if(i>0)body=t.slice(0,i)}body=body.split('약속 확정').join('약속')
+  var ban=BAN.filter(function(w){return body.indexOf(w)>=0});
+  var kn=knownNums(),odd=[];(body.match(/\d[\d,]*(?:\.\d+)?\s?(?:억|만 ?원|원|%)/g)||[]).forEach(function(x){var n=x.replace(/[^\d.]/g,'');if(kn.indexOf(n)<0&&odd.indexOf(x)<0)odd.push(x)});
+  return {ban:ban,odd:odd}}
+function markOdd(h,lt){lt.odd.forEach(function(x){h=h.split(esc(x)).join('<mark class="chk" title="받은 숫자에 없어요. 확인하세요">'+esc(x)+'</mark>')});lt.ban.forEach(function(w){h=h.split(esc(w)).join('<mark class="chk" title="첫 미팅에서 쓰지 않는 말">'+esc(w)+'</mark>')});return h}
+function lintBox(lt){if(!lt.ban.length&&!lt.odd.length)return '<div class="lint ok">자동 점검 통과: 금지어 0곳, 받은 정보에 없는 금액 0곳</div>';
+  return '<div class="lint no">자동 점검: '+(lt.ban.length?'금지어 '+lt.ban.length+'곳('+lt.ban.map(esc).join(', ')+') ':'')+(lt.odd.length?'받은 정보에 없는 숫자 '+lt.odd.length+'곳 ':'')+'노란 표시를 확인하세요.</div>'}
+
+/* ---------- 결과 ---------- */
+function md(t){var L2=String(t||'').split('\n'),h='',inl=false;var il=function(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')};
+  L2.forEach(function(l){var m;if(/^\s*[-*]\s+/.test(l)){if(!inl){h+='<ul>';inl=true}h+='<li>'+il(l.replace(/^\s*[-*]\s+/,''))+'</li>';return}if(inl){h+='</ul>';inl=false}
+    if((m=l.match(/^###\s+(.*)/)))h+='<h3>'+il(m[1])+'</h3>';else if((m=l.match(/^##\s+(.*)/)))h+='<h2>'+il(m[1])+'</h2>';else if((m=l.match(/^#\s+(.*)/)))h+='<h2>'+il(m[1])+'</h2>';else if(l.trim())h+='<p>'+il(l)+'</p>'});
+  if(inl)h+='</ul>';return h}
+function showResults(){clearCards();var o=S.out;progress();
+  var c=card('<div class="qn">결과</div><h3>'+esc(S.name)+' 준비 자료</h3><div class="tabs"><button class="tab on" data-t="report">업체 진단 보고서</button><button class="tab" data-t="script">첫 미팅 스크립트</button><button class="tab" data-t="deck">제안 발표 자료</button><button class="tab" data-t="facts">받은 정보</button></div><div class="pane" id="pane"></div><div class="row"><button class="btn line" id="redo">숫자 고치고 다시 만들기</button></div>');
+  var tabs=c.querySelectorAll('.tab');[].forEach.call(tabs,function(t){t.onclick=function(){[].forEach.call(tabs,function(x){x.classList.toggle('on',x===t)});pane(t.dataset.t)}});
+  $('redo').onclick=function(){S.out={};S.confirm=true;save();next()};pane('report')}
+function errOr(k,fn){var o=S.out;if(o[k])return fn(o[k]);return '<div class="lint no">'+esc(o[k+'_err']||'아직 없어요.')+'</div><div class="row"><button class="btn" data-remake="'+k+'">이것만 다시 만들기</button></div>'}
+function pane(t){var p=$('pane'),o=S.out;
+  if(t==='script')p.innerHTML=errOr('script',function(x){var lt=lintText(x,true);return lintBox(lt)+'<div class="doc">'+markOdd(md(x),lt)+'</div><div class="row"><button class="btn line" data-copy="1">글 복사</button><button class="btn line" data-dl="script">파일로 받기</button></div>'});
+  else if(t==='report')p.innerHTML=errOr('report',function(r){var txt=JSON.stringify(r),lt=lintText(txt,false);return lintBox(lt)+markOdd(repHtml(r),lt)+'<div class="row"><button class="btn line" data-dl="report">파일로 받기</button></div>'});
+  else if(t==='deck')p.innerHTML=errOr('deck',function(d){var lt=lintText(JSON.stringify(d),false);return lintBox(lt)+'<div class="stage" id="stage">'+markOdd(deckHtml(d),lt)+'</div><div class="ctrl"><button class="btn line" id="pv">이전</button><button class="btn line" id="nx">다음</button><span class="n" id="pn"></span><button class="btn line" id="fs">크게 보기</button><button class="btn" data-dl="deck">파일로 받기</button></div>'});
+  else p.innerHTML='<div class="tags">'+Object.keys(S.facts).filter(function(k){return k!=='extra'}).map(function(k){return '<span class="tag">'+esc(LAB[k]||k)+' '+esc(S.facts[k])+'</span>'}).join('')+Object.keys(S.facts.extra||{}).map(function(k){return '<span class="tag">'+esc(k)+' '+esc(S.facts.extra[k])+'</span>'}).join('')+'</div>'+(S.notes?'<p class="why" style="margin-top:10px">적은 이야기: '+esc(S.notes)+'</p>':'');
+  if(t==='deck'&&o.deck)deckNav();
+  p.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.copy){var tx=o.script;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('복사했어요.')},function(){toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요.')})}
+    if(b.dataset.dl)download(b.dataset.dl);
+    if(b.dataset.remake){var k=b.dataset.remake;b.disabled=true;b.textContent='만드는 중…';api(k,{facts:S.facts,notes:S.notes,rank:rankOf()}).then(function(r){if(r.ok){S.out[k]=k==='script'?r.text:k==='deck'?r.deck:r.report;delete S.out[k+'_err']}else S.out[k+'_err']=r.error;save();pane(k)})}}}
+function repHtml(r){return '<div class="rep"><p class="hl">'+esc(r.headline)+'</p><div class="nums">'+(r.numbers||[]).map(function(n){return '<div class="num"><span>'+esc(n.label)+'</span><b>'+esc(n.value)+'</b><span>'+esc(n.note||'')+'</span></div>'}).join('')+'</div>'+
+  '<h4>맞는 방향</h4>'+(r.concepts||[]).map(function(x){return '<div class="cc"><span class="r">'+esc(x.rank)+'순위</span> <b>'+esc(x.name)+'</b><div>'+esc(x.why)+'</div>'+(x.first?'<div class="done">첫 질문: '+esc(x.first)+'</div>':'')+'</div>'}).join('')+
+  lst('대표님이 마음에 걸려 할 것',r.worries)+lst('미팅에서 확인할 것',r.check)+lst('피할 말',r.avoid)+'<p class="done" style="margin-top:14px">받은 정보로 만든 참고 자료예요. 세금 판단은 세무사 검토 사항이에요.</p></div>'}
+function lst(t,a){return a&&a.length?'<h4>'+esc(t)+'</h4><ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':''}
+function deckHtml(d){var s=d.slides||[],n=s.length;return s.map(function(x,i){var k=x.kind,h='<div class="k">'+String(i+1).padStart(2,'0')+'</div><h2>'+esc(x.title)+'</h2>';
+  if(k==='cover')h='<div class="k">제안 자료</div><h2>'+esc(x.title||d.title)+'</h2><div class="sb">'+esc(x.sub||'')+'</div>';
+  else if(k==='statement')h+='<div class="big">'+esc(x.big||'')+'</div><div class="sb" style="margin-top:1em">'+esc(x.sub||'')+'</div>';
+  else if(k==='numbers')h+='<div class="g" style="grid-template-columns:repeat('+Math.min((x.items||[]).length||1,4)+',1fr)">'+(x.items||[]).map(function(it){return '<div class="bx">'+esc(it.label)+'<b>'+esc(it.value)+'</b><span class="sb">'+esc(it.note||'')+'</span></div>'}).join('')+'</div>';
+  else if(k==='compare')h+='<div class="g" style="grid-template-columns:1fr 1fr">'+[x.left,x.right].map(function(sd,j){sd=sd||{};return '<div class="bx"'+(j?' style="outline:2px solid #ffd54a"':'')+'><b style="font-size:1.1em">'+esc(sd.head)+'</b><ul>'+(sd.points||[]).map(function(p){return '<li>'+esc(p)+'</li>'}).join('')+'</ul></div>'}).join('')+'</div>'+(x.answer?'<div class="ans">'+esc(x.answer)+'</div>':'');
+  else if(k==='steps')h+='<div class="g" style="grid-template-columns:repeat('+Math.min((x.items||[]).length||1,5)+',1fr)">'+(x.items||[]).map(function(it,j){return '<div class="bx"><b>'+(j+1)+'</b>'+esc(it.head)+'<div class="sb">'+esc(it.text||'')+'</div></div>'}).join('')+'</div>';
+  else h+='<ul>'+(x.items||[]).map(function(it){return '<li>'+esc(typeof it==='string'?it:(it.head||'')+' '+(it.text||''))+'</li>'}).join('')+'</ul>';
+  return '<section class="sl'+(k==='cover'?' cover':'')+(i===0?' on':'')+'">'+h+'<div class="pg">'+(i+1)+' / '+n+'</div></section>'}).join('')}
+function deckNav(){var st=$('stage'),sl=st.querySelectorAll('.sl'),i=0;var go=function(d){i=Math.max(0,Math.min(sl.length-1,i+d));[].forEach.call(sl,function(x,j){x.classList.toggle('on',j===i)});$('pn').textContent=(i+1)+' / '+sl.length};
+  $('pv').onclick=function(){go(-1)};$('nx').onclick=function(){go(1)};st.onclick=function(){go(1)};
+  $('fs').onclick=function(){if(st.requestFullscreen)st.requestFullscreen().catch(function(){toast('이 화면에서는 크게 보기가 안 돼요.')})};
+  document.onkeydown=function(e){if(!$('stage'))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)};go(0)}
+function download(k){var css=document.querySelector('style').textContent,o=S.out,body='',name=S.name+'_'+({script:'첫미팅스크립트',deck:'제안자료',report:'진단보고서'})[k];
+  if(k==='script')body='<div class="wrap" style="padding:30px 20px"><div class="doc">'+md(o.script)+'</div></div>';
+  if(k==='report')body='<div class="wrap" style="padding:30px 20px">'+repHtml(o.report)+'</div>';
+  if(k==='deck')body='<div style="padding:20px;max-width:1100px;margin:auto"><div class="stage" id="stage">'+deckHtml(o.deck)+'</div><div class="ctrl"><button class="btn line" id="pv">이전</button><button class="btn line" id="nx">다음</button><span class="n" id="pn"></span><button class="btn line" id="fs">크게 보기</button></div></div><script>(function(){var $=function(i){return document.getElementById(i)},st=$("stage"),sl=st.querySelectorAll(".sl"),i=0;function go(d){i=Math.max(0,Math.min(sl.length-1,i+d));for(var j=0;j<sl.length;j++)sl[j].classList.toggle("on",j===i);$("pn").textContent=(i+1)+" / "+sl.length}$("pv").onclick=function(){go(-1)};$("nx").onclick=function(){go(1)};st.onclick=function(){go(1)};$("fs").onclick=function(){st.requestFullscreen&&st.requestFullscreen()};document.onkeydown=function(e){if(e.key==="ArrowRight"||e.key===" ")go(1);if(e.key==="ArrowLeft")go(-1)};go(0)})()<\/script>';
+  var html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(name)+'</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"><style>'+css+'body{overflow:auto}</style></head><body>'+body+'</body></html>';
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name+'.html';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ---------- 자료 읽기: 내 화면에서 이름·번호 가리기 ---------- */
+var PII=[[/\d{6}\s*-\s*[1-8]\d{6}/g,'[주민번호]'],[/\d{3}\s*-\s*\d{2}\s*-\s*\d{5}/g,'[사업자번호]'],[/01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g,'[전화]'],[/\b0(?:2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g,'[전화]'],[/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[메일]'],[/\d{3,6}-\d{2,6}-\d{2,8}(?:-\d{1,4})?/g,'[계좌]']];
+function mask(t){t=String(t||'');PII.forEach(function(p){t=t.replace(p[0],p[1])});
+  /* 회사 이름: (주)○○, 주식회사 ○○, ○○ 주식회사, 상호: ○○, 대표자: ○○ */
+  t=t.replace(/(\(주\)|㈜|주식회사|유한회사|합자회사)\s*[가-힣A-Za-z0-9&]{1,20}/g,'$1 회사').replace(/[가-힣A-Za-z0-9&]{1,20}\s*(\(주\)|㈜|주식회사)/g,'회사 $1')
+   .replace(/(상\s*호|회\s*사\s*명|법\s*인\s*명|대\s*표\s*자|성\s*명|대표이사)\s*[:：]?\s*[가-힣A-Za-z0-9&()]{1,20}/g,'$1 [가림]');
+  if(S&&S.name&&S.name.length>=2)t=t.split(S.name).join('회사');return t}
+function pdfText(file){return file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise}).then(function(pdf){var n=Math.min(pdf.numPages,15),ps=[];
+  for(var i=1;i<=n;i++)ps.push(pdf.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){var rows={},keys=[];tc.items.forEach(function(it){var y=Math.round(it.transform[5]/3);if(!rows[y]){rows[y]=[];keys.push(y)}rows[y].push([it.transform[4],it.str])});keys.sort(function(a,b){return b-a});return keys.map(function(y){return rows[y].sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]}).join(' ')}).join('\n')})}));
+  return Promise.all(ps).then(function(t){return {pdf:pdf,text:t.join('\n\n')}})})}
+function pdfImages(pdf){var n=Math.min(pdf.numPages,3),out=[],ch=Promise.resolve();for(var i=1;i<=n;i++)(function(i){ch=ch.then(function(){return pdf.getPage(i).then(function(pg){var v=pg.getViewport({scale:1}),sc=1400/v.width,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){out.push({type:'image/jpeg',data:cv.toDataURL('image/jpeg',.8)})})})})})(i);return ch.then(function(){return out})}
+function imgShrink(file){return new Promise(function(res){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var sc=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res({type:'image/jpeg',data:cv.toDataURL('image/jpeg',.82)})};im.onerror=function(){res(null)};im.src=r.result};r.readAsDataURL(file)})}
+function handleFiles(files){files=[].slice.call(files||[]).slice(0,4);if(!files.length)return;
+  if(files.some(function(f){return f.size>20*1024*1024}))return toast('20MB 넘는 파일은 못 받아요.');
+  if(!S){var nm=files[0].name.replace(/\.[^.]+$/,'').replace(/[_\-]?(재무제표|표준재무제표|결산|손익계산서|재무상태표|\d{4,8})/g,'').trim();newSession(nm||null);open(S.id)}
+  say('자료 '+files.length+'개 올림: '+files.map(function(f){return esc(f.name)}).join(', '),true);
+  var texts=[],imgs=[];var ch=Promise.resolve();
+  files.forEach(function(f){ch=ch.then(function(){
+    if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){if(!window.pdfjsLib)throw new Error('pdf');return pdfText(f).then(function(r){if(r.text.replace(/\s/g,'').length>200)texts.push(r.text);else return pdfImages(r.pdf).then(function(a){imgs=imgs.concat(a)})})}
+    if(/^image\//.test(f.type))return imgShrink(f).then(function(x){if(x)imgs.push(x)});
+    return f.text().then(function(t){texts.push(t)})})});
+  card('<h3>자료를 읽는 중…</h3><p class="why">이름과 번호는 내 화면에서 먼저 가리고 있어요.</p>');
+  ch.then(function(){var text=mask(texts.join('\n\n')).slice(0,30000);
+    if(imgs.length)return imgCard(text,imgs.slice(0,4));return sendRead(text,[])}).catch(function(){card('<h3>자료를 열지 못했어요</h3><p class="why">파일이 잠겨 있거나 깨졌을 수 있어요. 숫자를 글로 적어 주셔도 돼요.</p>')})}
+function imgCard(text,imgs){var c=card('<div class="qn">한 번만 확인해 주세요</div><h3>사진(스캔본)은 이름·번호를 가리지 못해요</h3><p class="why">그대로 보내면 숫자를 읽고 바로 버려요. 서버에 남지 않아요. 걱정되면 숫자만 글로 적어 주세요.</p><div class="row"><button class="btn" data-y="1">그대로 읽기</button><button class="btn line" data-n="1">숫자를 글로 적을게요</button></div>');
+  c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.y)sendRead(text,imgs);else{clearCards();say('매출, 순이익, 자본, 잉여금, 현금, 가지급금을 아는 대로 아래 칸에 적어 주세요. 예: 매출 42억 순이익 3.1억 잉여금 18억');$('q1').focus()}})}
+function sendRead(text,imgs){card('<h3>숫자를 읽는 중…</h3><p class="why">단위(원·천원·백만원)와 결산 연도를 함께 확인하고 있어요.</p>');
+  return api('read',{text:text,images:imgs,facts:S.facts}).then(function(r){if(!r.ok){card('<h3>읽지 못했어요</h3><p class="why">'+esc(r.error)+'</p>');return}
+    Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k])S.facts[k]=v});
+    S.read=true;S.said=r.said||'';S.doubt=r.doubt||[];var nmoney=MONEY.filter(function(k){return has(S.facts,k)}).length;S.confirm=nmoney>0||(r.doubt||[]).length>0;
+    say(esc(r.said||'자료를 읽었어요.'));save();next()})}
+
+/* ---------- 글 입력 ---------- */
+function sendText(t,fromHome){t=String(t||'').trim();if(!t)return;
+  if(!S){newSession(null);open(S.id)}
+  say(esc(t),true);S.notes=(S.notes?S.notes+'\n':'')+mask(t).slice(0,800);save();
+  card('<h3>적은 내용을 읽는 중…</h3>');
+  api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(r.ok){var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k]){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
+      S.read=true;if(r.doubt&&r.doubt.length)S.doubt=r.doubt;say(got.length?'알아들은 것: '+got.map(esc).join(', '):'메모로 남겨 둘게요. 스크립트에 반영해요.');
+      if(S.out&&(S.out.script||S.out.deck))say('결과를 새 정보로 다시 만들려면 «숫자 고치고 다시 만들기»를 눌러 주세요.')}
+    else say(esc(r.error));save();next()})}
+function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,160)+'px'}
+['q0','q1'].forEach(function(id){var t=$(id);t.addEventListener('input',function(){grow(t)});t.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();var v=t.value;t.value='';grow(t);sendText(v)}})});
+$('go0').onclick=function(){var v=$('q0').value;$('q0').value='';sendText(v)};
+$('go1').onclick=function(){var v=$('q1').value;$('q1').value='';sendText(v)};
+$('att0').onclick=$('att1').onclick=function(){$('file').click()};
+$('file').onchange=function(){handleFiles(this.files);this.value=''};
+[].forEach.call(document.querySelectorAll('.hint'),function(h){h.onclick=function(){if(h.dataset.f)return $('file').click();if(h.dataset.t){sendText(h.dataset.t)}else{newSession(null);open(S.id)}}});
+['dragover','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();if(ev==='drop'&&e.dataTransfer.files.length)handleFiles(e.dataTransfer.files)})});
+renderList();
+var last=L.slice().sort(function(a,b){return b.t-a.t})[0];showHome();
+})();
+</script>
+</body>
+</html>

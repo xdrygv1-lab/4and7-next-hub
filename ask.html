@@ -151,7 +151,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
         <button class="ibtn go" id="go0" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <div class="hints"><button class="hint" data-f="1">재무제표 올리기</button><button class="hint" data-t="법인, 업종 제조, 매출 30억, 순이익 3억, 대표 55세 남, 자녀 2명">예시로 해 보기</button><button class="hint" data-t="">글로만 시작하기</button></div>
-      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 서버에는 아무것도 남지 않고, 만든 결과는 이 기기 목록에만 저장돼요.</div>
+      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 아이디 없이 쓰면 결과는 이 기기에만 남고, 아이디로 들어오면 어느 기기에서나 내 목록으로 보여요.</div>
     </div>
     <div class="scroll" id="scroll" hidden><div class="wrap" id="thread"></div></div>
     <div class="bar" id="bar" hidden>
@@ -213,14 +213,23 @@ function pending(){var f=S.facts;return Q.filter(function(q){return !has(f,q.k)&
 /* ---------- 목록 ---------- */
 function renderList(){var h='';L.slice().sort(function(a,b){return b.t-a.t}).forEach(function(s){var st=s.out&&s.out.script?'완성':s.read?'묻는 중':'시작';h+='<button class="item'+(S&&S.id===s.id?' on':'')+'" data-id="'+s.id+'"><span class="nm">'+esc(s.name)+'</span><span class="st">'+st+'</span><span class="x" data-del="'+s.id+'" title="지우기">✕</span></button>'});
   $('list').innerHTML=h||'<div style="font-size:13px;color:var(--sub);padding:8px">아직 없어요. 재무제표를 올리면 여기에 저절로 쌓여요.</div>';
-  $('who').textContent=(ME?'아이디 '+ME+' 목록 · ':'')+'이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.'}
-$('list').addEventListener('click',function(e){var d=e.target.getAttribute('data-del');if(d){e.stopPropagation();if(S&&S.id===d&&!$('del_ok')){}var s=L.find(function(x){return x.id===d});if(!s)return;if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='지울까요?';setTimeout(function(){if(e.target){e.target.dataset.sure='';e.target.textContent='✕'}},2500);return}L=L.filter(function(x){return x.id!==d});persist();if(S&&S.id===d){S=null;showHome()}renderList();return}
+  $('who').textContent=(ME?'아이디 '+ME+' 목록 · ':'')+(PASS?'아이디로 들어와서 어느 기기에서나 같은 목록이 보여요.':'이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.')}
+$('list').addEventListener('click',function(e){var d=e.target.getAttribute('data-del');if(d){e.stopPropagation();if(S&&S.id===d&&!$('del_ok')){}var s=L.find(function(x){return x.id===d});if(!s)return;if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='지울까요?';setTimeout(function(){if(e.target){e.target.dataset.sure='';e.target.textContent='✕'}},2500);return}L=L.filter(function(x){return x.id!==d});persist();syncDel(d);if(S&&S.id===d){S=null;showHome()}renderList();return}
   var b=e.target.closest('.item');if(b){open(b.dataset.id);$('side').classList.remove('open')}});
 $('newBtn').onclick=function(){S=null;showHome();renderList();$('side').classList.remove('open')};
 $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
 function showHome(){$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
 function newSession(name){S={id:'s'+Date.now().toString(36),name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:null,deepDone:{},out:{}};L.push(S);save();return S}
-function save(){if(!S)return;S.t=Date.now();persist();renderList()}
+function save(){if(!S)return;S.t=Date.now();persist();renderList();syncPut(S)}
+/* 12/21 상권 고름 «아이디면 서버에도»: 아이디로 들어온 기기는 업체 분석 저장(saves)에 같이 넣어 어느 기기에서나 같은 목록 */
+var PASS=(function(){try{var k=localStorage.getItem('team_pass')||'';return k.indexOf(':')>0?k:''}catch(e){return ''}})();
+function api2(body){if(!EP||!PASS)return Promise.resolve({ok:false});return fetch(EP,{method:'POST',body:JSON.stringify(Object.assign({pass:PASS},body))}).then(function(r){return r.json()}).catch(function(){return {ok:false}})}
+function slim(s){var c=JSON.parse(JSON.stringify(s));if(JSON.stringify(c).length>44000)c.msgs=c.msgs.slice(-12);if(JSON.stringify(c).length>44000)c.msgs=[];return c}
+var syncT={};function syncPut(s){if(!PASS)return;clearTimeout(syncT[s.id]);syncT[s.id]=setTimeout(function(){api2({action:'saves',sub:'put',co:'물어보기 '+s.id,stage:'물어보기',data:{iv:1,s:slim(s)}}).then(function(r){if(r&&r.code==='id')PASS=''})},2500)}
+function syncDel(id){if(PASS)api2({action:'saves',sub:'del',co:'물어보기 '+id})}
+function syncPull(){if(!PASS)return;api2({action:'saves',sub:'list'}).then(function(r){if(!r||!r.ok||!r.items)return;var its=r.items.filter(function(x){return x.co.indexOf('물어보기 ')===0}).slice(0,30);
+  its.forEach(function(x){api2({action:'saves',sub:'get',co:x.co}).then(function(g){var v=g&&g.ok&&g.data&&g.data.s;if(!v||!v.id)return;var i=L.findIndex(function(y){return y.id===v.id});
+    if(i<0)L.push(v);else if((v.t||0)>(L[i].t||0)&&!(S&&S.id===v.id))L[i]=v;else return;persist();renderList()})})})}
 function open(id){S=L.find(function(x){return x.id===id});if(!S)return showHome();$('home').hidden=true;$('scroll').hidden=false;$('bar').hidden=false;
   $('ttl').innerHTML='<input id="nm" value="'+esc(S.name)+'" aria-label="업체 이름">';$('nm').onchange=function(){S.name=this.value.trim()||S.name;save()};
   $('thread').innerHTML='';S.msgs.forEach(function(m){drawMsg(m)});renderList();next()}
@@ -389,7 +398,7 @@ $('att0').onclick=$('att1').onclick=function(){$('file').click()};
 $('file').onchange=function(){handleFiles(this.files);this.value=''};
 [].forEach.call(document.querySelectorAll('.hint'),function(h){h.onclick=function(){if(h.dataset.f)return $('file').click();if(h.dataset.t){sendText(h.dataset.t)}else{newSession(null);open(S.id)}}});
 ['dragover','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();if(ev==='drop'&&e.dataTransfer.files.length)handleFiles(e.dataTransfer.files)})});
-renderList();
+renderList();syncPull();
 var last=L.slice().sort(function(a,b){return b.t-a.t})[0];showHome();
 })();
 </script>

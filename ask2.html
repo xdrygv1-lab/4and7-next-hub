@@ -289,6 +289,8 @@ $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
 function showHome(){$('chatv').hidden=true;CR='';$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 미리보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
 function newSession(name){S={id:'s'+Date.now().toString(36),nameAuto:true,name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:[],deepDone:{},out:{}};L.push(S);save();return S}
 function save(){if(!S)return;S.t=Date.now();persist();renderList();syncPut(S)}
+/* 12/22 새벽 제안 1: 만들기 도중 다른 업체로 옮겨도 시작한 업체에만 저장 */
+function saveFor(s){if(!s)return;if(s===S)return save();var k=S;S=s;save();S=k}
 /* 12/21 상권 고름 «아이디면 서버에도»: 아이디로 들어온 기기는 업체 분석 저장(saves)에 같이 넣어 어느 기기에서나 같은 목록 */
 function api2(body){if(!EP||!PASS)return Promise.resolve({ok:false});return fetch(EP,{method:'POST',body:JSON.stringify(Object.assign({pass:PASS},body))}).then(function(r){return r.json()}).catch(function(){return {ok:false}})}
 function slim(s){var c=JSON.parse(JSON.stringify(s));if(JSON.stringify(c).length>44000)c.msgs=c.msgs.slice(-12);if(JSON.stringify(c).length>44000)c.msgs=[];return c}
@@ -381,7 +383,7 @@ function next(){progress();
   if(p.length)return askSlot(p[0]);
   if(!S.coAsked)return coCard();
   if(!S.deep){card('<div class="qn">이 업체만 더 여쭤볼게요</div><h3>마지막 질문을 고르는 중…</h3>');
-    return api('deep',{facts:S.facts,notes:S.notes}).then(function(r){S.deep=(r.ok&&r.q)||[];save();next()})}
+    var s0=S;return api('deep',{facts:S.facts,notes:S.notes}).then(function(r){s0.deep=(r.ok&&r.q)||[];saveFor(s0);if(S===s0)next()})}
   var dq=S.deep.filter(function(q){return !S.deepDone[q.key]});
   if(dq.length)return askDeep(dq[0]);
   if(!S.lastAsked)return lastCard();
@@ -430,16 +432,17 @@ function readyCard(){var f=S.facts;var miss=MUST.filter(function(k){return !has(
   c.querySelector('[data-go]').onclick=make2;c.querySelector('[data-more]').onclick=function(){S.moreQ=1;save();next()};var bk=c.querySelector('[data-back]');if(bk)bk.onclick=function(){S.skipAll=0;save();next()}}
 function make(){var items=[['report','업체 진단 보고서'],['script','첫 미팅 스크립트'],['deck','제안 발표 자료']];
   var c=card('<div class="qn">만드는 중</div><h3>잠깐만요, 세 가지를 동시에 만들고 있어요</h3><div class="making">'+items.map(function(x){return '<div class="mk" id="mk_'+x[0]+'"><span class="dot run"></span>'+x[1]+'</div>'}).join('')+'</div>');
-  var body={facts:S.facts,notes:notesFull()},left=items.length;
+  var s0=S,body={facts:S.facts,notes:notesFull()},left=items.length,okN=0;
   /* 보고서가 먼저 순위를 정하고 스크립트·발표 자료가 그 순위를 따름 */
-  var one=function(x){return api(x[0],body).then(function(r){var d=document.querySelector('#mk_'+x[0]+' .dot');
-    if(r.ok){S.out[x[0]]=x[0]==='script'?r.text:x[0]==='deck'?r.deck:r.report;if(d)d.className='dot ok'}else{S.out[x[0]+'_err']=r.error;if(d){d.className='dot bad';d.parentNode.insertAdjacentHTML('beforeend',' <span class="done">'+esc(r.error)+'</span>')}}
-    save();if(--left===0){if(S.out.script||S.out.deck||S.out.report){verPush();say('세 가지를 만들었어요. 아래에서 확인하세요. 노란 표시는 고객 앞에 내기 전에 한 번 확인할 곳이에요.'+(S.vers&&S.vers.length>1?' 위쪽 안 단추로 앞의 안과 비교할 수 있어요.':''));showResults()}else{var b=document.createElement('div');b.className='row';b.innerHTML='<button class="btn">다시 만들기</button>';b.firstChild.onclick=make;c.appendChild(b)}}})};
-  one(items[0]).then(function(){body.rank=rankOf();one(items[1]);one(items[2])})}
+  var one=function(x){return api(x[0],body).then(function(r){if(r.ok&&x[0]==='script'&&String(r.text||'').trim().length<300)r={ok:false,error:'스크립트가 비어서 왔어요. 다시 만들기를 눌러 주세요.'};var d=S===s0?document.querySelector('#mk_'+x[0]+' .dot'):null;
+    if(r.ok){s0.out[x[0]]=x[0]==='script'?r.text:x[0]==='deck'?r.deck:r.report;delete s0.out[x[0]+'_err'];okN++;if(d)d.className='dot ok'}else{s0.out[x[0]+'_err']=r.error;if(d){d.className='dot bad';d.parentNode.insertAdjacentHTML('beforeend',' <span class="done">'+esc(r.error)+'</span>')}}
+    saveFor(s0);if(--left===0){if(S!==s0){var k0=S;S=s0;if(okN)verPush();S=k0;return toast(s0.name+(okN?' 자료가 다 만들어졌어요. 목록에서 열어 보세요.':' 자료를 못 만들었어요. 그 업체를 열고 다시 만들어 주세요.'))}if(okN){verPush();say('세 가지를 만들었어요. 아래에서 확인하세요. 노란 표시는 고객 앞에 내기 전에 한 번 확인할 곳이에요.'+(S.vers&&S.vers.length>1?' 위쪽 안 단추로 앞의 안과 비교할 수 있어요.':''));showResults()}else{var b=document.createElement('div');b.className='row';b.innerHTML='<button class="btn">다시 만들기</button>';b.firstChild.onclick=make;c.appendChild(b)}}})};
+  one(items[0]).then(function(){var k=S;S=s0;body.rank=rankOf();S=k;one(items[1]);one(items[2])})}
 function rankOf(){var r=S.out&&S.out.report;var a=r&&r.concepts?r.concepts.slice().sort(function(a,b){return a.rank-b.rank}).map(function(x){return x.name}):[];if(S.pick)a=[S.pick].concat(a.filter(function(x){return x!==S.pick}));return a}
 /* ---------- 12/22 미리보기: 진단 먼저 → 컨셉 셋 고르기 → 한 장 · 문자 · 보험료 세 안 ---------- */
 function make2(){var c=card('<div class="qn">진단 중</div><h3>맞는 컨셉을 고르고 있어요</h3><div class="making"><div class="mk"><span class="dot run"></span>업체 진단</div></div>');
-  api('report',{facts:S.facts,notes:notesFull()}).then(function(r){
+  var s0=S;api('report',{facts:S.facts,notes:notesFull()}).then(function(r){
+    if(S!==s0){if(r.ok){s0.out={report:r.report};s0.pick='';saveFor(s0)}return toast(s0.name+(r.ok?' 진단이 끝났어요. 목록에서 열어 보세요.':' 진단을 못 했어요.'))}
     if(!r.ok){var b=document.createElement('div');b.innerHTML='<div class="lint no">'+esc(r.error||'진단하지 못했어요.')+'</div><div class="row"><button class="btn">다시 하기</button></div>';c.appendChild(b);b.querySelector('button').onclick=make2;return}
     S.out={report:r.report};S.pick='';save();next()})}
 var LET=['가','나','다'];
@@ -451,7 +454,7 @@ function pickCard(){var r=S.out.report,cs=(r.concepts||[]).slice().sort(function
   c.addEventListener('click',function(e){var b=e.target.closest('[data-i]');if(!b)return;var x=cs[+b.dataset.i];
     [].forEach.call(c.querySelectorAll('[data-i]'),function(y){y.disabled=true});b.textContent='한 장 만드는 중… 15초쯤';
     S.pick=x.name;S.pickWhy=x.why||'';say(LET[+b.dataset.i]+'안 «'+esc(x.name)+'»으로 갈게요.',true);
-    api('onepage',{facts:S.facts,notes:notesFull(),pick:x.name,pickWhy:S.pickWhy}).then(function(r2){
+    var s0=S;api('onepage',{facts:S.facts,notes:notesFull(),pick:x.name,pickWhy:S.pickWhy}).then(function(r2){if(S!==s0){if(r2.ok){s0.out.one=r2.one;delete s0.out.script;delete s0.out.deck;var k0=S;S=s0;save();verPush();S=k0}else s0.pick='';saveFor(s0);return toast(s0.name+(r2.ok?' 한 장 만들기가 끝났어요. 목록에서 열어 보세요.':' 한 장을 못 만들었어요.'))}
       if(!r2.ok){S.pick='';toast(r2.error||'한 장을 만들지 못했어요.');[].forEach.call(c.querySelectorAll('[data-i]'),function(y){y.disabled=false});b.textContent='다시 누르기';return}
       S.out.one=r2.one;delete S.out.script;delete S.out.deck;save();verPush();say('한 장 보고서와 보낼 문자를 만들었어요. 스크립트와 발표 자료는 필요할 때 탭에서 누르면 만들어요.');showResults()})})}
 function oneText(o){var c=o.client||{};return [c.title,'',' 오늘 상담 목적',c.purpose,'',' 확인된 현황',c.status,'',' 우선 과제',c.task,'',' 검토 방향'].concat((c.directions||[]).map(function(x,i){return (i+1)+'. '+x})).concat(['',' 함께 확인할 질문']).concat((c.questions||[]).map(function(x){return '· '+x})).concat(['',' 다음 행동',c.next,'',' 자료 출처와 아직 모르는 것',c.source]).join('\n')}
@@ -564,7 +567,7 @@ function pane(t){var p=$('pane'),o=S.out;
   p.onclick=function(e){var b=e.target.closest('button');if(!b)return;
     if(b.dataset.copy){var tx=o.script;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('복사했어요.')},function(){toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요.')})}
     if(b.dataset.dl)download(b.dataset.dl);
-    if(b.dataset.remake){var k=b.dataset.remake;b.disabled=true;b.textContent='만드는 중…';api(k,{facts:S.facts,notes:S.notes,rank:rankOf()}).then(function(r){if(r.ok){S.out[k]=k==='script'?r.text:k==='deck'?r.deck:r.report;delete S.out[k+'_err']}else S.out[k+'_err']=r.error;save();pane(k)})}}}
+    if(b.dataset.remake){var k=b.dataset.remake,s0=S;b.disabled=true;b.textContent='만드는 중…';api(k,{facts:S.facts,notes:S.notes,rank:rankOf()}).then(function(r){if(r.ok&&k==='script'&&String(r.text||'').trim().length<300)r={ok:false,error:'스크립트가 비어서 왔어요. 다시 만들기를 눌러 주세요.'};if(r.ok){s0.out[k]=k==='script'?r.text:k==='deck'?r.deck:r.report;delete s0.out[k+'_err']}else s0.out[k+'_err']=r.error;saveFor(s0);if(S===s0)pane(k);else toast(s0.name+(r.ok?' 자료가 다시 만들어졌어요.':' 자료를 다시 못 만들었어요.'))})}}}
 function repHtml(r){return '<div class="rep"><p class="hl">'+esc(r.headline)+'</p><div class="nums">'+(r.numbers||[]).map(function(n){return '<div class="num"><span>'+esc(n.label)+'</span><b>'+esc(n.value)+'</b><span>'+esc(n.note||'')+'</span></div>'}).join('')+'</div>'+
   '<h4>맞는 방향</h4>'+(r.concepts||[]).map(function(x){return '<div class="cc"><span class="r">'+esc(x.rank)+'순위</span> <b>'+esc(x.name)+'</b><div>'+esc(x.why)+'</div>'+(x.first?'<div class="done">첫 질문: '+esc(x.first)+'</div>':'')+'</div>'}).join('')+
   lst('대표님이 마음에 걸려 할 것',r.worries)+lst('미팅에서 확인할 것',r.check)+lst('피할 말',r.avoid)+'<p class="done" style="margin-top:14px">받은 정보로 만든 참고 자료예요. 세금 판단은 세무사 검토 사항이에요.</p></div>'}
@@ -635,7 +638,7 @@ function handleFiles(files){files=[].slice.call(files||[]).slice(0,4);if(!files.
 function imgCard(text,imgs){var c=card('<div class="qn">한 번만 확인해 주세요</div><h3>사진(스캔본)은 이름·번호를 가리지 못해요</h3><p class="why">그대로 보내면 숫자를 읽고 바로 버려요. 서버에 남지 않아요. 걱정되면 숫자만 글로 적어 주세요.</p><div class="row"><button class="btn" data-y="1">그대로 읽기</button><button class="btn line" data-n="1">숫자를 글로 적을게요</button></div>');
   c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.y)sendRead(text,imgs);else{clearCards();say('매출, 순이익, 자본, 잉여금, 현금, 가지급금을 아는 대로 아래 칸에 적어 주세요. 예: 매출 42억 순이익 3.1억 잉여금 18억');$('q1').focus()}})}
 function sendRead(text,imgs){card('<h3>숫자를 읽는 중…</h3><p class="why">단위(원·천원·백만원)와 결산 연도를 함께 확인하고 있어요.</p>');
-  return api('read',{text:text,images:imgs,facts:S.facts}).then(function(r){if(!r.ok){card('<h3>읽지 못했어요</h3><p class="why">'+esc(r.error)+'</p>');return}
+  var s0=S;return api('read',{text:text,images:imgs,facts:S.facts}).then(function(r){if(S!==s0){toast('업체를 옮겨서 읽은 숫자를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}if(!r.ok){card('<h3>읽지 못했어요</h3><p class="why">'+esc(r.error)+'</p>');return}
     Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k])S.facts[k]=v});
     setCo(pendingCo||r.co);pendingCo='';S.read=true;S.said=r.said||'';S.doubt=r.doubt||[];var nmoney=MONEY.filter(function(k){return has(S.facts,k)}).length;S.confirm=nmoney>0||(r.doubt||[]).length>0;
     say(esc(r.said||'자료를 읽었어요.'));save();next()})}
@@ -645,7 +648,7 @@ function sendText(t,fromHome){t=String(t||'').trim();if(!t)return;
   if(!S){newSession(null);open(S.id)}
   say(esc(t),true);S.notes=(S.notes?S.notes+'\n':'')+mask(t).slice(0,800);save();
   card('<h3>적은 내용을 읽는 중…</h3>');
-  var tco=coName(t);api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k]){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
+  var tco=coName(t),s0=S;api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(S!==s0){toast('업체를 옮겨서 읽은 숫자를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k]){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
       S.read=true;if(r.doubt&&r.doubt.length)S.doubt=r.doubt;say(got.length?'알아들은 것: '+got.map(esc).join(', '):'메모로 남겨 둘게요. 스크립트에 반영해요.');
       if(S.out&&(S.out.script||S.out.deck))say('결과를 새 정보로 다시 만들려면 «숫자 고치고 다시 만들기»를 눌러 주세요.')}
     else say(esc(r.error));save();next()})}

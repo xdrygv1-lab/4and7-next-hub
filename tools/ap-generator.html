@@ -3131,10 +3131,13 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     var p; try { p = payload(); } catch (e) { return; } var k = keyOf(p), hit = CACHE[k], hasNotes = p.notes.trim().length >= 10;
     var old2 = null; if (!hit) { try { old2 = JSON.parse(localStorage.getItem('ai-an:' + String(last.c.co || '').trim()) || 'null'); } catch (e) {} if (old2 && old2.text) { hit = old2.text; if (old2.k === k) CACHE[k] = hit; } }
     var stale = !!(old2 && old2.text && old2.k !== k);
+    /* 12/22 새벽 제안 3: 매출 · 순이익 · 순자산이 모두 비면 돌리기 전에 노란 알림 */
+    var noNum = ['sales', 'profit', 'equity'].every(function(x){ var v = p.facts[x]; return v === undefined || v === null || String(v).trim() === ''; });
     var box = document.createElement('div'); box.className = 'aian';
     box.innerHTML = '<h3>AI 분석 <span class="badge acc">숫자 + 업체 이야기를 함께 읽어요</span></h3>' +
       '<div class="muted">아래 규칙 진단은 숫자와 체크한 신호만 봅니다. AI 분석은 «업체 이야기»에 적은 대표 성향 · 가족 · 건강 · 특이사항까지 읽고 이 업체에 맞춰 씁니다.' + (hasNotes ? '' : ' <b>업체 이야기를 적으면 훨씬 맞아져요.</b>') + '</div>' +
       '<div class="muted">숫자와 업체 이야기가 AI(Claude)로 전달됩니다. 상호 · 대표 이름은 보내지 않습니다. 세무 처리는 세무사 검토 사항, 금액은 가입설계서 기준입니다.</div>' +
+      (noNum ? '<div style="background:#fff4cc;border:1px solid #e8c547;color:#6b5200;border-radius:8px;padding:8px 10px;margin:6px 0"><b>회사 숫자가 비어 있어요.</b> 매출 · 순이익 · 순자산이 없으면 짐작으로 분석해요. 재무제표를 올리거나 숫자를 넣고 다시 해 주세요. 자료를 올렸는데도 이 알림이 보이면 숫자를 못 읽은 것이니 직접 넣어 주세요.</div>' : '') +
       (REDO ? '<div class="muted" style="color:#1f7a4d"><b>AI 분석에 맞춰 아래 진단 순위 · 스크립트 · 제안을 다시 만들었어요.</b></div>' : '') +
       '<button type="button" class="btn p aibtn">' + (hit ? '다시 분석하기' : (hasNotes ? 'AI로 분석하기 (15초쯤)' : '이야기 없이 지금 분석하기')) + '</button> <span class="muted aimsg">' + (stale ? '아래는 지난번 분석이에요. 입력을 바꿨으면 다시 분석해 주세요.' : '') + '</span><div class="aiout">' + (hit ? md(hit) : '') + '</div>';
     host.insertBefore(box, host.firstChild);

@@ -585,7 +585,7 @@ function sendText(t,fromHome){t=String(t||'').trim();if(!t)return;
   if(!S){newSession(null);open(S.id)}
   say(esc(t),true);S.notes=(S.notes?S.notes+'\n':'')+mask(t).slice(0,800);save();
   card('<h3>적은 내용을 읽는 중…</h3>');
-  var tco=coName(t),s0=S;api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(S!==s0){toast('업체를 옮겨서 읽은 숫자를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];if(v!==null&&v!==''&&v!==undefined&&LAB[k]){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
+  var tco=coName(t),s0=S;api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(S!==s0){toast('업체를 옮겨서 읽은 숫자를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];/* 12/22 상권: 고른 답(예 순이익 1~3억)을 글에 없는 숫자로 덮지 않음 */if(v!==null&&v!==''&&v!==undefined&&LAB[k]&&(!has(S.facts,k)||t.indexOf(String(v).replace(/[^\d.]/g,'')||String(v))>=0)){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
       S.read=true;if(r.doubt&&r.doubt.length)S.doubt=r.doubt;say(got.length?'알아들은 것: '+got.map(esc).join(', '):'메모로 남겨 둘게요. 스크립트에 반영해요.');
       if(S.out&&(S.out.script||S.out.deck))say('결과를 새 정보로 다시 만들려면 «숫자 고치고 다시 만들기»를 눌러 주세요.')}
     else say(esc(r.error));save();next()})}

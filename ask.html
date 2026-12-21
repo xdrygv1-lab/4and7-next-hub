@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>4&amp;7 NEXT 물어보기</title>
+<title>4&amp;7 NEXT 미팅 준비</title>
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noai,noimageai">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -184,7 +184,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
     <div class="foot" id="who">이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.</div>
   </aside>
   <main class="main">
-    <div class="top"><button class="menu" id="menuBtn" aria-label="목록">☰</button><div class="ttl" id="ttl">4&amp;7 NEXT 물어보기</div><span class="prog" id="prog"></span></div>
+    <div class="top"><button class="menu" id="menuBtn" aria-label="목록">☰</button><div class="ttl" id="ttl">4&amp;7 NEXT 미팅 준비</div><span class="prog" id="prog"></span></div>
     <div class="home" id="home">
       <div class="logo">4&amp;7 <b>NEXT</b></div>
       <p>어떤 대표님을 만나세요? 재무제표만 올리면 나머지는 차례로 여쭤볼게요.</p>
@@ -208,7 +208,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
   </main>
 </div>
 <input type="file" id="file" accept=".pdf,image/*,.txt,.csv" multiple hidden>
-<div class="gate" id="gate" hidden><form id="gf"><div class="logo" style="font-size:30px">4&amp;7 <b>NEXT</b></div><h2>물어보기</h2><p>허브와 같은 아이디와 비밀번호로 들어와요. 처음이면 <a href="./" target="_blank" rel="noopener">허브</a>에서 0000으로 들어가 새 비밀번호로 바꾼 뒤 오세요.</p><input id="gi" placeholder="아이디 (이름+휴대폰 뒤 4자리)" autocomplete="username"><input id="gp" type="password" placeholder="비밀번호" autocomplete="current-password"><div id="gnew" hidden style="display:flex;flex-direction:column;gap:12px"><p>처음 들어오셨어요. 새 비밀번호를 정해 주세요(6자 이상).</p><input id="gn1" type="password" placeholder="새 비밀번호" autocomplete="new-password"><input id="gn2" type="password" placeholder="새 비밀번호 한 번 더" autocomplete="new-password"></div><button class="btn" id="gb">들어가기</button><div class="gm" id="gm"></div></form></div>
+<div class="gate" id="gate" hidden><form id="gf"><div class="logo" style="font-size:30px">4&amp;7 <b>NEXT</b></div><h2>미팅 준비</h2><p>허브와 같은 아이디와 비밀번호로 들어와요. 처음이면 <a href="./" target="_blank" rel="noopener">허브</a>에서 0000으로 들어가 새 비밀번호로 바꾼 뒤 오세요.</p><input id="gi" placeholder="아이디 (이름+휴대폰 뒤 4자리)" autocomplete="username"><input id="gp" type="password" placeholder="비밀번호" autocomplete="current-password"><div id="gnew" hidden style="display:flex;flex-direction:column;gap:12px"><p>처음 들어오셨어요. 새 비밀번호를 정해 주세요(6자 이상).</p><input id="gn1" type="password" placeholder="새 비밀번호" autocomplete="new-password"><input id="gn2" type="password" placeholder="새 비밀번호 한 번 더" autocomplete="new-password"></div><button class="btn" id="gb">들어가기</button><div class="gm" id="gm"></div></form></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -273,7 +273,7 @@ function renameItem(id,el){var s=L.find(function(x){return x.id===id});if(!s||!e
 function okName(x){x=String(x||'').replace(/[\s,.·_\-()]+/g,' ').trim();return (x.match(/[가-힣A-Za-z]/g)||[]).length>=2&&!/^(년|월|일|제?\s*\d*\s*기)(\s|$)/.test(x)}
 $('newBtn').onclick=function(){S=null;showHome();renderList();$('side').classList.remove('open')};
 $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
-function showHome(){$('chatv').hidden=true;CR='';$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
+function showHome(){$('chatv').hidden=true;CR='';$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 미팅 준비';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
 function newSession(name){S={id:'s'+Date.now().toString(36),nameAuto:true,name:name||('업체 '+(L.length+1)),t:Date.now(),facts:{},notes:'',msgs:[],skip:{},read:false,doubt:[],deep:null,deepDone:{},out:{}};L.push(S);save();return S}
 function save(){if(!S)return;S.t=Date.now();persist();renderList();syncPut(S)}
 /* 12/21 상권 고름 «아이디면 서버에도»: 아이디로 들어온 기기는 업체 분석 저장(saves)에 같이 넣어 어느 기기에서나 같은 목록 */
@@ -303,7 +303,7 @@ function poll(){if(!CINFO||poll.busy)return;poll.busy=1;poll.t=Date.now();api('m
   if(r.items&&r.items.length){var fresh=[];r.items.forEach(function(m){if(!CM.some(function(x){return x.t===m.t&&x.from===m.from})){CM.push(m);fresh.push(m)}});if(poll.first)notify(fresh);CT=Math.max(CT,r.items[r.items.length-1].t);if(CR)drawRoom(true)}
   poll.first=1;chatBadge();if(!$('clist').hidden)renderChat()})}
 function chatBadge(){if(!CINFO)return;var n=0;var rs={};CM.forEach(function(m){rs[m.room]=1});Object.keys(rs).forEach(function(r){if(r!==CR||$('chatv').hidden)n+=unread(r)});var d=$('cdot');d.hidden=!n;d.textContent=n>99?'99+':n;
-  var b=$('nbell');if(b)b.hidden=!n;if(b)b.textContent=n>99?'99+':n;document.title=(n?'('+n+') ':'')+'4&7 NEXT 물어보기'}
+  var b=$('nbell');if(b)b.hidden=!n;if(b)b.textContent=n>99?'99+':n;document.title=(n?'('+n+') ':'')+'4&7 NEXT 미팅 준비'}
 /* 12/21 상권 «누가 보내면 알림창으로 뜨고 빨간불, 방마다 카톡처럼 숫자» */
 function notify(ms){ms=ms.filter(function(m){return m.from!==CINFO.me&&!(m.room===CR&&!$('chatv').hidden&&!document.hidden)});if(!ms.length)return;
   var m=ms[ms.length-1],who=m.name||'지점원',tx=(m.text||(m.share?'업체 자료를 보냈어요':'새 글')).slice(0,80),title=m.room.indexOf('dm:')===0?who+' · 일대일':roomName(m.room)+' · '+who;

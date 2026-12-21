@@ -22,7 +22,7 @@ button{font:inherit;cursor:pointer}
 .item{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--ink);text-align:left;padding:9px 10px;border-radius:10px}
 .item:hover{background:var(--card)}
 .item.on{background:var(--card);box-shadow:0 0 0 1px var(--line)}
-.item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item .ed{opacity:.45;padding:2px 6px;border-radius:6px;font-size:14px;cursor:pointer}.item .ed:hover,.item.on .ed{opacity:1;background:rgba(0,0,0,.06)}.item .nmin{flex:1;min-width:0;font:inherit;padding:4px 8px;border:1.5px solid #2457d6;border-radius:8px;background:#fff;color:#111}#nm{border:1px dashed rgba(0,0,0,.25);border-radius:8px;padding:2px 8px}#nm:hover,#nm:focus{border-style:solid}
 .item .st{font-size:11px;color:var(--sub)}
 .item .x{opacity:0;border:0;background:none;color:var(--sub);padding:0 2px}
 .item:hover .x{opacity:1}
@@ -154,7 +154,7 @@ mark.chk{background:var(--warn);color:var(--warnInk);border-radius:4px;padding:0
         <button class="ibtn go" id="go0" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <div class="hints"><button class="hint" data-f="1">재무제표 올리기</button><button class="hint" data-t="법인, 업종 제조, 매출 30억, 순이익 3억, 대표 55세 남, 자녀 2명">예시로 해 보기</button><button class="hint" data-t="">글로만 시작하기</button></div>
-      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 만든 결과는 내 아이디 목록에 저절로 저장되고 어느 기기에서나 보여요. 목록 이름은 재무제표 상호로 정해지고, 위쪽 이름을 눌러 바꿀 수 있어요.</div>
+      <div class="safe">회사 이름과 번호는 내 화면에서 가린 뒤 숫자만 보내요. 만든 결과는 내 아이디 목록에 저절로 저장되고 어느 기기에서나 보여요. 목록 이름은 재무제표 상호로 정해지고, 목록의 ✎ 나 위쪽 이름을 눌러 바꿀 수 있어요.</div>
     </div>
     <div class="scroll" id="scroll" hidden><div class="wrap" id="thread"></div></div>
     <div class="bar" id="bar" hidden>
@@ -220,11 +220,14 @@ function has(f,k){return f[k]!==undefined&&f[k]!==null&&f[k]!==''}
 function pending(){var f=S.facts;return Q.filter(function(q){return !has(f,q.k)&&!(S.skip||{})[q.k]&&(!q.when||q.when(f))})}
 
 /* ---------- 목록 ---------- */
-function renderList(){var h='';L.slice().sort(function(a,b){return b.t-a.t}).forEach(function(s){var st=s.out&&s.out.script?'완성':s.read?'묻는 중':'시작';h+='<button class="item'+(S&&S.id===s.id?' on':'')+'" data-id="'+s.id+'"><span class="nm">'+esc(s.name)+'</span><span class="st">'+st+'</span><span class="x" data-del="'+s.id+'" title="지우기">✕</span></button>'});
+function renderList(){var h='';L.slice().sort(function(a,b){return b.t-a.t}).forEach(function(s){var st=s.out&&s.out.script?'완성':s.read?'묻는 중':'시작';h+='<button class="item'+(S&&S.id===s.id?' on':'')+'" data-id="'+s.id+'"><span class="nm">'+esc(s.name)+'</span><span class="st">'+st+'</span><span class="ed" data-ed="'+s.id+'" title="이름 바꾸기">✎</span><span class="x" data-del="'+s.id+'" title="지우기">✕</span></button>'});
   $('list').innerHTML=h||'<div style="font-size:13px;color:var(--sub);padding:8px">아직 없어요. 재무제표를 올리면 여기에 저절로 쌓여요.</div>';
   $('who').textContent=(ME?'아이디 '+ME+' 목록 · ':'')+(PASS?'아이디로 들어와서 어느 기기에서나 같은 목록이 보여요.':'이 목록은 이 기기에만 저장돼요. 서버와 운영진은 볼 수 없어요.')}
-$('list').addEventListener('click',function(e){var d=e.target.getAttribute('data-del');if(d){e.stopPropagation();if(S&&S.id===d&&!$('del_ok')){}var s=L.find(function(x){return x.id===d});if(!s)return;if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='지울까요?';setTimeout(function(){if(e.target){e.target.dataset.sure='';e.target.textContent='✕'}},2500);return}L=L.filter(function(x){return x.id!==d});persist();syncDel(d);if(S&&S.id===d){S=null;showHome()}renderList();return}
+$('list').addEventListener('click',function(e){var ed=e.target.getAttribute('data-ed');if(ed){e.stopPropagation();e.preventDefault();renameItem(ed,e.target.closest('.item'));return}if(e.target.tagName==='INPUT')return;var d=e.target.getAttribute('data-del');if(d){e.stopPropagation();if(S&&S.id===d&&!$('del_ok')){}var s=L.find(function(x){return x.id===d});if(!s)return;if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='지울까요?';setTimeout(function(){if(e.target){e.target.dataset.sure='';e.target.textContent='✕'}},2500);return}L=L.filter(function(x){return x.id!==d});persist();syncDel(d);if(S&&S.id===d){S=null;showHome()}renderList();return}
   var b=e.target.closest('.item');if(b){open(b.dataset.id);$('side').classList.remove('open')}});
+/* 12/21 상권 «채팅창 목록 업체명 수정 가능» */
+function renameItem(id,el){var s=L.find(function(x){return x.id===id});if(!s||!el)return;var sp=el.querySelector('.nm');if(!sp)return;var inp=document.createElement('input');inp.className='nmin';inp.value=s.name;inp.maxLength=30;inp.setAttribute('aria-label','업체 이름');sp.replaceWith(inp);inp.focus();inp.select();var done=0;function fin(ok){if(done)return;done=1;var v=inp.value.trim();if(ok&&v&&v!==s.name){s.name=v.slice(0,30);s.nameAuto=false;s.coSet=1;var keep=S;S=s;save();S=keep;if(S&&S.id===id){S.name=s.name;var i=$('nm');if(i)i.value=S.name}}renderList()}inp.onkeydown=function(e){e.stopPropagation();if(e.key==='Enter')fin(1);if(e.key==='Escape')fin(0)};inp.onblur=function(){fin(1)};inp.onclick=function(e){e.stopPropagation()}}
+function okName(x){x=String(x||'').replace(/[\s,.·_\-()]+/g,' ').trim();return (x.match(/[가-힣A-Za-z]/g)||[]).length>=2&&!/^(년|월|일|제?\s*\d*\s*기)(\s|$)/.test(x)}
 $('newBtn').onclick=function(){S=null;showHome();renderList();$('side').classList.remove('open')};
 $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
 function showHome(){$('home').hidden=false;$('scroll').hidden=true;$('bar').hidden=true;$('ttl').textContent='4&7 NEXT 물어보기';$('prog').textContent='';setTimeout(function(){$('q0').focus()},50)}
@@ -389,7 +392,7 @@ function coName(t){t=String(t||'');var m;
   if((m=t.match(/([가-힣A-Za-z0-9&]{1,20})\s*(\(주\)|㈜|주식회사)/))&&!bad(m[1]))return m[1]+'(주)';
   return '';function clean(x){x=x.replace(/주식회사\s*/,'(주)').replace(/㈜/,'(주)').trim();return /^(대표|사업자|재무|손익|제\d)/.test(x)?'':x}}
 var pendingCo='';
-function setCo(co){co=String(co||'').replace(/\[가림\]|회사$/g,'').trim();if(!co||co.length<2||!S||S.nameAuto===false||S.coSet)return;S.name=co.slice(0,30);S.coSet=1;var i=$('nm');if(i)i.value=S.name;save()}
+function setCo(co){co=String(co||'').replace(/\[가림\]|회사$/g,'').trim();if(!co||!okName(co)||!S||S.nameAuto===false||(S.coSet&&okName(S.name)))return;S.name=co.slice(0,30);S.coSet=1;var i=$('nm');if(i)i.value=S.name;save()}
 function pdfText(file){return file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise}).then(function(pdf){var n=Math.min(pdf.numPages,15),ps=[];
   for(var i=1;i<=n;i++)ps.push(pdf.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){var rows={},keys=[];tc.items.forEach(function(it){var y=Math.round(it.transform[5]/3);if(!rows[y]){rows[y]=[];keys.push(y)}rows[y].push([it.transform[4],it.str])});keys.sort(function(a,b){return b-a});return keys.map(function(y){return rows[y].sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]}).join(' ')}).join('\n')})}));
   return Promise.all(ps).then(function(t){return {pdf:pdf,text:t.join('\n\n')}})})}
@@ -397,7 +400,7 @@ function pdfImages(pdf){var n=Math.min(pdf.numPages,3),out=[],ch=Promise.resolve
 function imgShrink(file){return new Promise(function(res){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var sc=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res({type:'image/jpeg',data:cv.toDataURL('image/jpeg',.82)})};im.onerror=function(){res(null)};im.src=r.result};r.readAsDataURL(file)})}
 function handleFiles(files){files=[].slice.call(files||[]).slice(0,4);if(!files.length)return;
   if(files.some(function(f){return f.size>20*1024*1024}))return toast('20MB 넘는 파일은 못 받아요.');
-  if(!S){var nm=files[0].name.replace(/\.[^.]+$/,'').replace(/[_\-]?(재무제표|표준재무제표|결산|손익계산서|재무상태표|\d{4,8})/g,'').trim();newSession(nm||null);open(S.id)}
+  if(!S){var nm=files[0].name.replace(/\.[^.]+$/,'').replace(/[_\-]?(표준재무제표증명원?|표준재무제표|재무제표증명원?|재무제표|사업자등록증명원?|결산서?|손익계산서|재무상태표|\d{2,4}\s*년(?:도)?|\d{1,2}\s*월|제?\s*\d+\s*기|\d{4,8})/g,' ').replace(/^[\s,._\-·]+|[\s,._\-·]+$/g,'').replace(/\s{2,}/g,' ').trim();newSession(okName(nm)?nm:null);open(S.id)}
   say('자료 '+files.length+'개 올림: '+files.map(function(f){return esc(f.name)}).join(', '),true);
   var texts=[],imgs=[];var ch=Promise.resolve();
   files.forEach(function(f){ch=ch.then(function(){

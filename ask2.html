@@ -375,7 +375,7 @@ function progress(){var p=pending().filter(function(q){return MUST.indexOf(q.k)>
 
 /* ---------- 흐름 ---------- */
 function next(){progress();
-  if(S.out&&S.out.report&&!S.pick)return pickCard();
+  if(S.out&&S.out.report&&!S.pick&&!S.out.script&&!S.out.deck&&!S.out.one)return pickCard();
   if(S.out&&(S.out.one||S.out.script||S.out.deck))return showResults();
   if(S.read&&S.confirm)return confirmCard();
   if(S.skipAll)return !S.coAsked?coCard():S.lastAsked?readyCard():lastCard();
@@ -441,7 +441,7 @@ function make(){var items=[['report','업체 진단 보고서'],['script','첫 �
 function rankOf(){var r=S.out&&S.out.report;var a=r&&r.concepts?r.concepts.slice().sort(function(a,b){return a.rank-b.rank}).map(function(x){return x.name}):[];if(S.pick)a=[S.pick].concat(a.filter(function(x){return x!==S.pick}));return a}
 /* ---------- 12/22 미리보기: 진단 먼저 → 컨셉 셋 고르기 → 한 장 · 문자 · 보험료 세 안 ---------- */
 function make2(){var c=card('<div class="qn">진단 중</div><h3>맞는 컨셉을 고르고 있어요</h3><div class="making"><div class="mk"><span class="dot run"></span>업체 진단</div></div>');
-  var s0=S;api('report',{facts:S.facts,notes:notesFull()}).then(function(r){
+  var s0=S,tk=s0._mk=Date.now()+'.'+Math.random();api('report',{facts:S.facts,notes:notesFull()}).then(function(r){if(s0._mk!==tk)return;
     if(S!==s0){if(r.ok){s0.out={report:r.report};s0.pick='';saveFor(s0)}return toast(s0.name+(r.ok?' 진단이 끝났어요. 목록에서 열어 보세요.':' 진단을 못 했어요.'))}
     if(!r.ok){var b=document.createElement('div');b.innerHTML='<div class="lint no">'+esc(r.error||'진단하지 못했어요.')+'</div><div class="row"><button class="btn">다시 하기</button></div>';c.appendChild(b);b.querySelector('button').onclick=make2;return}
     S.out={report:r.report};S.pick='';save();next()})}
@@ -454,7 +454,7 @@ function pickCard(){var r=S.out.report,cs=(r.concepts||[]).slice().sort(function
   c.addEventListener('click',function(e){var b=e.target.closest('[data-i]');if(!b)return;var x=cs[+b.dataset.i];
     [].forEach.call(c.querySelectorAll('[data-i]'),function(y){y.disabled=true});b.textContent='한 장 만드는 중… 15초쯤';
     S.pick=x.name;S.pickWhy=x.why||'';say(LET[+b.dataset.i]+'안 «'+esc(x.name)+'»으로 갈게요.',true);
-    var s0=S;api('onepage',{facts:S.facts,notes:notesFull(),pick:x.name,pickWhy:S.pickWhy}).then(function(r2){if(S!==s0){if(r2.ok){s0.out.one=r2.one;delete s0.out.script;delete s0.out.deck;var k0=S;S=s0;save();verPush();S=k0}else s0.pick='';saveFor(s0);return toast(s0.name+(r2.ok?' 한 장 만들기가 끝났어요. 목록에서 열어 보세요.':' 한 장을 못 만들었어요.'))}
+    var s0=S,o0=S.out;api('onepage',{facts:S.facts,notes:notesFull(),pick:x.name,pickWhy:S.pickWhy}).then(function(r2){if(s0.out!==o0)return toast(s0.name+' 답이 바뀌어서 앞에 만들던 것은 넣지 않았어요.');if(S!==s0){if(r2.ok){s0.out.one=r2.one;delete s0.out.script;delete s0.out.deck;var k0=S;S=s0;save();verPush();S=k0}else s0.pick='';saveFor(s0);return toast(s0.name+(r2.ok?' 한 장 만들기가 끝났어요. 목록에서 열어 보세요.':' 한 장을 못 만들었어요.'))}
       if(!r2.ok){S.pick='';toast(r2.error||'한 장을 만들지 못했어요.');[].forEach.call(c.querySelectorAll('[data-i]'),function(y){y.disabled=false});b.textContent='다시 누르기';return}
       S.out.one=r2.one;delete S.out.script;delete S.out.deck;save();verPush();var au=S.auto;delete S.auto;save();say(au?'한 장 보고서와 보낼 문자를 만들었어요. 스크립트와 발표 자료도 지금 만들고 있어요. 1분쯤 걸려요.':'한 장 보고서와 보낼 문자를 만들었어요. 스크립트와 발표 자료는 필요할 때 탭에서 누르면 만들어요.');showResults();if(au)autoRest(s0)})});
   var sA=S;if(S.auto)setTimeout(function(){var b0=c.querySelector('[data-i="0"]');if(b0&&S===sA&&S.auto&&document.body.contains(c))b0.click()},400)}
@@ -551,8 +551,9 @@ var verUse_k=verUse;verUse=function(i){var sc=$('scroll'),c=document.querySelect
 /* ---------- 12/22 상권 «누르면 다른 탭을 보고 있어도 무조건 돌아가게» ---------- */
 var BUSY={};function busyK(s,k){return s.id+':'+k}
 var errOr_0=errOr;errOr=function(k,fn){if(S&&BUSY[busyK(S,k)])return '<div class="lint">만드는 중이에요. 다른 탭이나 다른 업체를 봐도 계속 만들어요. 다 되면 알려 드릴게요.</div>';return errOr_0(k,fn)};
-function runMake(k){var s0=S,key=busyK(s0,k);if(BUSY[key])return toast('이미 만드는 중이에요.');BUSY[key]=1;pane(k);
+function runMake(k){var s0=S,key=busyK(s0,k);if(BUSY[key])return toast('이미 만드는 중이에요.');BUSY[key]=1;var o0=s0.out;pane(k);
   api(k,{facts:s0.facts,notes:(function(){var a=S;S=s0;var n=notesFull();S=a;return n})(),rank:(function(){var a=S;S=s0;var r=rankOf();S=a;return r})()}).then(function(r){delete BUSY[key];
+    if(s0.out!==o0){if(S===s0){var on0=document.querySelector('.tab.on');if(on0&&on0.dataset.t===k)pane(k)}return toast(s0.name+' 답이 바뀌어서 앞에 만들던 것은 넣지 않았어요.')}
     if(r.ok&&k==='script'&&String(r.text||'').trim().length<300)r={ok:false,error:'스크립트가 비어서 왔어요. 다시 만들기를 눌러 주세요.'};
     if(r.ok){s0.out[k]=k==='script'?r.text:k==='deck'?r.deck:r.report;delete s0.out[k+'_err']}else s0.out[k+'_err']=r.error;saveFor(s0);
     var nm={script:'스크립트',deck:'발표 자료',report:'진단'}[k]||'자료';
@@ -568,9 +569,9 @@ function slideMap(){var d=S.out.deck;if(!d||!d.S)return [];var D;try{D=yuData(d)
 function editBox(k){return '<div class="ebox"><b>말로 고쳐 달라고 하세요</b><textarea id="eTx" rows="2" placeholder="'+(k==='deck'?'예: 3번 슬라이드 순이익을 2억으로 바꿔 줘 / 5번 슬라이드 글이 많아 / 전체를 더 설득력 있게':'예: 소개 부탁 부분을 더 짧게 / 반론 대응을 하나 더 / 말투를 더 편하게')+'" maxlength="400"></textarea><div class="row"><button class="btn" data-edit="'+k+'">이대로 고치기</button></div></div>'}
 var pane_e=pane;pane=function(t){if(S&&BUSY[busyK(S,t)]){var pp=$('pane');if(pp){pp.innerHTML='<div class="lint">'+(t==='deck'||t==='script'?'만들거나 고치는 중이에요.':'만드는 중이에요.')+' 다른 탭이나 다른 업체를 봐도 계속해요. 다 되면 알려 드릴게요.</div>';pp.onclick=null}return}pane_e(t);if((t==='deck'||t==='script')&&S&&S.out&&S.out[t]&&!BUSY[busyK(S,t)]){var p=$('pane');p.insertAdjacentHTML('beforeend',editBox(t))}};
 function runEdit(k,req){req=String(req||'').trim();if(!req)return toast('고칠 내용을 적어 주세요.');var s0=S,key=busyK(s0,k);if(BUSY[key])return toast('이미 고치는 중이에요.');if(!s0.out[k])return toast((k==='deck'?'발표 자료':'스크립트')+'를 먼저 만들어 주세요.');
-  BUSY[key]=1;say(esc(req),true);var body={facts:s0.facts,req:mask(req)};if(k==='deck'){body.deck=s0.out.deck;body.map=slideMap()}else body.text=s0.out.script;
+  BUSY[key]=1;var o0=s0.out;say(esc(req),true);var body={facts:s0.facts,req:mask(req)};if(k==='deck'){body.deck=s0.out.deck;body.map=slideMap()}else body.text=s0.out.script;
   if(S===s0){S.paneT=k;showResults()}
-  api(k==='deck'?'deckedit':'scriptedit',body).then(function(r){delete BUSY[key];
+  api(k==='deck'?'deckedit':'scriptedit',body).then(function(r){delete BUSY[key];if(s0.out!==o0){if(S===s0){S.paneT=k;showResults()}return toast(s0.name+' 답이 바뀌어서 앞에 만들던 것은 넣지 않았어요.')}
     if(!r.ok){if(S===s0){say(esc(r.error||'고치지 못했어요. 다시 말해 주세요.'));S.paneT=k;showResults()}else toast(s0.name+' 고치기가 안 됐어요.');return}
     var a=S;S=s0;var fc=r.facts||{},ch=[];Object.keys(fc).forEach(function(x){if(LAB[x]&&fc[x]!==null&&fc[x]!==''&&String(S.facts[x])!==String(fc[x])){ch.push(LAB[x]+' '+(S.facts[x]||'모름')+' → '+fc[x]);S.facts[x]=fc[x]}});
     if(k==='deck')S.out.deck=Object.assign({},S.out.deck,{S:r.deck.S});else S.out.script=r.text;

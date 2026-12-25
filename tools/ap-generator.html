@@ -314,7 +314,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 
   <fieldset><legend>② 나와의 관계</legend>
     <div class="g2">
-      <div><label>관계</label><select id="rel"><option value="기장">기장거래처</option><option value="소개">소개받은 자리</option><option value="초면">완전 초면</option></select></div>
+      <div><label>관계</label><select id="rel"><option value="">골라 주세요</option><option value="기장">기장거래처</option><option value="소개">소개받은 자리</option><option value="초면">완전 초면</option></select></div>
       <div id="relYBox"><label>기장 기간(년)</label><input type="number" id="relYears" min="0"></div>
       <div id="refBox" hidden><label>소개해 준 분</label><input type="text" id="referrer" placeholder="예: 박 대표님"></div>
       <div><label>내 자격</label><select id="cert"><option>세무사</option><option>회계사</option><option>노무사</option><option>변리사</option></select></div>
@@ -766,10 +766,10 @@ function build(c){
   const why=`외부에서 컨설팅 하시는 분들이 와서 이것저것 하고 가시는데, 그걸로 세무조사가 나오면 정작 그분들은 연락이 안 됩니다. 그래서 위험한 건 안 하시도록 차라리 제가 같이 검토해 드리기로 했습니다. 그리고 몇 해 전에 거래처 대표님이 갑자기 돌아가셔서 사모님과 상속세 신고를 한 적이 있는데, 그 일 이후로 사건이 생기기 전에 대비를 넣어 드리는 ${cert}가 되어야겠다고 생각했습니다.`;
   const open3={기장:`"${nz(c.relYears)?c.relYears+'년 동안 ':''}1년에 한 번 뵈면 결산 얘기만 드렸었죠. 그런데 작년부터 포지션을 바꿨습니다. ${why}"`,
     소개:`"${J(c.referrer||'OO 대표님','이','가')} ${J(nm,'을','를')} 꼭 만나 보라고 지목하셨습니다. 저는 ${cert}로 일하면서 ${why}"`,
-    초면:`"오늘 기장 영업하러 온 게 아닙니다. ${why}"`}[c.rel];
-  add('진입','03','본인 및 회사소개 (포지션 전환 명분)',open3,'포지션이 왜 바뀌었는지 명분이 섰는가',{기장:'막을 의심: "몇 년간 안 하다가 왜 갑자기?"',소개:'막을 의심: "왜 나를 찾아왔지?"',초면:'막을 의심: "기장 뺏으러 왔나?"'}[c.rel]+' · 명분 두 가지(외부 컨설팅 세무조사, 갑작스러운 상속)는 사업단 시연 예시입니다. 본인 실제 경험으로 바꾸세요. 이 사례는 13단계에서 다시 씁니다');
+    초면:`"오늘 기장 영업하러 온 게 아닙니다. ${why}"`}[c.rel]||`"저는 ${cert}로 일하면서 ${why}"`;   /* 12/25 관계를 안 골랐으면 관계를 짐작하지 않는 말 */
+  add('진입','03','본인 및 회사소개 (포지션 전환 명분)',open3,'포지션이 왜 바뀌었는지 명분이 섰는가',({기장:'막을 의심: "몇 년간 안 하다가 왜 갑자기?"',소개:'막을 의심: "왜 나를 찾아왔지?"',초면:'막을 의심: "기장 뺏으러 왔나?"'}[c.rel]||'나와의 관계를 고르면 이 말이 관계에 맞게 바뀝니다')+' · 명분 두 가지(외부 컨설팅 세무조사, 갑작스러운 상속)는 사업단 시연 예시입니다. 본인 실제 경험으로 바꾸세요. 이 사례는 13단계에서 다시 씁니다');
   // 4 방문목적
-  const p4={기장:c.occ==='결산'?'결산도 결산이지만, 대표님 이야기를 좀 들어보려고요.':'오늘은 숫자보다 대표님 이야기를 좀 들어보려고요.',소개:'오늘은 뭘 제안드리려는 게 아니라 대표님 상황을 들어보려고 왔습니다.',초면:'오늘은 뭘 팔러 온 게 아니라, 대표님 회사 숫자로 보이는 것 하나를 말씀드리고 대표님 생각을 듣고 싶어서 왔습니다.'}[c.rel];
+  const p4={기장:c.occ==='결산'?'결산도 결산이지만, 대표님 이야기를 좀 들어보려고요.':'오늘은 숫자보다 대표님 이야기를 좀 들어보려고요.',소개:'오늘은 뭘 제안드리려는 게 아니라 대표님 상황을 들어보려고 왔습니다.',초면:'오늘은 뭘 팔러 온 게 아니라, 대표님 회사 숫자로 보이는 것 하나를 말씀드리고 대표님 생각을 듣고 싶어서 왔습니다.'}[c.rel]||'오늘은 대표님 이야기를 좀 들어보려고 왔습니다.';
   add('진입','04','방문목적',`"${p4}"`,'오늘 만나는 이유가 상대 입장에서 납득되는가','목적을 처음에 두 개로 선언 (결산 끝나고 꺼내면 늦음)');
   // 5 시간확보
   const ap=+c.apMin||20;
@@ -1146,7 +1146,7 @@ function parseDocInfo(rows){
 const IND_MAP=[[/제조|가공|생산/,'제조'],[/건설|공사|토목|건축|설비/,'건설'],[/도매|소매|유통|판매|무역/,'도소매'],[/음식|숙박|식당|카페/,'음식숙박'],[/의원|병원|치과|한의/,'병의원'],[/부동산|임대/,'부동산임대'],[/소프트웨어|정보통신|연구개발|프로그래밍|IT/,'IT연구'],[/세무|회계|법무|특허|노무|사무소/,'전문직'],[/서비스|운송|교육|광고|컨설팅|수리|환경|폐기물|청소/,'서비스']];
 /* 화면이 예시 회사(SAMPLE) 그대로면, 예시에서 온 칸만 비움 (사람이 바꾼 칸은 둠) */
 function clearSample(){if($('#co').value!==SAMPLE.co)return false;
-  const D0={ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'기장',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20'};
+  const D0={ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20'};
   FIELDS.forEach(k=>{const el=$('#'+k);if(!el||SAMPLE[k]==null)return;if(String(el.value)===String(SAMPLE[k]))el.value=D0[k]!=null?D0[k]:''});
   FLAGS.forEach(k=>{if(SAMPLE[k]){const el=$('#'+k);if(el)el.checked=false}});toggle();return true}
 function applyDocInfo(info,notes){const set=(id,v)=>{if(v==null||v==='')return;const el=$('#'+id);if(el)el.value=v};const got=[];
@@ -1239,7 +1239,7 @@ function xtraApply(X,notes){const L=[];
   if(!L.length)return;const n=$('#notes'),base=String(n.value||'').replace(/\n?\[자료에서 읽음\][^\n]*/g,'').trim();
   n.value=(base?base+'\n':'')+'[자료에서 읽음] '+L.join(' / ').replace(/\s+/g,' ')}
 /* 새 업체: 예시·앞 업체 값을 모두 비움 (업체 분석 화면 «돌리기»가 새 업체일 때 부름) */
-window.__blankCard=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'기장',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:[]});
+window.__blankCard=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:[]});
   FSF=[];fsList();$('#fsFileMsg').textContent='';window.__indText='';window.__ceoFull='';try{setExt(null)}catch(e){}lastFS={};
   try{[0,1,2].forEach(i=>{$('#fy'+i).value='';FS3.forEach(k=>{const el=$(`#f3_${k}_${i}`);if(el)el.value=''})});$('#fsText').value=''}catch(e){}
   try{localStorage.removeItem('ap-card-v0')}catch(e){}};
@@ -1307,7 +1307,7 @@ const DIFF={ceo:['쉬움',1],retire:['쉬움',1],protect:['쉬움',1],usdWhole:[
   family:['어려움',.6],policy:['어려움',.6],welfare:['어려움',.6],empSub:['보통',.8],invention:['어려움',.6],succession:['어려움',.6],venture:['어려움',.6],valueUp:['어려움',.6],taxRisk:['어려움',.6]};
 function roundAmt(v){if(v<1e6)return Math.max(1e5,Math.round(v/1e5)*1e5);return Math.round(v/5e5)*5e5}
 const man=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만원';
-function proposeAmount(c,top){if(!top)return null;const p=nz(c.profit)?c.profit:null;const why=[];let annual=null,conf='보통';
+function proposeAmount(c,top){if(!top)return null;if(!c.rel)return{none:true,needRel:true};/* 12/25 상권: 관계를 고르기 전에는 금액을 내지 않음 */const p=nz(c.profit)?c.profit:null;const why=[];let annual=null,conf='보통';
   if(c.form==='법인'){if(p!=null&&p>0){annual=p*1e8*0.25;why.push(`법인 순이익 ${eok(p)} × 25%`)}if(nz(c.cash)&&c.cash>0){annual=(annual||0)+c.cash*1e8*0.05;why.push(`유휴현금 ${eok(c.cash)} × 5%`)}if(p!=null&&p>0)annual=Math.min(annual,p*1e8*0.4)}
   else if(p!=null&&p>0){annual=p*1e8*0.12;why.push(`개인 순이익 ${eok(p)} × 12% (세금·생활비 고려)`)}
   if(annual==null&&nz(c.sales)){annual=c.sales*1e8*0.01;conf='낮음';why.push(`순이익 정보가 없어 매출 ${eok(c.sales)} × 1%로 임시 계산`)}
@@ -1396,7 +1396,7 @@ function renderAmount(){const{c,top,dx}=last;loadCL();const a=proposeAmount(c,to
   const items=[...CL.common.map(t=>['공통',t]),...(top&&CL[top.id]||[]).map(t=>[top.name,t]),...(dx[1]&&CL[dx[1].id]||[]).slice(0,3).map(t=>[dx[1].name,t]),...prods.flatMap(p=>(PCL[p]||[]).map(t=>['상품: '+p,t]))];
   const done=items.filter(([,t])=>clState[t]).length;
   $('#t-am').innerHTML=`<h2>제안 금액 가이드 <span class="badge warn">내부 참고 · 재정심사 확인 필요</span></h2>
-   ${!top?'<div class="muted">컨셉 진단 결과가 있어야 계산합니다.</div>':a.none?'<div class="muted">순이익이나 매출을 입력하면 계산합니다.</div>':`
+   ${!top?'<div class="muted">컨셉 진단 결과가 있어야 계산합니다.</div>':a.needRel?'<div style="background:#fff4cc;border:1px solid #e8c547;color:#6b5200;border-radius:8px;padding:8px 10px;margin:6px 0"><b>나와의 관계를 먼저 골라 주세요.</b> 기장거래처인지 소개인지 초면인지에 따라 금액이 달라져서 고른 뒤에 계산해요.</div>':a.none?'<div class="muted">순이익이나 매출을 입력하면 계산합니다.</div>':`
    <div class="amt"><div><span class="muted">A안 (보수적)</span><b>월 ${man(a.low)}</b><span class="muted">연 ${man(a.low*12)}</span></div><div class="mid"><span class="muted">기준안</span><b>월 ${man(a.mid)}</b><span class="muted">연 ${man(a.mid*12)}</span></div><div><span class="muted">B안 (적극적)</span><b>월 ${man(a.high)}</b><span class="muted">연 ${man(a.high*12)}</span></div></div>
    <div class="muted">계산 근거: ${a.why.join(' · ')} · 신뢰도 ${a.conf}</div>
    <ul class="t"><li>처음에는 <b>A안~기준안</b>으로 이야기하세요. 큰 금액을 먼저 말했다가 재정심사에서 안 나오면 세일즈가 어려워집니다.</li><li>가입 전 재정심사(연소득·기계약 합산)를 먼저 확인하고 금액을 확정합니다.</li><li>"하실래요?" 대신 "A안과 기준안 중 어느 쪽이 편하세요?"처럼 고르게 합니다.</li></ul>
@@ -2107,7 +2107,7 @@ function renderPrompt(){const{c,dx,top,T}=last;const fl=FLAGS.filter(k=>c[k]).ma
 [상황카드]
 ① 상대 정보: ${c.name||'대표'} / ${c.co||'회사'} / ${c.ind} / ${c.form}${nz(c.years)?' / 업력 '+c.years+'년':''}${nz(c.sales)?' / 매출 '+c.sales+'억':''}${nz(c.profit)?' / 당기순이익 '+c.profit+'억':''}${nz(c.emp)?' / 직원 '+c.emp+'명':''}${nz(c.age)?' / 대표 '+c.age+'세 '+c.sex:''}${nz(c.ceoInc)?' / 대표 연소득 '+c.ceoInc+'억':''}${nz(c.kids)?' / 자녀 '+c.kids+'명(승계 자녀 '+c.heir+')':''}${c.form==='법인'&&nz(c.equity)?' / 순자산 '+c.equity+'억, 지분 '+(c.share??100)+'%':''}${c.form==='법인'&&nz(c.cash)?' / 법인 유휴현금 '+c.cash+'억':''}
    신호: ${fl.join(', ')||'없음'}
-② 나와의 관계: ${c.rel}${c.rel==='기장'&&nz(c.relYears)?' '+c.relYears+'년':''}${c.rel==='소개'?' (소개자: '+(c.referrer||'미입력')+')':''} / 내 자격: ${c.cert} / ${c.occ==='결산'?'가결산 미팅 겸':c.occ==='노무시즌'?'연봉협상·연차정산·4대보험 정산 시즌 미팅':'AP 단독'} / 관찰: ${c.obs||'없음'}${STYLE[c.style]?` / 대표 성향(관찰): ${c.style}, 진행 ${STYLE[c.style].pace} 피할 것 ${STYLE[c.style].dont}`:''}
+② 나와의 관계: ${c.rel||'아직 고르지 않음 (짐작하지 말 것)'}${c.rel==='기장'&&nz(c.relYears)?' '+c.relYears+'년':''}${c.rel==='소개'?' (소개자: '+(c.referrer||'미입력')+')':''} / 내 자격: ${c.cert} / ${c.occ==='결산'?'가결산 미팅 겸':c.occ==='노무시즌'?'연봉협상·연차정산·4대보험 정산 시즌 미팅':'AP 단독'} / 관찰: ${c.obs||'없음'}${STYLE[c.style]?` / 대표 성향(관찰): ${c.style}, 진행 ${STYLE[c.style].pace} 피할 것 ${STYLE[c.style].dont}`:''}
 ③ 알고 있는 정보: 1) ${c.k1||'-'} 2) ${c.k2||'-'} 3) ${c.k3||'-'}
    업체 특이사항: ${c.notes||'-'}
    회사 공개 정보: ${c.bizinfo||'-'}
@@ -2156,7 +2156,7 @@ async function dartLoad(code){const ep=await dartEndpoint();dartMsg('공시 자�
   catch(e){dartMsg('불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',1)}}
 
 /* ---------- 사업자번호 → 리치 CRM 조회 요청 (관리자 PC의 조회 도우미가 처리) ---------- */
-function applyImport(d){write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'기장',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:['보험','생각'],...(d.fields||{})});if(d.fs)lastFS={...lastFS,...d.fs};LASTMET=d.met||null;if(d.fs&&d.fs.hist)fillFs3(d.fs.hist);mergeResearch();toggle();run();document.querySelector('.tab[data-t="rp"]').click()}
+function applyImport(d){write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:['보험','생각'],...(d.fields||{})});if(d.fs)lastFS={...lastFS,...d.fs};LASTMET=d.met||null;if(d.fs&&d.fs.hist)fillFs3(d.fs.hist);mergeResearch();toggle();run();document.querySelector('.tab[data-t="rp"]').click()}
 let RES=null,LASTMET=null;
 /* 인터넷 조사: 결과를 "회사 공개 정보"에 붙임 (CRM 자료가 나중에 와도 유지) */
 function mergeResearch(){if(!RES)return;const bi=$('#bizinfo');if(!bi.value.includes('[인터넷 조사'))bi.value=(bi.value?bi.value+'\n':'')+'[인터넷 조사 '+new Date().toISOString().slice(0,10)+']\n'+RES.text}
@@ -2178,12 +2178,12 @@ $('#gen').onclick=()=>{run();document.querySelector('.tab[data-t="rp"]').click()
 const SAMPLE2={name:'A 원장님',co:'A 강의',ind:'서비스',form_:'개인',years:'',emp:'',sales:4.25,profit:3.3,age:'',sex:'남',kids:2,heir:'모름',rel:'기장',relYears:2,cert:'세무사',occ:'단독',obs:'',k1:'소득이 대표 한 명에게 몰려 높은 세율 구간',k2:'배우자가 일부 업무를 함께 함',k3:'월 생활비 1,200만원 수준 필요',goal:'',day:'금요일',time:'오후 3시 30분',dur:'30분',introN:'두',apMin:'20',notes:'매출 5억 근접, 넘기 전에 법인 검토\n부부 월 생활비 약 1,200만원\n교재 집필·영상 콘텐츠로 확장 계획\n해외주식 등 투자 관심\n자녀 2명, 승계 관심',f_noRetire:1,f_reliefEnd:1,f_newBiz:1,f_highEarner:1};
 if($('#sample2'))$('#sample2').onclick=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),...SAMPLE2,rs:['보험','나중']});toggle();run();document.querySelectorAll('.tab')[0].click()};
 $('#sample').onclick=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),...SAMPLE,rs:['보험','생각']});run()};
-$('#reset').onclick=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'개인',sex:'남',heir:'모름',rel:'기장',cert:'세무사',occ:'결산',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:['보험','생각']});run()};
+$('#reset').onclick=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'개인',sex:'남',heir:'모름',rel:'',cert:'세무사',occ:'결산',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:['보험','생각']});run()};
 $('#form').addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(run,250)});
 /* 외부에서 넘겨받은 업체 자료 (예: CRM 연동 스킬). 주소 # 뒤에만 담겨 서버로 전송되지 않으며, 읽은 뒤 주소에서 지운다. */
 function importFromHash(){const h=location.hash;if(!h.startsWith('#import='))return false;
   try{const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(8).replace(/-/g,'+').replace(/_/g,'/')))));
-    write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'기장',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:['보험','생각'],...(d.fields||{})});
+    write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:['보험','생각'],...(d.fields||{})});
     if(d.fs)lastFS={...lastFS,...d.fs};
     history.replaceState(null,'',location.pathname+location.search);return true}
   catch(e){console.error(e);return false}}
@@ -2957,7 +2957,7 @@ build=function(c){const r=_b(c);if(c.cert!=='변리사')return r;
   const L={
    '01':[c.obs?`"${c.obs}"`:'"라인에 새 장비가 들어왔네요. 작년엔 못 봤는데요."','현장에서 본 것'],
    '02':['"직접 만드신 공정이 눈에 보이네요. 저도 기술 흐름을 따라가느라 매년 공부합니다."','칭찬과 공통점'],
-   '03':[{기장:`"${c.relYears?c.relYears+'년 동안 ':''}그동안 출원 건만 말씀드렸죠. 작년부터 포지션을 바꿨습니다. ${cs}"`,소개:`"${J(c.referrer||'OO 대표님','이','가')} ${J(nm,'을','를')} 꼭 만나 보라고 지목하셨습니다. 저는 변리사로 일하면서 ${cs}"`,초면:`"오늘 특허 출원을 맡겨 달라고 온 게 아닙니다. ${cs}"`}[c.rel],'사례는 반드시 실제 경험. 13에서 회수'+(c.rel==='소개'?' · 소개 문구는 설계안에 없어 허브가 세무사판 틀로 맞춤 (확인 필요)':'')],
+   '03':[{기장:`"${c.relYears?c.relYears+'년 동안 ':''}그동안 출원 건만 말씀드렸죠. 작년부터 포지션을 바꿨습니다. ${cs}"`,소개:`"${J(c.referrer||'OO 대표님','이','가')} ${J(nm,'을','를')} 꼭 만나 보라고 지목하셨습니다. 저는 변리사로 일하면서 ${cs}"`,초면:`"오늘 특허 출원을 맡겨 달라고 온 게 아닙니다. ${cs}"`}[c.rel]||`"저는 변리사로 일하면서 ${cs}"`,'사례는 반드시 실제 경험. 13에서 회수'+(c.rel==='소개'?' · 소개 문구는 설계안에 없어 허브가 세무사판 틀로 맞춤 (확인 필요)':'')],
    '04':[{A:'"출원 얘기도 있지만, 대표님 회사의 기술이 지금 누구 것으로 되어 있는지 같이 보려고요."',B:'"출원 얘기도 있지만, 대표님 회사에서 무엇을 지켜야 하는지 같이 보려고요."',C:'"출원 얘기도 있지만, 앞으로 회사 자금과 입지 계획을 같이 보려고요."'}[rt],'이유 두 개'+(rt==='A'?'':' · B·C 진입로 문구는 설계안 4장 «첫 대화»로 허브가 맞춤 (설계안 예시는 A만, 확인 필요)')],
    '05':[`"${ap}분이면 됩니다. 제가 질문을 좀 드릴 겁니다."`,'명시적 동의'],
    '06':['"특허는 먼저 출원한 쪽이 유리한 제도입니다. 먼저 쓰고 있었다는 것만으로는 충분하지 않을 수 있습니다."','객관 사실, 변리사 확인'],
@@ -3121,7 +3121,7 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
       .replace(/01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g, '[전화 지움]').replace(/\b0(?:2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[전화 지움]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[메일 지움]'); };
     var notes = [clean(c.notes), c.k1, c.k2, c.k3, c.obs ? '관찰: ' + c.obs : '', c.goal ? '대표 목표: ' + c.goal : '', c.bizinfo ? '[인터넷 공개 정보]\n' + String(c.bizinfo).slice(0, 1500) : ''].filter(Boolean).map(clean).map(mask).join('\n');
     return { action: 'analyze', pass: (typeof TP === 'function' ? TP() : ''),
-      facts: { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel, style: c.style },
+      facts: { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel || '아직 안 고름 (기장거래처라고 짐작하지 않는다)', style: c.style },
       flags: flags.slice(0, 25), rs: rs.slice(0, 8), notes: notes.slice(0, 6000),
       rule: { dx: ((typeof diagnose === 'function' && diagnose.__base) || L.dx || []).slice(0, 6).map(function(k){ return { name: k.name, why: (k.sig || []).map(function(x){ return strip(x[1]); }).join(' · ').slice(0, 160) }; }),
         issues: IS.filter(function(i){ return i.lv === 'r' || i.lv === 'o'; }).slice(0, 8).map(function(i){ return { name: i.name, line: strip(i.line) }; }), hint: hint.map(strip).slice(0, 10) },

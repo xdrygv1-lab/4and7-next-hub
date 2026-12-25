@@ -680,9 +680,9 @@ function lst(t,a){return a&&a.length?'<h4>'+esc(t)+'</h4><ul>'+a.map(function(x)
    숫자 장은 AI 글이 아니라 확인한 재무제표 숫자로 채움 */
 var CUR_D=null;
 /* 12/25 범위로 고른 금액을 붙여 읽던 오류(1~3억 → 13억) 고침: 범위는 가운데 값, 5천만·3000만·1억5천도 억으로 */
-function eok1(x){var m,n;if((m=x.match(/^약?(\d+(?:\.\d+)?)억(?:(\d+(?:\.\d+)?)(천만?|만)?)?/))){n=+m[1];if(m[2])n+=/천/.test(m[3]||'')?+m[2]/10:+m[2]/10000;return n}
+function eok1(x){var m,n;if((m=x.match(/^약?(\d+(?:\.\d+)?)억(?:(\d+(?:\.\d+)?)(천만?|백만?|만)?)?/))){n=+m[1];if(m[2])n+=/천/.test(m[3]||'')?+m[2]/10:/백/.test(m[3]||'')?+m[2]/100:+m[2]/10000;return n}
   if((m=x.match(/^약?(\d+(?:\.\d+)?)(천만|백만|만)/)))return +m[1]*(m[2]==='천만'?.1:m[2]==='백만'?.01:.0001);m=x.match(/^약?(\d+(?:\.\d+)?)/);return m?+m[1]:0}
-function eok(v){var s=String(v==null?'':v).replace(/[,\s]/g,'');if(!s||/적자|없음|모름/.test(s)||/^-/.test(s))return '';var r=s.match(/^(.+?)[~∼〜～-](.+)$/);if(!r)return eok1(s)||'';var a=r[1],u=(r[2].match(/억|천만|백만|만/)||[''])[0];if(!/억|만/.test(a))a+=u;var x=eok1(a),y=eok1(r[2]);return x&&y?Math.round((x+y)/2*100)/100:(y||x||'')}
+function eok(v){var s=String(v==null?'':v).replace(/[,\s]/g,'');if(!s||/적자|없음|모름/.test(s)||/^-/.test(s))return '';var r=s.match(/^(.+?)[~∼〜～-](.+)$/);if(!r)return eok1(s)||'';var a=r[1],u=(r[2].match(/억|천만|백만|만/)||[''])[0];if(!/억|만/.test(a))a+=u;var x=eok1(a),y=eok1(r[2]);return y&&(x||/^약?0/.test(a))?Math.round((x+y)/2*100)/100:(y||x||'')}
 function isRough(v){return v!==undefined&&v!==null&&v!==''&&!/^\s*-?[\d.,]+\s*(?:억\s*(?:원)?)?\s*$/.test(String(v))}
 function yuData(d){var f=S.facts||{},co=String(S.name||'회사').replace(/[<>]/g,'');
   var NUM=[['sales','매출'],['profit','순이익'],['retained','이익잉여금'],['cash','현금성자산'],['loan','가지급금'],['equity','자본총계'],['debt','부채총계'],['land','토지·건물']];

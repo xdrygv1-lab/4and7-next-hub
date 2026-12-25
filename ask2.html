@@ -679,18 +679,23 @@ function lst(t,a){return a&&a.length?'<h4>'+esc(t)+'</h4><ul>'+a.map(function(x)
    결론 제목 · 자리 고정 · 강조색 하나 · 답 카드 하나 · 클릭 반전 · 실제 비율 그림 · 컨셉별 계산기 · 정직 장 · 끝 장 «다음 미팅에서 정할 것».
    숫자 장은 AI 글이 아니라 확인한 재무제표 숫자로 채움 */
 var CUR_D=null;
+/* 12/25 범위로 고른 금액을 붙여 읽던 오류(1~3억 → 13억) 고침: 범위는 가운데 값, 5천만·3000만·1억5천도 억으로 */
+function eok1(x){var m,n;if((m=x.match(/^약?(\d+(?:\.\d+)?)억(?:(\d+(?:\.\d+)?)(천만?|만)?)?/))){n=+m[1];if(m[2])n+=/천/.test(m[3]||'')?+m[2]/10:+m[2]/10000;return n}
+  if((m=x.match(/^약?(\d+(?:\.\d+)?)(천만|백만|만)/)))return +m[1]*(m[2]==='천만'?.1:m[2]==='백만'?.01:.0001);m=x.match(/^약?(\d+(?:\.\d+)?)/);return m?+m[1]:0}
+function eok(v){var s=String(v==null?'':v).replace(/[,\s]/g,'');if(!s||/적자|없음|모름/.test(s)||/^-/.test(s))return '';var r=s.match(/^(.+?)[~∼〜～-](.+)$/);if(!r)return eok1(s)||'';var a=r[1],u=(r[2].match(/억|천만|백만|만/)||[''])[0];if(!/억|만/.test(a))a+=u;var x=eok1(a),y=eok1(r[2]);return x&&y?Math.round((x+y)/2*100)/100:(y||x||'')}
+function isRough(v){return v!==undefined&&v!==null&&v!==''&&!/^\s*-?[\d.,]+\s*(?:억\s*(?:원)?)?\s*$/.test(String(v))}
 function yuData(d){var f=S.facts||{},co=String(S.name||'회사').replace(/[<>]/g,'');
   var NUM=[['sales','매출'],['profit','순이익'],['retained','이익잉여금'],['cash','현금성자산'],['loan','가지급금'],['equity','자본총계'],['debt','부채총계'],['land','토지·건물']];
-  var kpi=NUM.filter(function(x){return has(f,x[0])&&!isNaN(parseFloat(f[x[0]]))}).slice(0,4).map(function(x){return [x[1],(Math.round(parseFloat(f[x[0]])*100)/100)+'억']});
+  var kpi=NUM.filter(function(x){return has(f,x[0])&&!isNaN(parseFloat(f[x[0]]))}).slice(0,4).map(function(x){var v=f[x[0]];return [x[1],isRough(v)?String(v).replace(/\(대략\)/g,'').trim().replace(/(\d)$/,'$1억'):(Math.round(parseFloat(v)*100)/100)+'억']});
   var Sx=JSON.parse(JSON.stringify(d.S||[])),ni=-1;Sx.forEach(function(x,i){if(x.type==='numbers'&&ni<0)ni=i});
   var ns=ni>=0?Sx[ni]:{type:'numbers',label:'지금 숫자',h:['지금 회사 숫자부터 봅니다']};
-  ns.kpi=kpi;ns.sub=(f.fy?f.fy+'년 결산 기준':'받은 재무제표 기준')+' · 단위 억 원';delete ns.chart;
+  ns.kpi=kpi;ns.sub=NUM.some(function(x){return has(f,x[0])&&isRough(f[x[0]])})?'대략으로 받은 숫자 · 계산은 범위의 가운데 값':(f.fy?f.fy+'년 결산 기준':'받은 재무제표 기준')+' · 단위 억 원';delete ns.chart;
   if(!kpi.length){if(ni>=0)Sx.splice(ni,1)}else if(ni<0)Sx.splice(1,0,ns);
   /* 확인 목록은 이름이 «진행 전 확인»이면 법인전환 외 컨셉에서 빠지므로 이름을 바꿈 · 끝 장 머리말 겹침 없앰 */
   Sx.forEach(function(x){if(x.type==='check'){x.type='checklist';x.label='시작 전 확인'}if(x.type==='next')x.h=['']});
-  window.last={c:{profit:f.profit,age:f.age,kids:f.kids,asset:f.estate||f.land||'',loan:f.loan,form_:f.form,ind:f.ind,years:f.years},top:{name:rankOf()[0]||d.concept||''}};
+  window.last={c:{profit:eok(f.profit),age:f.age,kids:f.kids,asset:eok(f.estate)||eok(f.land),loan:eok(f.loan),form_:f.form,ind:f.ind,years:f.years},top:{name:rankOf()[0]||d.concept||''}};
   return {co:co,S:Sx}}
-function yuHtml(){if(!window.yuDeckHtml)return '';CUR_D=yuData(S.out.deck);return window.yuDeckHtml(CUR_D,S.name+' 대표님 제안 자료',true).split('챙겨 주실 것').join('다음 미팅에서 정할 것')}
+function yuHtml(){if(!window.yuDeckHtml)return '';CUR_D=yuData(S.out.deck);var h=window.yuDeckHtml(CUR_D,S.name+' 대표님 제안 자료',true).split('챙겨 주실 것').join('다음 미팅에서 정할 것'),f=S.facts||{};if([f.profit,f.estate||f.land,f.loan].some(isRough))h=h.replace(/(지금 이익 [\d.,억만 ]+)을 그대로 넣었습니다/g,'$1은 대략 범위의 가운데 값입니다').split('대표님 숫자를 미리 넣어 두었습니다').join('대략으로 들은 범위의 가운데 값을 넣어 두었습니다');return h}
 function yuShow(){var fr=$('yuf'),h=yuHtml();if(!h){$('ppMsg').textContent='발표 화면 도구를 불러오지 못했어요. 새로 고침해 주세요.';return}fr.srcdoc=h;
   $('yfs').onclick=function(){if(fr.requestFullscreen)fr.requestFullscreen().catch(function(){toast('이 화면에서는 크게 보기가 안 돼요.')})};
   $('ypt').onclick=function(){var m=$('ppMsg');if(!window.yuPpt){m.textContent='PPT 도구가 아직 준비되지 않았어요.';return}m.textContent='PPT 만드는 중이에요…';

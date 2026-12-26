@@ -3127,6 +3127,8 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
         issues: IS.filter(function(i){ return i.lv === 'r' || i.lv === 'o'; }).slice(0, 8).map(function(i){ return { name: i.name, line: strip(i.line) }; }), hint: hint.map(strip).slice(0, 10) },
       concepts: CONCEPTS.map(function(k){ return k.name; }) }; }
   function keyOf(p){ var s = JSON.stringify([p.facts, p.flags, p.notes]),   /* 순위는 넣지 않는다 — AI 분석에 맞춰 순위가 바뀌어도 같은 입력으로 본다 */ h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'k' + h; }
+  /* 12/26 상권 «막기»: 연습용 예시 업체는 저절로 AI 분석에 보내지 않는다 (상호·매출·순이익이 예시 그대로일 때만. 단추를 누르면 된다) */
+  function isSample(c){ return [['OO정밀', 12, 1.1], ['A 강의', 4.25, 3.3], ['OO테크', 80, 9]].some(function(x){ return String(c.co || '').trim() === x[0] && Number(c.sales) === x[1] && Number(c.profit) === x[2]; }); }
   function draw(){ var host = document.getElementById('t-dx'); if (!host || !last || !last.c) return; var old = host.querySelector('.aian'); if (old) old.remove();
     var p; try { p = payload(); } catch (e) { return; } var k = keyOf(p), hit = CACHE[k], hasNotes = p.notes.trim().length >= 10;
     var old2 = null; if (!hit) { try { old2 = JSON.parse(localStorage.getItem('ai-an:' + String(last.c.co || '').trim()) || 'null'); } catch (e) {} if (old2 && old2.text) { hit = old2.text; if (old2.k === k) CACHE[k] = hit; } }
@@ -3143,7 +3145,8 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     host.insertBefore(box, host.firstChild);
     /* 12/9 단장: «반영하고 다시 돌리기»와 «다시 분석하기»가 겹친다 → 분석이 있으면 단추를 숨긴다. 다시 분석은 업체 이야기를 고치고 «반영하고 다시 돌리기»로.
        단추는 이야기가 없을 때(«이야기 없이 지금 분석하기»)와 실패했을 때(«다시 시도»)만 보인다 */
-    if (hit || (hasNotes && !FAILED[k])) box.querySelector('.aibtn').style.display = 'none';
+    var ex = isSample(last.c);
+    if (hit || (hasNotes && !FAILED[k] && !ex)) box.querySelector('.aibtn').style.display = 'none';
     if (FAILED[k]) box.querySelector('.aibtn').textContent = '다시 시도';
     box.querySelector('.aibtn').onclick = async function(){ if (BUSY) return; var msg = box.querySelector('.aimsg'), btn = this;
       var ep = await aiEndpoint(); if (!ep) { msg.textContent = '사이트에서 열었을 때 쓸 수 있어요.'; return; }
@@ -3158,11 +3161,12 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
       } catch (e) { FAILED[k] = 1; btn.style.display = ''; btn.textContent = '다시 시도'; msg.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'; }
       BUSY = false; btn.disabled = false;
       if (!document.body.contains(box)) { try { draw(); } catch (e) {} } };   /* 분석하는 사이 입력이 바뀌어 칸이 새로 그려졌으면 그 입력으로 다시 */
-    /* 자동 분석: 진단이 그려지고 2초 동안 더 바뀌지 않으면 시작. 예시 화면(?sample) · 사이트 밖 · 넣은 것이 거의 없을 때는 하지 않는다 */
+    /* 자동 분석: 진단이 그려지고 2초 동안 더 바뀌지 않으면 시작. 예시 업체 · 사이트 밖 · 넣은 것이 거의 없을 때는 하지 않는다 */
     clearTimeout(AUTO);
     /* 12/9 단장: 업체 이야기(정성)를 적기 전에 먼저 분석해 버리던 것 → 이야기를 적은 뒤에만 자동 분석. 이야기 없이 보려면 단추를 누른다 */
     if (!hasNotes && !CACHE[k] && !BUSY) box.querySelector('.aimsg').innerHTML = '<b>«업체 이야기»를 적고 «분석하기»를 누르면</b> 그 내용까지 읽고 AI가 자동으로 분석해요. (이야기 없이 숫자만으로 보려면 왼쪽 단추)';
-    if (hasNotes && !CACHE[k] && !FAILED[k] && !/[?&]sample=/.test(location.search)) {
+    if (ex && !hit && !BUSY) box.querySelector('.aimsg').textContent = '연습용 예시 업체라 저절로 분석하지 않아요. 보고 싶으면 왼쪽 단추를 눌러 주세요.';
+    if (!ex && hasNotes && !CACHE[k] && !FAILED[k]) {
       if (!BUSY) box.querySelector('.aimsg').textContent = (stale ? '입력이 바뀌어 ' : '') + '곧 자동으로 분석해요…';
       AUTO = setTimeout(function(){ var b = document.querySelector('#t-dx .aian .aibtn'); if (b && !BUSY) b.click(); }, 2000); }
   }

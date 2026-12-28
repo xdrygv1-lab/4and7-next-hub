@@ -204,6 +204,7 @@ const $ = id => document.getElementById(id);
 const TODAY = new Date(); TODAY.setHours(0,0,0,0);
 const INS = ['메트라이프','한화생명','KB라이프','신한라이프','삼성생명','교보생명','AIA생명','하나생명','DB생명','처브라이프','농협생명','라이나생명','ABL생명','공통'];
 const BRAND = { '메트라이프':'#A4CE4E', '한화생명':'#F37321', 'KB라이프':'#FFBC00', '신한라이프':'#0046FF', '삼성생명':'#1428A0', '교보생명':'#00A651', 'AIA생명':'#D31145', '하나생명':'#008485', 'DB생명':'#00854A', '처브라이프':'#01224D', '농협생명':'#0075C1', '라이나생명':'#E4002B', 'ABL생명':'#7A1E99', '공통':'#8a8f98' };
+const OLD = { '처브라이프':'2026년 12월 21일에 확인한 지난 자료예요. 지금도 파는지는 회사 공시실에서 확인하고 쓰세요.' };   /* 12/28 새로 못 읽는 회사 */
 const TYPES = ['고객용','내부·교육용','약관','설계 샘플','서식·매뉴얼','이미지','기타'];
 const qs = new URLSearchParams(location.search);
 const st = { ins: qs.get('ins') || '전체', type: '전체', q: '', hideExp: false, p: qs.get('p') || '' };
@@ -254,7 +255,7 @@ function render(){
     const rest0 = mine.filter(f => !f.pid || !PROD[f.pid]);
     const byName = {}; rest0.filter(f => f.pname && /공시실 자동 수집/.test(f.who || '')).forEach(f => (byName[f.pname] = byName[f.pname] || []).push(f));   /* 11/25 공시실 수집분은 상품명끼리 */
     const rest = rest0.filter(f => !(f.pname && /공시실 자동 수집/.test(f.who || '')));
-    return `<section class="ins" style="--bar:${BRAND[g]}"><h2><i></i>${g} <small>${mine.length}건</small></h2>`
+    return `<section class="ins" style="--bar:${BRAND[g]}"><h2><i></i>${g} <small>${mine.length}건</small></h2>${OLD[g] ? `<p class="soon" style="margin:4px 0 10px">${OLD[g]}</p>` : ''}`
       + prods.map(([p, x]) => group(p.id, p.name, x, g, p.id)).join('')
       + Object.entries(byName).map(([n, x], i) => group(g + '-k' + i, n + ' · 공시', x, g, '')).join('')
       + (rest.length ? group(g + '-etc', g === '공통' ? '공통 서식·매뉴얼' : '서식·매뉴얼·공통 자료', rest, g, '') : '') + '</section>';

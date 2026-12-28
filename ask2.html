@@ -584,6 +584,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-edit
 var sendText_0=sendText;sendText=function(t,fromHome){var x=String(t||'').trim();if(S&&S.out&&x){var on=document.querySelector('.tab.on'),tab=on&&on.dataset.t;
     var isEdit=/(고쳐|바꿔|줄여|늘려|빼\s*줘|넣어\s*줘|다듬|고도화|수정|많아|길어|짧게|쉽게|더\s*\S+하게)/.test(x);
     var k=/(슬라이드|장\b|\d+\s*장|발표|자료)/.test(x)?'deck':/(스크립트|대본|멘트)/.test(x)?'script':(tab==='deck'||tab==='script')?tab:'';
+    if(/어떻게\s*(해|하|바꾸|고치|써|쓰)|어디(서|에서)|하는\s*법|방법/.test(x))isEdit=false;   /* 쓰는 법을 물은 말은 고치기로 보지 않음 */
     if(isEdit&&k&&S.out[k])return runEdit(k,x)}
   return sendText_0(t,fromHome)};
 (function(){var st=document.createElement('style');st.textContent='.ebox{margin-top:14px;border:2px solid var(--acc,#2f5bff);border-radius:14px;padding:12px 14px;background:var(--acc2,#eef2ff)}.ebox b{display:block;margin-bottom:6px}.ebox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);resize:vertical}.tab.tnew:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-left:5px;vertical-align:middle}'+
@@ -623,7 +624,7 @@ function coCard(){var guess=S.coSet&&okName(S.name)?S.name:'';
     var co=$('coN').value.trim(),biz=$('coB').value.replace(/\D/g,'');if(co.length<2)return toast('상호를 두 글자 이상 적어 주세요.');if(biz&&biz.length!==10)return toast('사업자번호는 숫자 10자리예요.');
     S.coAsked=1;S.coQ=co;if(!S.coSet||!okName(S.name)){S.name=co.slice(0,30);S.coSet=1;var i=$('nm');if(i)i.value=S.name}
     say('상호 '+esc(co)+(biz?' · 사업자번호 넣음':'')+' 로 공개 자료를 찾는 중이에요.',true);save();research(co,biz,S.id);next()})}
-function research(co,biz,sid){api2({action:'research',co:co,biz:biz}).then(function(r){var s=L.find(function(x){return x.id===sid});if(!s)return;
+function research(co,biz,sid){var s1=L.find(function(x){return x.id===sid})||{},fm=(s1.facts||{}).form;api2({action:'research',co:co,biz:biz,form:/개인/.test(fm||'')?'개인':/법인/.test(fm||'')?'법인':''}).then(function(r){var s=L.find(function(x){return x.id===sid});if(!s)return;
   if(!r||!r.ok){s.webErr=(r&&r.error)||'찾지 못했어요';persist();if(S&&S.id===sid)toast('공개 자료를 찾지 못했어요. 숫자와 답만으로 만들게요.');return}
   var t=String(r.text||'');[co,co.replace(/\(주\)|㈜|주식회사/g,'').trim()].forEach(function(nm){if(nm&&nm.length>=2)t=t.split(nm).join('회사')});
   s.web=mask(t).slice(0,2500);s.webSrc=(r.sources||[]).slice(0,5);persist();syncPut(s);
@@ -715,7 +716,7 @@ var PII=[[/\d{6}\s*-\s*[1-8]\d{6}/g,'[주민번호]'],[/\d{3}\s*-\s*\d{2}\s*-\s*
 function mask(t){t=String(t||'');PII.forEach(function(p){t=t.replace(p[0],p[1])});
   /* 회사 이름: (주)○○, 주식회사 ○○, ○○ 주식회사, 상호: ○○, 대표자: ○○ */
   t=t.replace(/(\(주\)|㈜|주식회사|유한회사|합자회사)\s*[가-힣A-Za-z0-9&]{1,20}/g,'$1 회사').replace(/[가-힣A-Za-z0-9&]{1,20}\s*(\(주\)|㈜|주식회사)/g,'회사 $1')
-   .replace(/(상\s*호|회\s*사\s*명|법\s*인\s*명|대\s*표\s*자|성\s*명|대표이사)\s*[:：]?\s*[가-힣A-Za-z0-9&()]{1,20}/g,'$1 [가림]');
+   .replace(/[가-힣]{2,4}(?=\s*세\s*무\s*대\s*리\s*인)/g,'[가림]').replace(/(대\s*표\s*자\s*성\s*명|상\s*호|회\s*사\s*명|법\s*인\s*명|대\s*표\s*자|성\s*명|대표이사)((?:\s*\([^)\n]{0,24}\))?)\s*[:：)]?\s*[가-힣A-Za-z0-9&()]{1,20}/g,'$1$2 [가림]');
   if(S&&S.name&&S.name.length>=2)t=t.split(S.name).join('회사');return t}
 /* 12/21 상권 «목록을 재무제표의 사업자 상호로 기본, 수정 가능» */
 function coName(t){t=String(t||'');var m;
@@ -726,9 +727,50 @@ function coName(t){t=String(t||'');var m;
   return '';function clean(x){x=x.replace(/주식회사\s*/,'(주)').replace(/㈜/,'(주)').trim();return /^(대표|사업자|재무|손익|제\d)/.test(x)?'':x}}
 var pendingCo='';
 function setCo(co){co=String(co||'').replace(/\[가림\]|회사$/g,'').trim();if(!co||!okName(co)||!S||S.nameAuto===false||(S.coSet&&okName(S.name)))return;S.name=co.slice(0,30);S.coSet=1;var i=$('nm');if(i)i.value=S.name;save()}
-function pdfText(file){return file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise}).then(function(pdf){var n=Math.min(pdf.numPages,15),ps=[];
-  for(var i=1;i<=n;i++)ps.push(pdf.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){var rows={},keys=[];tc.items.forEach(function(it){var y=Math.round(it.transform[5]/3);if(!rows[y]){rows[y]=[];keys.push(y)}rows[y].push([it.transform[4],it.str])});keys.sort(function(a,b){return b-a});return keys.map(function(y){return rows[y].sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]}).join(' ')}).join('\n')})}));
-  return Promise.all(ps).then(function(t){return {pdf:pdf,text:t.join('\n\n')}})})}
+/* 12/28: 글자가 하나씩 떨어져 저장된 서류(홈택스 증명, 결산 프로그램)는 사이가 좁으면 붙여 읽음. 안 붙이면 이름·번호 가리기도 안 됨 */
+function glue(R){R.sort(function(a,b){return a[0]-b[0]});var s='',e=null;R.forEach(function(x){if(e!==null)s+=x[0]-e<x[3]*0.2?'':' ';s+=x[1];e=x[0]+x[2]});return s}
+function pdfText(file){return file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise}).then(function(pdf){var n=Math.min(pdf.numPages,200),ps=[],ch=Promise.resolve();
+  var one=function(i){return pdf.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){var rows={},keys=[];tc.items.forEach(function(it){var y=Math.round(it.transform[5]/3);if(!rows[y]){rows[y]=[];keys.push(y)}if(it.str.trim())rows[y].push([it.transform[4],it.str,it.width||0,Math.abs(it.transform[3])||Math.abs(it.transform[0])||10])});keys.sort(function(a,b){return b-a});return keys.map(function(y){return glue(rows[y])}).join('\n')})})};
+  for(var a=1;a<=n;a+=10)(function(a){ch=ch.then(function(){var g=[];for(var i=a;i<a+10&&i<=n;i++)g.push(one(i));return Promise.all(g).then(function(t){ps=ps.concat(t)})})})(a);
+  return ch.then(function(){return {pdf:pdf,pages:ps,text:ps.join('\n\n')}})})}
+/* ---------- 12/28 상권 고름: 긴 서류는 재무상태표·손익계산서 쪽을 먼저 찾아 읽기 ---------- */
+function pgNum(t){return (t.match(/\d{1,3}(,\d{3})+/g)||[]).length>=3||(t.match(/(^|\s)[-△(]?\d{2,}\)?(?=\s|$)/g)||[]).length>=6}
+var PG_NM=/주주명부|주식등변동|주민등록번호|부양가족|인적공제|가족관계/;
+function pgKind(t){var x=t.replace(/\s/g,'');if(!pgNum(t)||/-{8,}|\.{8,}|·{8,}/.test(x)&&/목차|계산서/.test(x))return '';   /* 목차는 표가 아님 */
+  if(/자산총계/.test(x)&&/부채총계|자본총계/.test(x)||/재무상태표|대차대조표/.test(x)&&/유동자산|부채총계|자본총계/.test(x))return 'b';
+  if(/손익계산서/.test(x)&&/매출액|영업수익|수입금액/.test(x)||/매출액/.test(x)&&/당기순(이익|손익|손실)/.test(x))return 'i';
+  return /가지급금등의?인정이자|이익잉여금처분/.test(x)?'x':''}
+/* 뒤쪽(16쪽부터)은 숫자표가 있는 쪽만 고름. 가족·주주 이름이 있는 쪽을 새로 보내지 않으려고 */
+function pgPick(P){var R={},top={},X=P.map(function(p){return p.t.replace(/\s/g,'')}),put=function(k,r){if(R[k]===undefined||R[k]>r)R[k]=r},END={b:/자본(의)?총계/,i:/당기순(이익|손익|손실)/},HEAD={b:/자산(의)?총계/,i:/매출액|영업수익/};
+  P.forEach(function(p){p.k=pgKind(p.t)});
+  /* 표가 다음 쪽으로 이어지면 끝 줄이 나올 때까지 두 쪽 더 */
+  var grp=function(k){var z=P[k].k,g=[k],j=k;while(!END[z].test(X[j])&&j+1<P.length&&g.length<3){j++;if(P[j].k&&P[j].k!==z||!pgNum(P[j].t)||PG_NM.test(X[j]))break;g.push(j)}return g};
+  /* 처음부터 끝까지 다 있는 표 가운데 가장 짧은 것을 첫째로 (표준 서식은 0원 줄이 많아 김) */
+  ['b','i'].forEach(function(z){var best=null;P.forEach(function(p,k){if(p.k!==z)return;var g=grp(k),s=g.map(function(j){return X[j]}).join(''),full=HEAD[z].test(s)&&END[z].test(s),n=g.reduce(function(a,j){return a+P[j].t.length},0);if(!best||full&&!best.full||full===best.full&&full&&n<best.n)best={g:g,full:full,n:n}});top[z]=best});
+  if(top.b)top.b.g.forEach(function(k){put(k,0)});if(top.i)top.i.g.forEach(function(k){put(k,1)});
+  P.forEach(function(p,k){if(p.k==='x')put(k,3);else if(p.k)grp(k).forEach(function(j){put(j,2)});if(k<15&&R[k]===undefined)R[k]=4});
+  return Object.keys(R).map(function(k){return {k:+k,r:R[k]}}).sort(function(a,b){return a.r-b.r||a.k-b.k})}
+function packTexts(T,LIM){var out={text:'',part:[],note:[],b:false,i:false},room=LIM,left=T.length,part=[];
+  T.forEach(function(x){x.pick=x.P?pgPick(x.P):null;x.len=x.P?x.pick.reduce(function(s,o){return s+x.P[o.k].t.length+2},0):x.t.length});
+  T.slice().sort(function(a,b){return a.len-b.len}).forEach(function(x){var q=Math.min(x.len,Math.floor(room/left));left--;room-=q;x.q=q});
+  T.forEach(function(x,n){var s='';
+    if(!x.P){s=x.t.slice(0,x.q);if(x.len>x.q){out.part.push(x.n+' 글이 길어 뒤쪽은 읽지 못했어요');out.note.push('자료 일부만 읽음: '+docLabel(x.n)+' 글이 길어 뒤쪽은 읽지 못함. 합계는 전체가 아닐 수 있음')}}
+    else{var u=0,got={},cutP=false;x.pick.forEach(function(o){var t=x.P[o.k].t,rm=x.q-u;if(x.len>x.q&&o.r===0&&x.pick.some(function(y){return y.r===1}))rm=Math.min(rm,Math.floor(x.q*0.6)-u);   /* 손익계산서 몫을 남김 */if(t.length+2<=rm)got[o.k]=t;else if(o.r<2&&rm>=800){got[o.k]=t.slice(0,rm-2);cutP=true}else return;u+=got[o.k].length+2});
+      var ks=Object.keys(got).map(Number).sort(function(a,b){return a-b}),b=ks.some(function(k){return x.P[k].k==='b'}),i=ks.some(function(k){return x.P[k].k==='i'}),blank=x.P.filter(function(p){return p.t.replace(/\s/g,'').length<20}).length;s=ks.map(function(k){return got[k]}).join('\n\n');
+      if(b&&!cutP)out.b=true;if(i&&!cutP)out.i=true;
+      var miss=[b?'':'재무상태표',i?'':'손익계산서'].filter(Boolean),less=x.n0>ks.length,fin=/재무|결산|조정|손익|신고/.test(String(x.n).normalize('NFC'));
+      if(less||miss.length&&fin||cutP){var w=less?x.n0+'쪽 가운데 '+ks.length+'쪽을 골라 읽었어요':'';
+        var m=miss.length?miss.join('와 ')+' 쪽은 못 찾았어요. 필요하면 그 쪽만 따로 올려 주세요':cutP?'':'재무상태표와 손익계산서 쪽을 찾아 읽었어요';
+        out.part.push(x.n+': '+[w,m,miss.length&&blank?'사진으로 된 쪽 '+blank+'곳은 글자를 못 읽었어요':'',cutP?'재무제표가 길어 끝부분은 빠졌어요':''].filter(Boolean).join('. '));
+        out.note.push('자료 일부만 읽음: '+docLabel(x.n)+(less?' '+x.n0+'쪽 가운데 '+ks.length+'쪽':'')+miss.map(function(z){return ' ('+z+' 못 찾음)'}).join('')+(cutP?' (재무제표 끝부분 빠짐)':'')+'. 합계는 전체가 아닐 수 있음')}}
+    part.push((T.length>1?'[자료 '+(n+1)+']\n':'')+s)});
+  out.text=part.join('\n\n');return out}
+/* 도구에게 물은 말: 서버가 돌려준 «업체 이야기만»이 원래 글에 그대로 있을 때만 메모를 바꿈 */
+function talkNote(old,story,got){var z=function(s){return String(s||'').replace(/[\s.!?]+/g,'')},cut=function(s){return String(s||'').split(/[\n.!?]+/).filter(function(x){return x.trim()})},st=String(story||'').trim();
+  if(!st&&got||!cut(st).every(function(x){return z(old).indexOf(z(x))>=0}))return old;
+  /* 빠지는 말에 숫자나 업체 낱말이 있으면 지우지 않음 */
+  var gone=cut(old).filter(function(x){return z(st).indexOf(z(x))<0});return gone.some(function(x){return /\d|대표|사장|원장|회장|자녀|아들|딸|배우자|직원|매출|이익|순익|잉여|가지급|법인|개인|회사|병원|건물|대출|보험|상속|증여|퇴직|세금/.test(x)})?old:st}
+function noteSwap(old,neu){var n=S.notes||'',p=n.lastIndexOf(old);if(!old||p<0||old===neu)return;S.notes=(n.slice(0,p)+neu+n.slice(p+old.length)).split('\n').filter(function(x){return x.trim()}).join('\n')}
 function pdfImages(pdf){var n=Math.min(pdf.numPages,3),out=[],ch=Promise.resolve();for(var i=1;i<=n;i++)(function(i){ch=ch.then(function(){return pdf.getPage(i).then(function(pg){var v=pg.getViewport({scale:1}),sc=1400/v.width,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){out.push({type:'image/jpeg',data:cv.toDataURL('image/jpeg',.8)})})})})})(i);return ch.then(function(){return out})}
 function imgShrink(file){return new Promise(function(res){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var sc=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res({type:'image/jpeg',data:cv.toDataURL('image/jpeg',.82)})};im.onerror=function(){res(null)};im.src=r.result};r.readAsDataURL(file)})}
 /* ---------- 12/24 상권 고름: 엑셀 읽기 · 못 읽은 파일은 «못 읽음»으로 남기기 · 답이 다르면 먼저 묻기 ---------- */
@@ -752,10 +794,10 @@ var DOCW=/임대\s*현황|임대차|표준재무제표|재무제표|손익계산
 function docKey(n){var m=String(n||'').normalize('NFC').match(DOCW);return m?m[0].replace(/\s/g,''):''}
 function docLabel(n){var x=(String(n||'').match(/\.([A-Za-z0-9]+)$/)||[])[1]||'';x=x.toLowerCase();return (docKey(n)+' '+(/^xls|^csv/.test(x)?'엑셀':/^hwp/.test(x)?'한글 문서':/^doc/.test(x)?'워드 문서':/^ppt/.test(x)?'발표 문서':x==='pdf'?'피디에프':/^(jpe?g|png|heic|heif|webp|gif|bmp|tiff?)$/.test(x)?'사진':'파일')).trim()}
 function readOne(f,texts,imgs,part,note){var n=f.name,cut=function(w){part.push(n+' '+w);note.push('자료 일부만 읽음: '+docLabel(n)+' '+w+'. 합계는 전체가 아닐 수 있음')};
-  if(/pdf$/i.test(f.type)||/\.pdf$/i.test(n)){if(!window.pdfjsLib)return Promise.reject(new Error('pdf'));return pdfText(f).then(function(r){if(r.text.replace(/\s/g,'').length>200){texts.push(r.text);if(r.pdf.numPages>15)cut('앞 15쪽만 읽었어요')}else return pdfImages(r.pdf).then(function(a){if(!a.length)throw new Error('빈 파일');a.forEach(function(x){imgs.push(x)});if(r.pdf.numPages>3)cut('앞 3쪽만 읽었어요')})})}
-  if(/\.(xlsx|xlsm|xlsb|xls)$/i.test(n)||/spreadsheetml|ms-excel/.test(f.type)&&!/\.csv$/i.test(n))return xlLoad().then(function(){return f.arrayBuffer()}).then(function(b){var t=xlText(b,cut);if(!t.trim())throw new Error('빈 표');texts.push(t)});
+  if(/pdf$/i.test(f.type)||/\.pdf$/i.test(n)){if(!window.pdfjsLib)return Promise.reject(new Error('pdf'));return pdfText(f).then(function(r){if(r.text.replace(/\s/g,'').length>200){texts.push({n:n,n0:r.pdf.numPages,P:r.pages.map(function(t){return {t:t}})})}else return pdfImages(r.pdf).then(function(a){if(!a.length)throw new Error('빈 파일');a.forEach(function(x){imgs.push(x)});if(r.pdf.numPages>3)cut('앞 3쪽만 읽었어요')})})}
+  if(/\.(xlsx|xlsm|xlsb|xls)$/i.test(n)||/spreadsheetml|ms-excel/.test(f.type)&&!/\.csv$/i.test(n))return xlLoad().then(function(){return f.arrayBuffer()}).then(function(b){var t=xlText(b,cut);if(!t.trim())throw new Error('빈 표');texts.push({n:n,t:t})});
   if(/^image\//.test(f.type)||/\.(heic|heif)$/i.test(n))return imgShrink(f).then(function(x){if(!x)throw new Error('사진');imgs.push(x)});
-  if(/\.(txt|csv|tsv)$/i.test(n)||/^text\/(plain|csv)/.test(f.type))return f.arrayBuffer().then(function(b){var t=plainText(b);if(/\.(csv|tsv)$/i.test(n)){var sep=/\.tsv$/i.test(n)||t.indexOf('\t')>=0?'\t':',';t=maskRows(t.split(/\r?\n/).map(function(l){return sep===','?(l.match(/("([^"]|"")*"|[^,]*)(,|$)/g)||[]).map(function(c){return c.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"')}):l.split('\t')})).map(function(r){return r.join('\t').replace(/\t+$/,'')}).join('\n')}texts.push(t)});
+  if(/\.(txt|csv|tsv)$/i.test(n)||/^text\/(plain|csv)/.test(f.type))return f.arrayBuffer().then(function(b){var t=plainText(b);if(/\.(csv|tsv)$/i.test(n)){var sep=/\.tsv$/i.test(n)||t.indexOf('\t')>=0?'\t':',';t=maskRows(t.split(/\r?\n/).map(function(l){return sep===','?(l.match(/("([^"]|"")*"|[^,]*)(,|$)/g)||[]).map(function(c){return c.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"')}):l.split('\t')})).map(function(r){return r.join('\t').replace(/\t+$/,'')}).join('\n')}texts.push({n:n,t:t})});
   return Promise.reject(new Error('모르는 파일'))}
 function unreadMark(good,bad){var U=S.unread||[];good.forEach(function(n){var k=docKey(n),b=n.replace(/\.[^.]+$/,'');U=U.filter(function(u){var y=/\d{2,4}/g,m1=u.b.match(y),m2=b.match(y);return u.b!==b&&!(k&&u.k===k&&(!m1||!m2||String(m1)===String(m2)))})});
   bad.forEach(function(n){var b=n.replace(/\.[^.]+$/,'');if(!U.some(function(u){return u.b===b}))U.push({b:b,k:docKey(n),l:docLabel(n)})});S.unread=U.slice(-20)}
@@ -792,7 +834,7 @@ function handleFiles(files){var all=[].slice.call(files||[]);files=all.slice(0,4
   files.forEach(function(f){ch=ch.then(function(){return readOne(f,texts,imgs,part,note)}).then(function(){good.push(f.name)},function(){bad.push(f.name)})});
   card('<h3>자료를 읽는 중…</h3><p class="why">이름과 번호는 내 화면에서 먼저 가리고 있어요.</p>');
   ch.then(function(){if(S!==s0){toast('업체를 옮겨서 자료를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}
-    unreadMark(good,bad);var raw=texts.join('\n\n');pendingCo=coName(raw);var df=docForm(raw);if(df){S.docForm=df;if(S.fix)delete S.fix.form}
+    unreadMark(good,bad);var pk=packTexts(texts,28500),raw=pk.text;part=part.concat(pk.part);note=note.concat(pk.note);[['b','재무상태표'],['i','손익계산서']].forEach(function(z){if(pk[z[0]]&&(S.doubt||[]).some(function(d){return d.indexOf('('+z[1]+' 못 찾음)')>=0}))note.push(z[1]+'는 뒤에 올린 자료에서 읽음. 앞에서 못 찾은 것과 같은 곳, 같은 해인지 확인')});pendingCo=coName(raw);var df=docForm(raw);if(df){S.docForm=df;if(S.fix)delete S.fix.form}
     var mk=mask(raw),text=mk.slice(0,30000);if(mk.length>30000){part.push('글이 길어서 뒤쪽은 읽지 못했어요');note.push('자료 글이 길어 뒤쪽은 읽지 못함. 합계는 전체가 아닐 수 있음')};if(imgs.length>4){part.push('사진은 앞 4장만 읽어요');note.push('사진은 앞 4장만 읽음')}S.doubt=(S.doubt||[]).concat(note).filter(function(x,i,A){return A.indexOf(x)===i});
     if(bad.length)say('<b>읽지 못한 파일이 있어요: '+bad.map(esc).join(', ')+'</b><br>피디에프로 바꿔서 올리거나 숫자를 글로 적어 주세요. 읽지 못했다는 것은 결과에도 남겨 둘게요.');
     if(part.length)say(part.map(esc).join('. ')+'.');save();
@@ -814,9 +856,10 @@ function sendText(t,fromHome){t=String(t||'').trim();if(!t)return;
   if(!S){newSession(null);open(S.id)}
   say(esc(t),true);S.notes=(S.notes?S.notes+'\n':'')+mask(t).slice(0,800);save();
   card('<h3>적은 내용을 읽는 중…</h3>');
-  var tco=coName(t),s0=S;api('read',{text:mask(t),images:[],facts:S.facts}).then(function(r){if(S!==s0){toast('업체를 옮겨서 읽은 숫자를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];/* 12/22 상권: 고른 답(예 순이익 1~3억)을 글에 없는 숫자로 덮지 않음 */if(v!==null&&v!==''&&v!==undefined&&LAB[k]&&(!has(S.facts,k)||t.indexOf(String(v).replace(/[^\d.]/g,'')||String(v))>=0)){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
-      S.read=true;S.doubt=(S.doubt||[]).concat(r.doubt||[]).filter(function(x,i,A){return x&&A.indexOf(x)===i});say(got.length?'알아들은 것: '+got.map(esc).join(', '):'메모로 남겨 둘게요. 스크립트에 반영해요.');
-      if(S.out&&(S.out.script||S.out.deck))say('결과를 새 정보로 다시 만들려면 «숫자 고치고 다시 만들기»를 눌러 주세요.')}
+  var tco=coName(t),s0=S;api('read',{text:mask(t),images:[],facts:S.facts,mode:'talk'}).then(function(r){if(S!==s0){toast('업체를 옮겨서 읽은 숫자를 넣지 않았어요. '+s0.name+' 업체를 열고 다시 올려 주세요.');return}if(r.ok){if(tco)setCo(tco);var got=[];Object.keys(r.facts||{}).forEach(function(k){var v=r.facts[k];/* 12/22 상권: 고른 답(예 순이익 1~3억)을 글에 없는 숫자로 덮지 않음 */if(v!==null&&v!==''&&v!==undefined&&LAB[k]&&(!has(S.facts,k)||t.indexOf(String(v).replace(/[^\d.]/g,'')||String(v))>=0)){S.facts[k]=v;got.push(LAB[k]+' '+v+(UNIT[k]&&/\d$/.test(String(v))?UNIT[k]:''))}});
+      S.read=true;S.doubt=(S.doubt||[]).concat(r.doubt||[]).filter(function(x,i,A){return x&&A.indexOf(x)===i});var ask=String(r.ask||'').trim(),old=mask(t).slice(0,800),keep=ask?talkNote(old,r.story,got.length):old;if(ask){noteSwap(old,keep);say(esc(ask))}
+      if(got.length||keep)say(got.length?'알아들은 것: '+got.map(esc).join(', '):'메모로 남겨 둘게요. 스크립트에 반영해요.');
+      if((got.length||keep)&&S.out&&(S.out.script||S.out.deck))say('결과를 새 정보로 다시 만들려면 «숫자 고치고 다시 만들기»를 눌러 주세요.')}
     else say(esc(r.error));save();next()})}
 function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,160)+'px'}
 ['q0','q1'].forEach(function(id){var t=$(id);t.addEventListener('input',function(){grow(t)});t.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();var v=t.value;t.value='';grow(t);sendText(v)}})});

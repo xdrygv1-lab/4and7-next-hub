@@ -734,7 +734,7 @@ function relaxIdeas(c){const R=[],add=s=>{if(s&&!R.includes(s))R.push(s)};
     else add(`요즘 ${m[2].replace(/[.。]$/,'')} 쪽은 어떠세요?`)});
   /* 숫자에서: 매출이 늘었으면 */
   try{const v=k=>{const e=document.getElementById(k);return e&&e.value!==''?+e.value:null};const s1=v('f3_sales_1'),s2=v('f3_sales_2');
-    if(s1&&s2&&s2>s1*1.15)add(`작년보다 일이 많이 느셨던데요. 요즘 사람 손이 모자라시죠?`);
+    if(s1&&s2&&s2>s1*1.15)add(`자료를 보니 한 해 사이에 매출이 많이 느셨던데요. 요즘 사람 손이 모자라시죠?`);
     else if(s1&&s2&&s2<s1*0.9)add(`요즘 업계 분위기가 쉽지 않다던데, 현장은 어떠세요?`)}catch(e){}
   const IND={제조:'오면서 보니 공장 라인이 쉬지 않고 돌아가네요. 요즘 물량이 많으신가 봐요.',건설:'요즘 현장이 몇 군데나 돌아가세요? 들어오면서 장비가 많이 나가 있던데요.',
     도소매:'창고에 물건 회전이 빠르던데요. 요즘 어떤 품목이 제일 잘 나가세요?',음식숙박:'점심때 손님이 줄 서 있던데요. 요즘 평일에도 그렇게 바쁘세요?',
@@ -2019,7 +2019,7 @@ function simpleSteps(c){const b=last||{},top=b.top,sec=b.sec,S=b.S||[],nm=c.name
   add('②','자기소개 · 나의 위치 다시 세우기',`(명함을 드리며) "저는 ${cert}로 일하면서, 대표님들 세금과 재산 구조를 같이 봐 드리고 있습니다. ${why}"`,'명함 + 한 줄 소개 + 왜 이제 이런 이야기를 하는지. 긴 명분 사례는 15단계 3번 참고')}
   /* 문제 제기: 분석에서 빨강·주황 나온 것 + 1순위 컨셉 근거. 숫자는 위 진단과 같은 값 */
   const IS=issues(c).filter(i=>i.lv==='r'||i.lv==='o').sort((x,y)=>(x.lv==='r'?0:1)-(y.lv==='r'?0:1)).slice(0,4);
-  const tax=c.form!=='법인'&&nz(c.profit)&&c.profit>0?[`올해 이익 ${eok(c.profit)} 기준이면 종합소득세가 ${itBracket(c.profit)}% 구간입니다. 건강보험료도 같이 오릅니다.`]:[];
+  const tax=c.form!=='법인'&&nz(c.profit)&&c.profit>0?[`받은 자료의 이익 ${eok(c.profit)}에 그대로 세금을 매긴다고 보면 종합소득세율이 ${itBracket(c.profit)}% 구간입니다. 실제로는 공제를 뺀 금액으로 정해지니 다시 확인해 보겠습니다. 건강보험료도 같이 보시면 좋겠습니다.`]:[];
   const sig=top?top.sig.map(x=>x[1]).filter(x=>!/^(개인|법인)사업자:/.test(x)).slice(0,2):[];
   const base0=[...tax,...IS.map(i=>i.line)];const probs=[...base0,...(base0.length<2?sig.filter(s=>!/^대표 \d+세|업력|지분 가치/.test(s)):[])].slice(0,5);
   add('③','문제 제기',(probs.length?`"오늘은 ${co} 숫자에서 보이는 것 몇 가지만 짚어 드리겠습니다."\n`+probs.map(x=>'· '+x).join('\n'):`"오늘은 ${co} 숫자에서 보이는 것 몇 가지만 짚어 드리겠습니다." ${P('예상 세액, 상속세, 잉여금 출구, 차명주식, 법인전환, 비용 부족 중 이 회사에 맞는 것')}`),'숫자로 담담하게. 해결책은 아직 말하지 않음');

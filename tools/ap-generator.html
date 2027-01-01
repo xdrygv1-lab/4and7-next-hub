@@ -1359,8 +1359,8 @@ function shareUw(c,a){try{if(!(c.form==='법인'||nz(c.profit)))return;const qs=
      검산(korean-tax-calc wage_income_tax 2026): 총급여 6,000만 → 4,148,940원, 1.2억 → 17,253,370원 (지방세 전)
    퇴직소득세: 근속연수공제·환산급여공제(48조·55조②), 검산: 8,400만·7년 → 4,202,000원, 4.2억·7년 → 80,831,666원 (지방세 전)
    임원 퇴직소득 한도(22조③): 퇴직 전 3년 평균 총급여 × 10% × 근속연수 × 배수(2012~2019년 3배, 2020년 이후 2배). 넘는 금액은 근로소득
-   4대보험 요율(2026, 회사+본인): 국민연금 9.5%(상한 월 637만), 건강 7.19%, 장기요양 = 건강의 13.14% [확인필요: 해마다 바뀜] */
-const SV4={nps:.095,cap:637,hi:.0719,ltc:.1314};
+   4대보험 요율(2027, 회사+본인): 국민연금 10%(국민연금법 부칙 20903호 4조, 기준소득 상한 월 659만 2027년 6월까지), 건강 7.19%(시행령 44조), 장기요양 = 건강의 13.90%(시행령 4조 0.9994%). 7월 상한·해마다 요율 다시 확인 */
+const SV4={nps:.10,cap:659,hi:.0719,ltc:.1390};
 function svProg(b){if(b<=0)return 0;const T=[[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[Infinity,.45,6594]];const r=T.find(x=>b<=x[0]);return b*r[1]-r[2]}
 function svDed(S){return Math.min(2000,S<=500?S*.7:S<=1500?350+(S-500)*.4:S<=4500?750+(S-1500)*.15:S<=10000?1200+(S-4500)*.05:1475+(S-10000)*.02)}
 function svIns(S,all){const v=Math.min(S,SV4.cap*12)*SV4.nps+S*SV4.hi*(1+SV4.ltc);return all?v:v/2}
@@ -1390,7 +1390,7 @@ function renderSV(){const box=document.getElementById('t-am');if(!box||!last||!l
    <div class="svin"><label>지금 대표 연봉 <input id="svS0" type="number" value="${v.S0}"> 만원</label><label>더 가져갈 돈 월 <input id="svX" type="number" value="${v.X}"> 만원</label><label>기간 <input id="svN" type="number" value="${v.N}"> 년</label><label>근속 2020년 이후 <input id="svT20" type="number" value="${v.T20}"> 년</label><label>2012~2019년 <input id="svT12" type="number" value="${v.T12}"> 년</label></div>
    <div class="svtw"><table class="svt">${svTable(r).map((row,i)=>`<tr>${row.map(x=>i?`<td>${esc(x)}</td>`:`<th>${esc(x)}</th>`).join('')}</tr>`).join('')}</table></div>
    <p class="${r.ex>0?'svwarn':'muted'}">${r.ex>0?`임원 퇴직소득 한도 ${mw(r.lim)}를 ${mw(r.ex)} 넘습니다. 넘는 돈은 퇴직금이 아니라 근로소득으로 세금을 냅니다. 한도 안에 다 들어가려면 연봉이 약 ${mw(r.need)} 이상이거나 근속이 더 길어야 합니다.`:`임원 퇴직소득 한도 ${mw(r.lim)} 안에 들어갑니다.`}</p>
-   <p class="muted">근거: 소득세법 47·48·55·59조, 22조③(임원 퇴직소득 한도). 기본공제는 본인만, 다른 공제는 빼고 계산. 4대보험은 2026년 요율 (해마다 확인). 법인 비용처리와 정관 규정은 세무사 검토. 이 표는 PC 제안자료에도 들어갑니다.</p></div>`)}
+   <p class="muted">근거: 소득세법 47·48·55·59조, 22조③(임원 퇴직소득 한도). 기본공제는 본인만, 다른 공제는 빼고 계산. 4대보험은 국민연금·건강보험·장기요양만 2027년 요율로 계산. 이 요율이 계속된다고 보고 셈한 값이라 앞으로 오를 국민연금은 빠져 있습니다. 법인 비용처리와 정관 규정은 세무사 검토. 이 표는 PC 제안자료에도 들어갑니다.</p></div>`)}
 document.addEventListener('input',e=>{if(e.target&&/^sv(S0|X|N|T20|T12)$/.test(e.target.id)){clearTimeout(window.__svT);window.__svT=setTimeout(()=>{const id=e.target.id,pos=e.target.selectionStart;renderSV();const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},350)}});
 function renderAmount(){const{c,top,dx}=last;loadCL();const a=proposeAmount(c,top);const prods=productsFor(c,top);
   const items=[...CL.common.map(t=>['공통',t]),...(top&&CL[top.id]||[]).map(t=>[top.name,t]),...(dx[1]&&CL[dx[1].id]||[]).slice(0,3).map(t=>[dx[1].name,t]),...prods.flatMap(p=>(PCL[p]||[]).map(t=>['상품: '+p,t]))];
@@ -1704,7 +1704,7 @@ function closeMods(c,dx,IS){const ids=dx.slice(0,3).map(d=>d.id),lv=n=>(IS.find(
   if(corp&&O.some(o=>o.label==='퇴직금이 유리한 이유')){const v=svIn(c),r=salVsRet(v.S0,v.X,v.N,v.T20,v.T12);
     O.push({type:'table',label:'급여 vs 퇴직금',kick:'RETIREMENT · 같은 돈, 받는 방법에 따라',h:[`월 ${mw(v.X)}을 ${v.N}년 동안`,r.diff>0?`<em>퇴직금으로 받으면 ${mw(r.diff)} 덜 냅니다</em>`:'<em>지금 연봉으로는 한도부터 맞춰야 합니다</em>'],rows:svTable(r),
       sub:r.ex>0?`임원 퇴직금 한도(${mw(r.lim)})를 넘는 ${mw(r.ex)}은 근로소득으로 과세됩니다. 연봉·근속 설계가 먼저입니다.`:`지금 연봉 ${mw(v.S0)} 기준, 임원 퇴직금 한도 ${mw(r.lim)} 안입니다.`,
-      src:'소득세법 47·48·55·59조, 22조③ 기준 · 본인공제만 반영한 대략값 · 4대보험 2026년 요율 · 세무사 검토',say:r.diff>0?`같은 돈이라도 ${v.N}년 동안 급여로 더 받으면 세금과 4대보험이 ${mw(r.sTot)}, 퇴직금으로 받으면 ${mw(r.rTot)}입니다. ${mw(r.diff)} 차이가 납니다.`:'퇴직금으로 받으려면 먼저 한도를 맞춰야 합니다. 연봉과 근속을 같이 설계하겠습니다.'})}
+      src:'소득세법 47·48·55·59조, 22조③ 기준 · 본인공제만 반영한 대략값 · 4대보험은 2027년 요율이 계속된다고 본 값(앞으로 오를 국민연금은 빠짐) · 세무사 검토',say:r.diff>0?`같은 돈이라도 ${v.N}년 동안 급여로 더 받으면 세금과 4대보험이 ${mw(r.sTot)}, 퇴직금으로 받으면 ${mw(r.rTot)}입니다. ${mw(r.diff)} 차이가 납니다.`:'퇴직금으로 받으려면 먼저 한도를 맞춰야 합니다. 연봉과 근속을 같이 설계하겠습니다.'})}
   return O}
 function cmBullets(o){return[...(o.sub?[o.sub]:[]),...(o.rows||[]).slice(1).map(x=>o.gen?cmRow(o,x):`${x[0]}: 급여 ${x[1]} / 퇴직금 ${x[2]}${x[3]?' ('+x[3]+')':''}`),...(o.steps||[]).map(x=>`${x[0]}: ${x[1]}`),...(o.items||[]).map(x=>`${x[0]}: ${x[1]}`),...(o.left?['그대로 두면: '+o.left,'준비하면: '+o.right]:[]),...(o.src?[o.src]:[])]}
 function slideData(mode){const{c,dx,top,kv,notes}=reportData();if(!top)return[];const a=last.amount||proposeAmount(c,top);const S=[];const int=mode==='int';

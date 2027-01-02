@@ -1401,7 +1401,7 @@ fill(saved||SAMPLE);
       var page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 2480 / v1.width) });
       var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;   /* 1/2: 다른 탭을 보고 있어도 멈추지 않게 (보통 방식은 보이는 탭에서만 그린다) */
       var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
       for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
       ctx.putImageData(im, 0, 0); return cv; };
@@ -1417,7 +1417,7 @@ fill(saved||SAMPLE);
     try { say(); var rs = []; for (var k = 0; k < N; k++) rs.push(runner()); await Promise.all(rs); }
     finally { if (stuck) { var q = POOL; POOL = null; N = 0; if (q) { try { q.terminate(); } catch (x) {} } } else rest(); }
     var rows = [], got = 0;
-    texts.forEach(function(tx, k){ if (tx == null) return; got++; rows.push([PAGE + (k + 1)]); String(tx).split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
+    texts.forEach(function(tx, k){ if (tx == null) return; got++; rows.push([PAGE + (k + 1)]); String(tx).split('\n').map(function(s){ return s.replace(/\s+/g, ' ').trim().replace(/(자\s*산|부\s*채|자\s*본)\s*[종층통]\s*계/g, '$1총계'); }).filter(Boolean).forEach(function(s){ rows.push([s]); }); });
     if (!got) throw new Error('글자 인식이 오래 걸려 건너뛰었어요. 글자가 있는 PDF나 엑셀로 넣어 주세요');
     if (skipped.length) { try { console.warn('[ocr] 건너뛴 쪽', skipped.sort(function(a, b){ return a - b; })); } catch (e) {} }
     return rows;

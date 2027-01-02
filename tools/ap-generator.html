@@ -217,7 +217,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
     <div class="muted" style="margin:12px 0 4px"><b>또는 연도별 숫자를 직접 넣기</b> (억원 · 있는 해만 넣으세요, 1년만 있어도 됩니다)</div>
     <div class="tw" style="overflow-x:auto"><table class="mt fs3" style="min-width:420px"><tr><th>항목</th><th><input id="fy0" style="width:70px"></th><th><input id="fy1" style="width:70px"></th><th><input id="fy2" style="width:70px"></th></tr>
       <tr><td>매출</td><td><input type="number" step="0.01" id="f3_sales_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_sales_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_sales_2" style="width:80px"></td></tr><tr><td>영업이익</td><td><input type="number" step="0.01" id="f3_op_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_op_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_op_2" style="width:80px"></td></tr><tr><td>순이익</td><td><input type="number" step="0.01" id="f3_ni_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_ni_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_ni_2" style="width:80px"></td></tr><tr><td>자본총계</td><td><input type="number" step="0.01" id="f3_equity_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_equity_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_equity_2" style="width:80px"></td></tr><tr><td>부채총계</td><td><input type="number" step="0.01" id="f3_debt_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_debt_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_debt_2" style="width:80px"></td></tr><tr><td>이익잉여금</td><td><input type="number" step="0.01" id="f3_retained_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_retained_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_retained_2" style="width:80px"></td></tr><tr><td>가지급금</td><td><input type="number" step="0.01" id="f3_loan_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_loan_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_loan_2" style="width:80px"></td></tr><tr><td>현금성 자산</td><td><input type="number" step="0.01" id="f3_cash_0" style="width:80px"></td><td><input type="number" step="0.01" id="f3_cash_1" style="width:80px"></td><td><input type="number" step="0.01" id="f3_cash_2" style="width:80px"></td></tr></table></div>
-    <div class="btns" style="margin-top:6px"><button class="b p" type="button" id="fs3Apply">연도별 숫자 반영</button><span id="fs3Msg" class="muted"></span></div>
+    <div class="btns" style="margin-top:6px"><button class="b p" type="button" id="fs3Apply">연도별 숫자 반영</button><span id="fs3Msg" class="muted"></span><input type="hidden" id="numYr"></div>
   </details>
 
   <fieldset><legend>① 상대 정보</legend>
@@ -477,7 +477,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const FIELDS=['notes','bizinfo','name','co','ind','form_','years','emp','sales','profit','age','sex','ceoInc','kids','heir','equity','share','cash','rel','relYears','referrer','cert','occ','obs','style','k1','k2','k3','goal','day','time','dur','introN','apMin'];
+const FIELDS=['numYr','notes','bizinfo','name','co','ind','form_','years','emp','sales','profit','age','sex','ceoInc','kids','heir','equity','share','cash','rel','relYears','referrer','cert','occ','obs','style','k1','k2','k3','goal','day','time','dur','introN','apMin'];
 const FLAGS=$$('input[id^=f_]').map(e=>e.id);
 /* 보험나이·상령일 (개발팀 11/04). 생년월일은 저장하지 않고 보험나이만 칸에 넣음 */
 function insAgeAt(b,d){let m=(d.getFullYear()-b.getFullYear())*12+(d.getMonth()-b.getMonth());if(d.getDate()<b.getDate())m--;return{full:Math.floor(m/12),ins:Math.floor(m/12)+(m%12>=6?1:0)}}
@@ -888,8 +888,17 @@ function parseFS(txt){
   out._corp=/자본금|법인세/.test(txt.replace(/\s/g,''));return out}
 const FS3=['sales','op','ni','equity','debt','retained','loan','cash'];
 (function(){const y=new Date().getFullYear();[0,1,2].forEach(n=>{const e=$('#fy'+n);if(e&&!e.value)e.value=String(y-3+n)})})();
+/* 1/2 상권 «확인된 연도만 보내기»: 파일에서 읽었거나 사람이 확인한 해만 «값@연도»로 적어 두고, 값이 바뀌면 분석에 보내지 않음.
+   저절로 채워진 해·스캔본·중간결산은 «맞아요»를 눌러야 확인된 해가 됨 */
+let YOK=new Set();
+const yr4=s=>{const m=String(s==null?'':s).trim().match(/^(20\d\d)\s*년?$/);return m?+m[1]:null};
+function numYrSet(o){const el=$('#numYr');if(el)el.value=Object.entries(o).filter(([,x])=>x&&x[0]!=null&&x[0]!==''&&x[1]).map(([k,x])=>`${k}=${+x[0]}@${x[1]}`).join(';')}
+function numYrGet(c,k){const m=String((c&&c.numYr)||'').split(';').map(x=>x.match(/^(\w+)=(-?[\d.]+)@(20\d\d)$/)).find(x=>x&&x[1]===k);return m&&c[k]!=null&&Math.abs(+m[2]-c[k])<0.005?+m[3]:null}
+/* 한 해(1월 1일~12월 31일)가 아닌 재무제표인지: 12월이 아닌 달 말일로 끝나거나, 1월 1일이 아닌 날부터 시작 */
+function fsPart(txt,y){for(const m of String(txt).matchAll(/(20\d\d)\s*[년.\/-]\s*(\d{1,2})\s*[월.\/-]\s*(\d{1,2})\s*일?\s*(부\s*터|[~∼])?/g)){if(+m[1]!==y)continue;const mo=+m[2],d=+m[3];if(m[4]){if(mo!==1||d!==1)return true}else if(mo!==12&&d>=28)return true}return false}
+[0,1,2].forEach(n=>{const e=$('#fy'+n);if(e)e.addEventListener('change',()=>{const y=yr4(e.value);if(y)YOK.add(y)})});
 /* CRM·메트로 받은 3년 숫자를 표에도 채워 둠 */
-function fillFs3(h){if(!h||!h.years)return;const ys=h.years.slice(-3),off=3-ys.length;FS3.forEach(k=>[0,1,2].forEach(n=>{const e=$(`#f3_${k}_${n}`);if(e)e.value=''}));
+function fillFs3(h){if(!h||!h.years)return;YOK=new Set();const ys=h.years.slice(-3),off=3-ys.length;FS3.forEach(k=>[0,1,2].forEach(n=>{const e=$(`#f3_${k}_${n}`);if(e)e.value=''}));
   ys.forEach((y,i)=>{const n=i+off;$('#fy'+n).value=y;FS3.forEach(k=>{const a=(h[k]||[]).slice(-3);const v=a[i];if(v!=null)$(`#f3_${k}_${n}`).value=Math.round(v*100)/100})})}
 $('#fs3Apply').onclick=()=>{const cols=[0,1,2].filter(n=>FS3.some(k=>$(`#f3_${k}_${n}`).value!==''));
   if(!cols.length){$('#fs3Msg').textContent='숫자를 한 칸 이상 넣어 주세요.';return}
@@ -899,7 +908,12 @@ $('#fs3Apply').onclick=()=>{const cols=[0,1,2].filter(n=>FS3.some(k=>$(`#f3_${k}
   lastFS={...lastFS,hist:h,debt:last(h.debt),retained:last(h.retained),loan:last(h.loan)};
   const set=(id,v)=>{if(v!=null)$('#'+id).value=Math.round(v*100)/100};set('sales',last(h.sales));set('profit',last(h.ni));set('equity',last(h.equity));set('cash',last(h.cash));
   if(last(h.loan)>=0.5)$('#f_loan').checked=true;if(last(h.retained)>=5)$('#f_retained').checked=true;
-  toggle();run();$('#fs3Msg').textContent=`${cols.length}개 연도를 반영했어요. 회사 가치는 ${cols.length>=3?'3년':cols.length+'년'} 순이익 기준으로 계산합니다.`};
+  const at=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1},yy=h.years.map(yr4),si=at(h.sales),ni=at(h.ni),uq=i=>i>=0&&yy[i]&&yy.filter(y=>y===yy[i]).length===1;
+  const vs=$('#sales').value,vp=$('#profit').value,mark=()=>numYrSet({sales:uq(si)&&YOK.has(yy[si])?[vs,yy[si]]:null,profit:uq(ni)&&YOK.has(yy[ni])?[vp,yy[ni]]:null});mark();
+  toggle();run();const M=$('#fs3Msg');M.textContent=`${cols.length}개 연도를 반영했어요. 회사 가치는 ${cols.length>=3?'3년':cols.length+'년'} 순이익 기준으로 계산합니다.`;
+  const ask=[...new Set([si,ni].filter(i=>uq(i)&&!YOK.has(yy[i])).map(i=>yy[i]))];
+  if(ask.length){const d=document.createElement('div');d.style.marginTop='6px';d.append(`가장 최근에 넣은 것이 ${ask.join('년, ')}년 한 해(1월~12월) 숫자가 맞나요? `);const b=document.createElement('button');b.type='button';b.className='b';b.id='fs3Yes';b.textContent='맞아요';d.append(b,' 다르면 표 위의 연도를 고치고 다시 반영해 주세요.');M.append(d);
+    b.onclick=()=>{ask.forEach(y=>YOK.add(y));mark();run();d.textContent=`${ask.join('년, ')}년 숫자로 확인했어요. AI 분석에도 연도가 같이 가요.`}}};
 function applyFS(){const f=parseFS($('#fsText').value);lastFS=f;const r=x=>x==null?'–':(Math.round(x*100)/100)+'억';
   const set=(id,v)=>{if(v==null)return;const e=$('#'+id);if(e.type==='checkbox')e.checked=v;else e.value=v};
   if(f._corp)set('form_','법인');set('sales',f.sales!=null?Math.round(f.sales*10)/10:null);
@@ -1165,7 +1179,7 @@ function applyDocInfo(info,notes){const set=(id,v)=>{if(v==null||v==='')return;c
     if(info.totInc){set('ceoInc',eo(info.totInc));got.push(`대표 연소득(종합소득금액 ${eo(info.totInc)}억)`)}
     if(info.revenue&&!$('#sales').value){set('sales',eo(info.revenue));got.push('매출(총수입금액)')}
     if(info.bizInc&&!$('#profit').value){set('profit',eo(info.bizInc));got.push('이익(사업소득금액)')}
-    if(info.fy)got.push(`${info.fy}년 귀속`)}
+    if(info.fy){got.push(`${info.fy}년 귀속`);const same=(id,w,n)=>{const ys=[...new Set((info.yq||[]).filter(q=>w&&q[n]===w).map(q=>q[0]))];return ys.length===1&&ys[0]&&String($('#'+id).value)===String(eo(w))?[eo(w),ys[0]]:null};numYrSet({sales:same('sales',info.revenue,1),profit:same('profit',info.bizInc,2)})}}
   if(info.sh&&info.sh.length){const tot=info.shares||info.sh.reduce((s,x)=>s+x.n,0)||1,cn=String(info.ceoName||'').split(/\s*[,·]\s*/).filter(Boolean);
     const ceo=info.sh.find(s=>cn.includes(s.name))||info.sh.find(s=>s.code==='00'),top=[...info.sh].sort((a,b)=>b.n-a.n)[0],who=ceo||top;
     set('share',Math.round(who.n/tot*1000)/10);got.push(`대표 지분율(주주 ${info.sh.length}명${ceo?'':', 대표가 명부에 없어 최대주주 기준'})`)}
@@ -1240,7 +1254,7 @@ function xtraApply(X,notes){const L=[];
   n.value=(base?base+'\n':'')+'[자료에서 읽음] '+L.join(' / ').replace(/\s+/g,' ')}
 /* 새 업체: 예시·앞 업체 값을 모두 비움 (업체 분석 화면 «돌리기»가 새 업체일 때 부름) */
 window.__blankCard=()=>{write({...Object.fromEntries(FIELDS.map(k=>[k,''])),ind:'기타',form_:'법인',sex:'남',heir:'모름',rel:'',cert:'세무사',occ:'단독',day:'목요일',time:'오후 2시',dur:'한 시간',introN:'두',apMin:'20',rs:[]});
-  FSF=[];fsList();$('#fsFileMsg').textContent='';window.__indText='';window.__ceoFull='';try{setExt(null)}catch(e){}lastFS={};
+  FSF=[];fsList();$('#fsFileMsg').textContent='';window.__indText='';window.__ceoFull='';try{setExt(null)}catch(e){}lastFS={};YOK=new Set();$('#fs3Msg').textContent='';
   try{[0,1,2].forEach(i=>{$('#fy'+i).value='';FS3.forEach(k=>{const el=$(`#f3_${k}_${i}`);if(el)el.value=''})});$('#fsText').value=''}catch(e){}
   try{localStorage.removeItem('ap-card-v0')}catch(e){}};
 /* 상호로 업종·사업 형태 짐작: «○○의원» → 병의원·개인 (의원은 주식회사로 못 바꿈) */
@@ -1258,7 +1272,7 @@ function addFs(list){const OKX=/\.(pdf|xlsx|xls|csv|txt|jpe?g|png|webp)$/i;const
 $('#fsFile').onchange=e=>{addFs(e.target.files).finally(()=>e.target.value='')};
 {const z=$('#fsDrop');if(z){['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add('over')}));['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('over')}));z.addEventListener('drop',e=>addFs(e.dataTransfer.files))}}
 async function readFs(files){if(!files.length)return;const msg=$('#fsFileMsg');msg.textContent=`${files.length}개 파일 읽는 중…`;
-  const byYear={},pri={},notes=[],diffs=[];let corp=false;const INFO={};const X={pay:[],led:{},txt:[],contract:0};const DN={sales:'매출',profit:'당기순이익',equity:'자본총계'},r2=x=>Math.round(x*100)/100;
+  const byYear={},pri={},notes=[],diffs=[],yes=new Set(),no=new Set();let corp=false;const INFO={};const X={pay:[],led:{},txt:[],contract:0};const DN={sales:'매출',profit:'당기순이익',equity:'자본총계'},r2=x=>Math.round(x*100)/100;
   for(const f of files){try{const buf=await f.arrayBuffer();const isPdf=/\.pdf$/i.test(f.name),isImg=/\.(jpe?g|png|webp)$/i.test(f.name);
       if(/\.(xlsx|xls)$/i.test(f.name)){const ex=await xtraXlsx(f.name,buf.slice(0),X);if(ex){notes.push(`${f.name}: ${ex}`);continue}}
       let raw=isImg?[]:isPdf?await pdfRows(buf.slice(0)):/\.(xlsx|xls)$/i.test(f.name)?await xlsxRows(buf):(await f.text()).split(/\r?\n/).map(l=>[l]);
@@ -1267,7 +1281,7 @@ async function readFs(files){if(!files.length)return;const msg=$('#fsFileMsg');m
       let ocr=false;if(isImg){raw=ocrClean(await ocrT(ocrImg(f,t=>msg.textContent=`${f.name}: ${t}`)));ocr=true}else if(!raw.length&&isPdf){raw=ocrClean(await ocrT(ocrPdf(buf.slice(0),t=>msg.textContent=`${f.name}: ${t}`)));ocr=true}
       if(!raw.length){notes.push(`${f.name}: 글자가 없어요(스캔본). 글자가 있는 PDF나 엑셀로 넣어 주세요.`);continue}
       if(/계\s*정\s*별\s*원\s*장/.test(f.name+raw.slice(0,30).map(r=>r.join(' ')).join(' '))){const L=ledRead(raw);if(Object.keys(L).length){Object.entries(L).forEach(([k,v])=>X.led[k]=Math.max(X.led[k]||0,v));notes.push(`${f.name}: 계정별원장 · ${Object.entries(L).map(([k,v])=>`${k} ${man(v)}`).join(' · ')}`);continue}}
-      let di={};try{di=parseDocInfo(raw);Object.entries(di).forEach(([k,v])=>{if(v!=null&&v!==''&&INFO[k]==null)INFO[k]=v})}catch(err){}
+      let di={};try{di=parseDocInfo(raw);Object.entries(di).forEach(([k,v])=>{if(v!=null&&v!==''&&INFO[k]==null)INFO[k]=v});if(di.fy)(INFO.yq=INFO.yq||[]).push([ocr?null:di.fy,di.revenue,di.bizInc])}catch(err){}
       if(ocr)notes.push(`${f.name}: <span style="color:#c0392b">스캔본이라 글자 인식으로 읽었어요. 숫자가 틀릴 수 있으니 꼭 원본과 맞춰 보세요.</span>`);
       const pg=fsPages(raw,ocr),rows=pg.rows;
       const head=rows.slice(0,12).map(r=>r.join(' ')).join(' ');const hy=()=>{const h=rows.map(r=>r.join(' ')).find(l=>/구\s*분|과\s*목|계\s*정/.test(l)&&(l.match(/(?<!\d)20\d\d(?!\d)/g)||[]).length>=2);return h?[Math.max(...h.match(/(?<!\d)20\d\d(?!\d)/g).map(Number))]:null};
@@ -1276,7 +1290,7 @@ async function readFs(files){if(!files.length)return;const msg=$('#fsFileMsg');m
       if(!nk){if(di.kind==='근로계약서')X.contract++;
         if(!di.kind&&/\.txt$/i.test(f.name)){X.txt.push(f.name.replace(/\.txt$/i,'')+': '+raw.map(r=>r.join(' ')).join(' ').replace(/\s+/g,' ').slice(0,280));notes.push(`${f.name}: 업체 이야기로 넣었어요.`);continue}
         notes.push(di.kind?`${f.name}: ${di.kind}에서 기본정보를 읽었어요.`:`${f.name}: 재무제표 항목을 찾지 못했어요.`);continue}
-      const y0=ys?ys[0]:new Date().getFullYear()-1;
+      const y0=ys?ys[0]:new Date().getFullYear()-1;const sure=ys&&!ocr&&!fsPart((pg.std?raw:rows.slice(0,40)).map(r=>r.join(' ')).join(' '),y0);[y0,y0-1].forEach(y=>(sure?yes:no).add(y));
       /* 값이 모두 0인 해(설립 첫해 재무제표의 «전기» 칸)는 만들지 않음. 같은 해가 여러 파일에 있으면 그 해가 «당기»인 파일을 우선 */
       [[y0,r.cur,2],[y0-1,r.prev,1]].forEach(([y,o,p])=>{if(!Object.values(o).some(v=>v))return;const b=byYear[y]=byYear[y]||{},q=pri[y]=pri[y]||{};
         Object.entries(o).forEach(([k,v])=>{if(b[k]!=null&&DN[k]&&Math.abs(b[k]-v)>Math.max(0.01,Math.abs(v)*0.01))diffs.push(`${y}년 ${DN[k]} ${r2(b[k])}억 / ${r2(v)}억`);
@@ -1298,7 +1312,7 @@ async function readFs(files){if(!files.length)return;const msg=$('#fsFileMsg');m
   yrs.forEach((y,i)=>{const col=i+3-yrs.length,o=byYear[y];$('#fy'+col).value=y;
     const v={sales:o.sales,op:o.op,ni:o.profit!=null?o.profit:o.pretax,equity:o.equity,debt:o.debt,retained:o.retained,loan:o.loan,cash:(o.cash||0)+(o.stfin||0)||null};
     FS3.forEach(k=>{if(v[k]!=null)$(`#f3_${k}_${col}`).value=Math.round(v[k]*100)/100})});
-  $('#fs3Apply').onclick();
+  YOK=new Set([...yes].filter(y=>!no.has(y)));$('#fs3Apply').onclick();
   lastFS.ptY=Object.fromEntries(yrs.map(y=>[y,byYear[y].pretax]).filter(x=>x[1]!=null));
   msg.innerHTML=notes.join('<br>')+`<br><b>${yrs.join('·')}년을 채웠어요.</b> 숫자가 장부와 맞는지 한 번 보세요.`}
 
@@ -2147,7 +2161,7 @@ async function dartLoad(code){const ep=await dartEndpoint();dartMsg('공시 자�
     const c=r.co,f=r.fs,eok1=v=>v==null?'':Math.round(v/1e7)/10;const set=(id,v)=>{if(v!==''&&v!=null)$('#'+id).value=v};
     set('co',c.name);set('form_','법인');set('ind',KSIC(c.ind));
     if(c.est&&/^\d{4}/.test(c.est))set('years',new Date().getFullYear()-(+c.est.slice(0,4)));
-    if(f){set('sales',eok1(f.sales));set('profit',eok1(f.ni));set('equity',eok1(f.equity));lastFS={...lastFS,retained:f.retained!=null?f.retained/1e8:null,debt:f.debt!=null?f.debt/1e8:null}}
+    if(f){set('sales',eok1(f.sales));set('profit',eok1(f.ni));set('equity',eok1(f.equity));numYrSet({sales:[eok1(f.sales),f.year],profit:[eok1(f.ni),f.year]});lastFS={...lastFS,retained:f.retained!=null?f.retained/1e8:null,debt:f.debt!=null?f.debt/1e8:null}}
     const info=[c.est?`설립 ${c.est.slice(0,4)}.${c.est.slice(4,6)}`:'',c.cls==='Y'?'유가증권시장 상장':c.cls==='K'?'코스닥 상장':c.cls==='N'?'코넥스 상장':'비상장(외부감사 대상)',c.ceo?`대표 ${c.ceo}`:'',c.addr?`주소 ${c.addr.split(' ').slice(0,2).join(' ')}`:'',c.url?`홈페이지 ${c.url}`:'',
       f?`${f.year}년 ${f.div} 재무: 매출 ${eok1(f.sales)}억, 영업이익 ${eok1(f.op)}억, 순이익 ${eok1(f.ni)}억, 자본 ${eok1(f.equity)}억`:'',r.audit?`최근 감사 관련 공시: ${r.audit.name} (${r.audit.date}) ${r.audit.url}`:''].filter(Boolean).join(' / ');
     const bi=$('#bizinfo');bi.value=(bi.value?bi.value+'\n':'')+'[공시] '+info;
@@ -3122,8 +3136,9 @@ details.sigBox > summary{cursor:pointer;font-weight:700}
     var mask = function(s){ return String(s || '').replace(/\d{6}\s*-\s*[1-8][\d*]{6}/g, '[주민번호 지움]').replace(/\d{3}\s*-\s*\d{2}\s*-\s*\d{5}/g, '[사업자번호 지움]')
       .replace(/01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g, '[전화 지움]').replace(/\b0(?:2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[전화 지움]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[메일 지움]'); };
     var notes = [clean(c.notes), c.k1, c.k2, c.k3, c.obs ? '관찰: ' + c.obs : '', c.goal ? '대표 목표: ' + c.goal : '', c.bizinfo ? '[인터넷 공개 정보]\n' + String(c.bizinfo).slice(0, 1500) : ''].filter(Boolean).map(clean).map(mask).join('\n');
+    var FX = {}; try { var sy = numYrGet(c, 'sales'), py = numYrGet(c, 'profit'); if (sy) FX.salesY = sy; if (py) FX.profitY = py; } catch (e) {}   /* 1/2 확인된 연도만 */
     return { action: 'analyze', pass: (typeof TP === 'function' ? TP() : ''),
-      facts: { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel || '아직 안 고름 (기장거래처라고 짐작하지 않는다)', style: c.style },
+      facts: Object.assign(FX, { ind: c.ind, form: c.form, years: c.years, emp: c.emp, sales: c.sales, profit: c.profit, equity: c.equity, cash: c.cash, age: c.age, sex: c.sex, ceoInc: c.ceoInc, share: c.share, kids: c.kids, heir: c.heir, rel: c.rel || '아직 안 고름 (기장거래처라고 짐작하지 않는다)', style: c.style }),
       flags: flags.slice(0, 25), rs: rs.slice(0, 8), notes: notes.slice(0, 6000),
       rule: { dx: ((typeof diagnose === 'function' && diagnose.__base) || L.dx || []).slice(0, 6).map(function(k){ return { name: k.name, why: (k.sig || []).map(function(x){ return strip(x[1]); }).join(' · ').slice(0, 160) }; }),
         issues: IS.filter(function(i){ return i.lv === 'r' || i.lv === 'o'; }).slice(0, 8).map(function(i){ return { name: i.name, line: strip(i.line) }; }), hint: hint.map(strip).slice(0, 10) },

@@ -333,19 +333,20 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const wavg=a=>{const v=a.filter(x=>x!=null);if(!v.length)return null;let t=0,w=0;v.forEach((x,i)=>{t+=x*(i+1);w+=i+1});return t/w};
 const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
 
-/* 종합소득세 기본세율 (만원) [확인필요: 2026 세율] */
+/* 종합소득세 기본세율 (만원). 2027.1.1 시행 소득세법 55조 확인: 2023년부터 같음 */
 function prog(b){if(b<=0)return 0;const T=[[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[Infinity,.45,6594]];const r=T.find(t=>b<=t[0]);return b*r[1]-r[2]}
 /* 근로소득 대략 세금 (만원): 근로소득공제 − 기본 공제 1,150만 (메트와 같은 가정) */
-/* 4대보험 근로자 부담 (만원, 2025년 요율 [확인필요]): 국민연금 4.5%(기준소득월액 상한 617만), 건강 3.545% + 장기요양 12.95%. 임원은 고용보험 제외 */
-function insWage(S){return Math.min(S,617*12)*.045+S*.03545*(1+.1295)}
-/* 배당 건강보험료(소득월액보험료): 2천만 초과분 × 7.09% + 장기요양 [확인필요] */
-function insDiv(D){return Math.max(0,D-2000)*.0709*(1+.1295)}
+/* 4대보험 본인 부담 (만원, 2027년 요율, 생성기 SV4 와 같은 값): 국민연금 5%(국민연금법 부칙 20903호 4조, 기준소득월액 상한 659만은 2027년 6월까지), 건강 3.595%(시행령 44조 7.19%의 절반) + 장기요양은 건강의 13.90%(시행령 4조 0.9994%). 임원은 고용보험 제외. 7월 상한·해마다 요율 다시 확인 */
+const INS={nps:.05,cap:659,hi:.0719,ltc:.1390};
+function insWage(S){return Math.min(S,INS.cap*12)*INS.nps+S*INS.hi/2*(1+INS.ltc)}
+/* 배당 건강보험료(소득월액보험료): 2천만 초과분 × 7.19% + 장기요양 */
+function insDiv(D){return Math.max(0,D-2000)*INS.hi*(1+INS.ltc)}
 const wageDed=S=>Math.min(2000,S<=500?S*.7:S<=1500?350+(S-500)*.4:S<=4500?750+(S-1500)*.15:S<=10000?1200+(S-4500)*.05:1475+(S-10000)*.02);
 /* 근로소득세 (만원, 지방세 포함): 총급여 − 근로소득공제 − 기본공제 등 1,150만 − 4대보험 소득공제 */
 function wageTax(S){return prog(S-wageDed(S)-1150-insWage(S))*1.1}
-/* 배당소득세 (만원, 지방세 포함, 다른 소득 없다고 가정): 2천만 초과분 Gross-up 10% 종합과세 vs 전액 14% 비교과세 */
-function divTax(D){if(D<=2000)return D*.14*1.1;const G=D-2000,gu=G*.1,gen=prog(G+gu-1150)+2000*.14,cmp=D*.14;return Math.max(cmp,gen-Math.min(gu,gen-cmp))*1.1}
-/* 한계세율 (지방세 포함): 개인 = 종합소득세 구간, 법인 = 2026년 법인세율 10·20·22·25% (법인세법 55조) */
+/* 배당소득세 (만원, 지방세 포함, 다른 소득 없다고 가정): 2천만 초과분에 11% 가산(소득세법 17조③, 2027.1.1 이후 받는 배당부터. 그 전은 10%, 부칙 21221호 14조) 종합과세 vs 전액 14% 비교과세(62조), 배당세액공제(56조) */
+function divTax(D){if(D<=2000)return D*.14*1.1;const G=D-2000,gu=G*.11,gen=prog(G+gu-1150)+2000*.14,cmp=D*.14;return Math.max(cmp,gen-Math.min(gu,gen-cmp))*1.1}
+/* 한계세율 (지방세 포함): 개인 = 종합소득세 구간, 법인 = 2026년 시작 사업연도부터 10·20·22·25% (법인세법 55조, 2027년도 같음) */
 function margInd(base){const T=[[1400,.06],[5000,.15],[8800,.24],[15000,.35],[30000,.38],[50000,.40],[100000,.42],[Infinity,.45]];return T.find(t=>base<=t[0])[1]*1.1}
 function margCorp(eok){return (eok<=2?.10:eok<=200?.20:eok<=3000?.22:.25)*1.1}
 /* 퇴직소득세 (만원) */
@@ -730,7 +731,7 @@ function render(){
        <tr><td>실효 부담률</td>${rows.map(r=>`<td>${pc(r.s/R.ret.amt*100)}</td>`).join('')}</tr>
        <tr><td>퇴직금보다 더 내는 돈</td>${rows.map(r=>`<td>${r.n==='퇴직금'?'–':'+'+f1(r.s-base)}</td>`).join('')}</tr></table></div>
        <div class="say" style="background:var(--soft)"><b>말할 거리</b> "같은 ${f1(R.ret.amt)}이라도 급여로 받으시면 세금과 보험료로 ${f1(rows[0].s)}, 퇴직금으로 받으시면 ${f1(base)}입니다. ${f1(rows[0].s-base)} 차이가 나요."</div>
-       <p class="note">다른 소득이 없다고 가정한 대략값입니다. 4대보험·건강보험료는 2025년 요율 기준 [확인필요]. 퇴직금은 정관 규정 한도 안의 금액이어야 퇴직소득으로 인정됩니다.</p>`})()}
+       <p class="note">다른 소득이 없는 직장가입자가 소득공제 1,150만 원을 받는다고 가정한 대략값입니다. 앞으로 받을 돈도 2027년 세율과 보험요율로 계산했고, 건강보험 상한은 넣지 않아 금액이 아주 크면 보험료가 실제보다 크게 나올 수 있습니다. 퇴직금은 회사 규정과 소득세법 한도 안의 금액이어야 퇴직소득으로 인정됩니다.</p>`})()}
      <p class="note">실행의 핵심은 두 가지입니다. ① 정관과 임원 퇴직금 규정 정비(주주총회 의결) ② 퇴직금 재원 마련. 연봉이 그대로라는 가정입니다.</p>`:'')}
   </section>`;
 
@@ -747,8 +748,8 @@ function render(){
      <tr><td>법인세 추가 (한계세율)</td>${cols.map(x=>`<td>${man(x.ct*1e4)} <span class="muted">(${pc(x.mc*100)})</span></td>`).join('')}</tr>
      <tr><td>대표 소득세 추가 (상여처분, ${pc(mi*100)})</td>${cols.map(x=>`<td>${man(x.it*1e4)}</td>`).join('')}</tr>
      <tr class="hl"><td>해마다 새는 돈 (합계)</td>${cols.map(x=>`<td>${man((x.ct+x.it)*1e4)}</td>`).join('')}</tr></table></div>
-     <p class="note">회사가 인정이자를 받지 않은 경우의 부담입니다 (기말 잔액 기준 대략값, 실제는 적수로 계산). 법인세율은 2026년 10·20·22·25%, 지방세 포함.${R.ret&&R.ret.amt>=a.loan?` 예상 퇴직금 ${f1(R.ret.amt)}으로 퇴직 때 가지급금 ${f1(a.loan)}을 상계할 수 있습니다.`:''}</p>
-     <p class="note">해소 방법: 급여·상여·퇴직금과 상계, 배당과 상계, 개인 자산 양도, 자기주식 취득.</p>`})():'')}
+     <p class="note">회사가 인정이자를 받지 않은 경우의 부담입니다 (기말 잔액 기준 대략값, 실제는 적수로 계산). 법인세율은 2026년부터의 10·20·22·25%를 해마다 똑같이 넣고 지방소득세 10%를 더했습니다.${R.ret&&R.ret.amt>=a.loan?` 예상 퇴직금 ${f1(R.ret.amt)}으로 퇴직 때 가지급금 ${f1(a.loan)}을 상계할 수 있습니다.`:''}</p>
+     <p class="note">해소 방법: 급여·상여·퇴직금과 상계, 배당과 상계, 개인 자산 양도, 자기주식 취득(2027년부터 회사가 사들이면 차익을 배당으로 볼 수 있어 세무사 확인).</p>`})():'')}
    ${iss(sig('ceo'),`<p class="note">매입채무 ${f1(a.ap)} + 차입금 ${f1(a.stb+a.ltb)} − 현금성자산 ${f1(a.cash)}</p>`)}
    ${iss(sig('sh'),R.sh.length?`<div class="tbl"><table class="t" style="margin-top:8px"><tr><th>주주</th><th>관계 (지배주주 기준)</th><th>나이</th><th>주식 수</th><th>지분율</th><th>지분가치</th></tr>
      ${R.sh.map(s=>`<tr${s.isCeo?' class="hl"':''}><td>${esc(s.name)}${s.isCeo?' (대표)':''}</td><td>${REL[s.code]||s.code}</td><td>${s.birth?(new Date().getFullYear()-s.birth)+'세':'–'}</td><td>${s.n.toLocaleString('ko-KR')}주</td><td>${pc(s.pct)}</td><td>${R.val?f1(R.val.v*s.pct/100):'–'}</td></tr>`).join('')}

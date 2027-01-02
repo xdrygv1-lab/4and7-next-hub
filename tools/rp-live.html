@@ -256,7 +256,7 @@ document.getElementById('g47f').addEventListener('submit',function(e){e.preventD
 </div>
 
 <div id="callUI" data-s="idle" aria-live="polite">
-  <div class="scene" id="cScene"><video id="vListen" muted loop playsinline preload="auto"></video><video id="vTalk" muted loop playsinline preload="auto"></video></div><div class="shade"></div>
+  <div class="scene" id="cScene"></div><div class="shade"></div>
   <div class="topbar">
     <div class="meta"><b id="cTitle"></b><span id="cSub"></span></div>
     <div class="timer"><i id="cDot"></i><span id="cTime">00:00</span></div>
@@ -491,17 +491,53 @@ function hush(){ fillStop(); gen++; GS.srcs.forEach(s => { try { s.stop(); } cat
 
 /* ---------- 대화 엔진 ---------- */
 const c = { on: false, s: 'idle', rec: null, base: '', text: '', silT: null, fillT: null, t0: 0, tick: null, turnStart: 0, stream: null, mr: null, chunks: [], url: '', actx: null, an: null, raf: 0, ear: false, cap: false, id: 0 };
-function sceneVideo(img){                /* 대표가 듣는 중·말하는 중에 맞춰 영상을 바꿔 튼다. 영상이 없으면 사진 그대로 */
-  const base = img.replace(/\.jpg$/, ''); V.ok = { listen: false, talk: false };
-  [['listen', 'vListen'], ['talk', 'vTalk']].forEach(([k, id]) => { const v = $(id); v.classList.remove('on'); v.oncanplay = () => { V.ok[k] = true; vSync(); }; v.onerror = () => { V.ok[k] = false; }; v.src = base + '-' + k + '.mp4'; v.load(); });
+/* 1/2 대표 영상: 나이대·성별(m30…f60) × 업종(office 정장 · factory 작업복 · shop 매장) × 몸짓 6가지.
+   모든 영상이 같은 자세로 시작하고 끝나서, 영상이 끝나는 순간에 다음 몸짓으로 넘기면 끊겨 보이지 않는다. 영상이 없으면 예전 영상, 그것도 없으면 사진. */
+const GEST = ['listen', 'talk', 'refuse', 'think', 'worry', 'smile'];
+const V = { el: {}, ok: {}, now: '', plan: [], t0: 0, n: 0, key: '' };
+function sceneVideo(img, next){
+  const box = $('cScene'), key = img; V.key = key; V.now = ''; V.plan = []; V.ok = {};
+  Object.values(V.el).forEach(v => { v.onended = v.oncanplay = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }); V.el = {};
+  const base = img.replace(/\.jpg$/, '');
+  (next ? GEST : ['listen', 'talk']).forEach(g => {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = g === 'listen'; v.dataset.g = g;
+    v.oncanplay = () => { if (V.key !== key || V.ok[g]) return; V.ok[g] = true; if (!V.now || g === 'listen') vSync(); };
+    v.onerror = () => { if (V.key !== key) return; V.ok[g] = false; if (g === 'listen' && next) { $('cScene').style.backgroundImage = `url(${next})`; sceneVideo(next); } };   /* 새 영상이 없으면 예전 영상으로 */
+    v.onended = () => { if (V.now === g) vShow(c.s === 'speak' ? vNext() : 'listen'); };
+    v.src = base + '-' + g + '.mp4'; V.el[g] = v; box.appendChild(v); v.load();
+  });
 }
-const V = { ok: { listen: false, talk: false } };
-function vSync(){
-  const talk = c.s === 'speak' && V.ok.talk, show = talk ? 'vTalk' : (V.ok.listen ? 'vListen' : (V.ok.talk ? 'vTalk' : ''));
-  ['vListen', 'vTalk'].forEach(id => { const v = $(id); if (id === show) { v.classList.add('on'); v.play().catch(() => {}); } else { v.classList.remove('on'); } });
+function vShow(g){
+  if (!V.ok[g]) g = g !== 'listen' && V.ok.talk ? 'talk' : V.ok.listen ? 'listen' : V.ok.talk ? 'talk' : '';
+  if (!g) return;
+  const same = g === V.now; V.now = g;
+  for (const k in V.el) { const v = V.el[k]; if (k === g) { if (!same || v.ended) { try { v.currentTime = 0; } catch (e) {} } v.classList.add('on'); v.play().catch(() => {}); } else if (v.classList.contains('on')) { v.classList.remove('on'); setTimeout(() => { if (V.now !== k) v.pause(); }, 400); } }
+}
+function vSync(){ if (c.s === 'speak') { if (!V.now || V.now === 'listen') vShow(vNext()); } else { V.plan = []; vShow('listen'); } }
+/* 대표가 하는 말 한 문장 → 몸짓. 거절이 가장 먼저, 뚜렷하지 않으면 그냥 말하기 */
+function gestOf(s){
+  if (/(?:^|아니|저는|저흰|그건|그거면|이제|전)[\s,.]*(?:됐|괜찮)(?:습니다|어요|아요|고요|네요|다니까)|필요\s*(없|는\s*없)|안\s*(해요|합니다|할래|할\s*거|들어요|듭니다|하려고)|싫(어|습니|다)|관심\s*(없|은\s*없)|그만(하|합|두)|보험[^.?!]{0,14}(많|들\s*만큼|지겨|됐|싫|안)|(바쁘|바빠)[^.?!]{0,10}(니|서|요|고|습)|알아서\s*(하|할)|못\s*믿|생각\s*없/.test(s)) return 'refuse';
+  if (/걱정|고민(이|입|은|스)|힘들|어렵|막막|답답|불안|큰일|속상|빠듯|무섭|겁(이|나)|골치|머리\s*(가\s*)?(늘\s*)?(아[프파]|복잡)|부담|잠이\s*안|죽겠|마음에\s*걸|손해|줄었|떨어졌/.test(s)) return 'worry';
+  if (/글쎄|생각(해|을|좀|은\s*해)|모르겠|고민\s*(해|좀|을)|음[….,\s]|흠|그런가|어떻게\s*(되|하)|얼마|어느\s*정도|궁금|무슨\s*(말|뜻|얘기)|왜\s*(그|요)|맞나|따져|검토|상의/.test(s)) return 'think';
+  if (/하하|허허|호호|고맙|감사|반갑|좋(네|습|아요|은\s*(말|얘기|생각))|다행|맞(아요|습니다|는\s*말)|그렇죠|그럼요|재밌|든든|잘\s*(됐|오셨)|어서\s*(오|와)|안녕하|고생\s*(많|하셨)|앉으세요|편하(네|게\s*앉)|뵙게\s*[돼됐되]/.test(s)) return 'smile';
+  return 'talk';
+}
+function vPlan(t){   /* 문장마다 언제쯤 말하는지(한 글자 약 0.16초) 어림해 몸짓을 잡아 둔다 */
+  let at = 0; V.plan = (String(t || '').match(/[^.?!…\n]+[.?!…]*/g) || []).map(s => { const p = { at, g: gestOf(s) }; at += s.replace(/\s/g, '').length * 160 + 350; p.end = at; return p; }).filter(p => p.end > p.at);
+}
+function vNext(){
+  const t = performance.now() - V.t0, rest = V.plan.filter(p => p.end > t + 300), cur = rest[0]; if (!cur) return 'talk';
+  const hit = cur.g !== 'talk' ? cur : rest.find(p => p.at < t + 2500 && p.g !== 'talk') || cur;   /* 영상 한 편이 5초라, 곧 나올 뚜렷한 문장이 있으면 그 몸짓을 미리 시작 */
+  if (hit.g !== 'talk' && hit.used) return 'talk';   /* 같은 문장에서 같은 몸짓을 되풀이하지 않는다 */
+  hit.used = true; return hit.g;
+}
+function vSay(t){   /* 대표의 말이 화면에 뜰 때 */
+  if (c.s !== 'speak' || !t || t === V.said) return; const more = V.said && t.startsWith(V.said); V.said = t;
+  const used = V.plan.filter(p => p.used).map(p => p.at); if (!more) V.t0 = performance.now();
+  vPlan(t); if (more) V.plan.forEach(p => { if (used.includes(p.at)) p.used = true; }); else vShow(vNext());
 }
 function cstate(s, msg){ c.s = s; $('callUI').dataset.s = s; $('cState').textContent = msg != null ? msg : ({ listen: isPT() ? '버튼을 누르고 말씀하세요 (스페이스바를 누른 채로 말해도 돼요)' : '듣고 있어요', think: cast().who + '이 생각 중…', speak: '대표님이 말하는 중' }[s] || ''); $('cCut').disabled = s !== 'speak'; try { vSync(); } catch (e) {} }
-function caption(who, t){ $('cCap').innerHTML = t ? `<small>${who}</small>${esc(t)}` : ''; }
+function caption(who, t){ $('cCap').innerHTML = t ? `<small>${who}</small>${esc(t)}` : ''; if (who !== '나') { try { vSay(t); } catch (e) {} } else V.said = ''; }
 
 function recStart(){
   if (isPT() || c.rec || !c.on) return;
@@ -796,6 +832,13 @@ function meter(){
     bars.forEach((b, i) => b.style.height = (6 + lv * (8 + 14 * Math.abs(Math.sin(now + i * 1.3)))) + 'px');
     c.raf = requestAnimationFrame(loop); })();
 }
+function sceneNew(){                   /* 1/2 새 장면: 제조·건설 등은 공장+작업복, 음식점·가게는 매장, 나머지는 사무실+정장 */
+  const old = sceneUrl(), k = $('cast').value; if (stage === 'TA' || k.length > 1) return '';
+  const age = +$('age').value || 50, band = age < 40 ? '30' : age < 60 ? '50' : '60', ind = $('ind').value;
+  const shop = /음식|식당|외식|카페|커피|주점|베이커리|제과점|빵집|분식|치킨|고깃집|프랜차이즈|숙박|소매|마트|편의점|미용|꽃집|정육/.test(ind) && !/제조|공장/.test(ind);
+  const fac = /제조|공장|건설|건축|토목|인테리어|설비|물류|운수|운송|화물|자동차|정비|기계|금속|철강|금형|화학|플라스틱|섬유|봉제|인쇄|전기공사|식품|가공|조선|농업|축산/.test(ind);
+  return old.replace(/v2\/\w+\.jpg$/, 'v3/' + (k === 'f' ? 'f' : 'm') + band + '_' + (shop ? 'shop' : fac ? 'factory' : 'office') + '.jpg');
+}
 function sceneUrl(){                   /* 만나는 사람의 성별·나이대에 맞는 장면 */
   const k = $('cast').value, age = +$('age').value || 50, band = age < 40 ? '30' : age < 60 ? '50' : '60', fac = /제조|공장|건설|물류|운수|자동차|기계|철강|식품/.test($('ind').value);
   if (stage === 'TA') return 'rp-live/img/scene-phone.jpg';
@@ -812,7 +855,7 @@ async function start(){
   save(); const sg = STAGE[stage]; hist = []; c.on = true; c.id = Date.now(); c.ear = $('cEar').checked; c.chunks = [];
   if (c.url) { URL.revokeObjectURL(c.url); c.url = ''; }
   const ui = $('callUI'); ui.classList.add('on'); ui.classList.remove('live'); cstate('idle', ''); caption('', '');
-  $('cScene').style.backgroundImage = `url(${sceneUrl()})`; sceneVideo(sceneUrl());
+  const sNew = sceneNew(); V.said = ''; $('cScene').style.backgroundImage = `url(${sNew || sceneUrl()})`; sceneVideo(sNew || sceneUrl(), sNew ? sceneUrl() : '');
   c.relay = null; L.talk = false; if (isPT() && !isLive() && EP.charAt(0) !== '/') post({ sub: 'relaytok', history: [] }).then(r => { if (r && r.ok) { c.relay = r; fetch(r.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warm: 1, sig: r.sig, exp: r.exp, slot: r.slot, system: r.system }) }).catch(() => {}); } }).catch(() => {});   /* 12/1 첫 마디가 느리지 않게 미리 깨움 */   /* 12/1 목소리 중계 서버 표 (없으면 예전 방식) */
   $('cCut').hidden = isLive() || isPT(); $('cTalk').hidden = !isPT(); $('cTalk').classList.remove('on'); $('cTalk').textContent = '눌러서 말하기';   /* 실시간 대화형은 그냥 말을 시작하면 대표가 멈춘다 */
   const who = [$('cast').selectedOptions[0].textContent, $('ind').value, $('age').value && $('age').value + '세', $('rel').selectedOptions[0].textContent, $('level').selectedOptions[0].textContent.replace(/\s*\(.*/, '')].filter(Boolean).join(' · ');
